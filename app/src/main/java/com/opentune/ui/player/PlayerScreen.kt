@@ -624,6 +624,7 @@ fun PlayerLayout(
     val dismissPx = with(LocalDensity.current) { 140.dp.toPx() }
     val cardCornerPx = with(LocalDensity.current) { 40.dp.toPx() }
     val backdrop = rememberLayerBackdrop()
+    val samplePlayer = com.opentune.ui.components.backdropBlurOn()
     val style = state.ui.playerStyle
     val apple = style == PlayerStyle.APPLE_MUSIC
     val amoled = theme.playerBackground == com.opentune.data.settings.PlayerBackground.AMOLED
@@ -1239,7 +1240,7 @@ fun PlayerLayout(
                     .onGloballyPositioned { playerCoords = it },
             ) {
                 // The backdrop is the layer the player's Liquid Glass bends.
-                Box(Modifier.fillMaxSize().layerBackdrop(backdrop)) {
+                Box(Modifier.fillMaxSize().then(if (samplePlayer) Modifier.layerBackdrop(backdrop) else Modifier)) {
                     PlayerBackdrop(
                         theme.playerBackground,
                         current.thumbnailUrl,
@@ -1302,7 +1303,7 @@ fun PlayerLayout(
                 // icon color rather than inheriting the app's (light in light theme).
                 CompositionLocalProvider(
                     LocalContentColor provides MaterialTheme.colorScheme.onSurface,
-                    LocalBackdrop provides backdrop,
+                    LocalBackdrop provides backdrop.takeIf { samplePlayer },
                     LocalHazeState provides null,
                 ) {
                     // On its side the cover goes left and the rest stacks on the right;
@@ -2510,7 +2511,7 @@ fun PlayerLayout(
                             // the page's instead, the star and more buttons showed the app's accent as they flew.
                             bigTitle?.let { title -> CompositionLocalProvider(
                                 LocalContentColor provides MaterialTheme.colorScheme.onSurface,
-                                LocalBackdrop provides backdrop,
+                                LocalBackdrop provides backdrop.takeIf { samplePlayer },
                                 LocalHazeState provides null,
                             ) {
                                 TitleFlight(

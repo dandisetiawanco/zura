@@ -142,8 +142,9 @@ fun ContextMenu(
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         // The screen behind frosted by the app itself; the window's blur only where that can't be done.
-        var frost by remember { mutableStateOf(if (ui.reduceBlur) Frost.FAILED else Frost.PENDING) }
-        FrostBehind(enabled = !ui.reduceBlur, standIn = frost != Frost.FAILED)
+        val noFrost = ui.reduceBlur || GlassPerformance.quality == GlassQuality.PERFORMANCE
+        var frost by remember(noFrost) { mutableStateOf(if (noFrost) Frost.FAILED else Frost.PENDING) }
+        FrostBehind(enabled = !noFrost, standIn = frost != Frost.FAILED)
         if (frost != Frost.FAILED) {
             val got = ScreenFrost(shown = { shown }, veil = 0.62f, over = opener)
             LaunchedEffect(got) { frost = got }
@@ -290,9 +291,9 @@ private fun MenuCard(entries: List<MenuEntry>, onPick: (MenuEntry) -> Unit) {
     val shape = AppShapes.large
     Column(
         Modifier
-            .shadow(18.dp, shape)
+            .shadow(7.dp, shape)
             .clip(shape)
-            .background(c.surfaceContainerLow, shape)
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(c.surfaceContainerHigh, c.surfaceContainerLow)), shape)
             .border(1.dp, c.onSurface.copy(alpha = 0.08f), shape)
             .pointerInput(Unit) { detectTapGestures { } }
             .verticalScroll(rememberScrollState()),

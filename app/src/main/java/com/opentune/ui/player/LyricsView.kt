@@ -961,7 +961,7 @@ private class LineMotion(
 )
 
 private fun motionOf(animation: LyricsAnimation) = when (animation) {
-    LyricsAnimation.FLUID -> LineMotion(1f, 0.97f, 1.8f, glow = false, inactiveAlpha = 0.8f)
+    LyricsAnimation.FLUID -> LineMotion(1f, 0.955f, 0.8f, glow = false, inactiveAlpha = 0.76f)
     LyricsAnimation.KARAOKE -> LineMotion(1f, 1f, 0f, glow = true, inactiveAlpha = 0.55f)
     // The active line stays at 1.0; the others shrink more, so it still reads as zoomed
     // without scaling the current line past its box, which chopped long lines.
@@ -1003,7 +1003,7 @@ internal fun LyricLineView(
         when {
             picking -> (if (selected == true) 1f else 0.6f) * DIM
             isActive -> 1f
-            else -> (motion.inactiveAlpha - 0.06f * (minOf(abs(distance), 5) - 1) - if (distance < 0) 0.1f else 0f).coerceAtLeast(0.18f) * DIM
+            else -> (motion.inactiveAlpha - 0.06f * (minOf(abs(distance), 5) - 1) - if (distance < 0) 0.1f else 0f).coerceAtLeast(0.44f) * DIM
         },
         settle,
         label = "lineAlpha",

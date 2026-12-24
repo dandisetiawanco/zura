@@ -1300,7 +1300,16 @@ object AppSettings {
         val saved = p.getString(K_STATE, null)?.let { runCatching { json.parseToJsonElement(it) }.getOrNull() }
         val migrated = saved?.let(::migrateGlassStyle)
         val stored = migrated?.let { runCatching { json.decodeFromJsonElement(SettingsState.serializer(), it) }.getOrNull() }
-        publish(stored ?: migrateLegacy(p))
+        val initial = if (stored == null && p.all.isEmpty() && context.packageName == "com.opentune.liquid") {
+            SettingsState(ui = InterfaceSettings(
+                dockMotion = DockMotion.CAPSULE,
+                controlStyle = ControlStyle.CAPSULE,
+                glassStyle = GlassStyle.LIQUID,
+                seekbarColor = SeekbarColor.GRADIENT,
+                checkForUpdates = false,
+            ))
+        } else stored ?: migrateLegacy(p)
+        publish(initial)
         // Moved to the new glass style: written back at once, so it's moved only this once
         // and a later choice of the old default (now Frosted) is kept.
         if (stored != null && migrated !== saved) {

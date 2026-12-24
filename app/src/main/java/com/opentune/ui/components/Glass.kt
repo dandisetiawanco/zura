@@ -112,19 +112,20 @@ val backdropBlurSupported: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSIO
 
 /** Whether glass blurs a recorded copy of what's behind it: Android 12+, blur not reduced. */
 @Composable
-fun backdropBlurOn(): Boolean {
+private fun glassRenderer(): GlassRenderer {
     val ui by AppSettings.ui.collectAsState()
-    return backdropBlurSupported && !ui.reduceBlur
+    return GlassPerformance.quality.renderer(
+        Build.VERSION.SDK_INT, androidx.compose.ui.platform.LocalView.current.isHardwareAccelerated,
+        ui.reduceBlur, GlassPerformance.refraction && !GlassPerformance.lite,
+    )
 }
 
-/** Whether glass can be Liquid Glass: both glass styles are, on Android 13+ with blur not reduced. */
 @Composable
-fun liquidGlassOn(): Boolean {
-    val ui by AppSettings.ui.collectAsState()
-    return liquidGlassSupported && !ui.reduceBlur
-}
+fun backdropBlurOn(): Boolean = glassRenderer() != GlassRenderer.SOLID
 
-/** How much Frosted's Liquid Glass frosts what's behind it, so colours read as soft fields, not detail. */
+@Composable
+fun liquidGlassOn(): Boolean = glassRenderer() == GlassRenderer.LENS
+
 private val FROSTED_LIQUID_BLUR = 18.dp
 
 /** Glass with no lens (Android 12, or nothing recorded to bend): the clearest frost, for both styles. */
@@ -164,12 +165,12 @@ fun Modifier.glass(
     // A caller's own see-through tint is a frost's film; an opaque one is laid on thin.
     val frostFilm = if (tint.alpha < 1f) tint else tint.copy(alpha = FROST_FILM)
     // On a phone whose frames ran late under Liquid Glass, its two costliest touches are left out.
-    val lite = GlassPerformance.lite
+    val lite = GlassPerformance.lite || GlassPerformance.quality == GlassQuality.BALANCED
     // Liquid Glass answers a finger: it swells a little toward it, settles back with a small
     // wobble, and a pool of light follows the touch. Left out in Lite mode and with motion reduced.
     val touch = remember { LiquidTouch() }
     val liquid = backdrop != null && liquidOn
-    val live = liquid && !lite && !ui.reduceAnimation && touchResponse
+    val live = liquid && !GlassPerformance.lite && !ui.reduceAnimation && touchResponse && android.animation.ValueAnimator.areAnimatorsEnabled()
     val press by animateFloatAsState(
         if (live && touch.down) 1f else 0f,
         spring(dampingRatio = 0.5f, stiffness = 320f),
@@ -200,14 +201,14 @@ fun Modifier.glass(
             shape = { shape },
             effects = {
                 vibrancy()
-                blur(FROSTED_LIQUID_BLUR.toPx())
+                blur((if (lite) 10.dp else FROSTED_LIQUID_BLUR).toPx())
                 // A wide, deep lens: content bends visibly for the last stretch
                 // before the edge, with the light split into a fringe there. Deep
                 // enough that the glass reads as thick, like BitChord's, but never
                 // past the middle of a short pill, where the top and bottom bands
                 // would meet in a hard line across it.
                 val depth = lensDepth(30.dp.toPx(), size.minDimension)
-                lens(depth, 62.dp.toPx() * depth / 30.dp.toPx(), depthEffect = true, chromaticAberration = !lite)
+                lens(depth, depth * (if (lite) 1.1f else 1.65f), depthEffect = true, chromaticAberration = !lite)
             },
             highlight = { Highlight.Default },
             shadow = { Shadow.Default },
@@ -248,14 +249,14 @@ fun Modifier.glass(
             shape = { shape },
             effects = {
                 colorControls(saturation = FROST_SATURATION)
-                blur(FROST_BLUR.toPx())
+                blur((if (lite) 10.dp else FROST_BLUR).toPx())
             },
             shadow = { Shadow.Default },
             onDrawSurface = { drawRect(frostFilm) },
         ).border(0.75.dp, edge, shape)
     }
     val base = this.clip(shape)
-    val filled = if (haze == null || ui.reduceBlur) {
+    val filled = if (haze == null || !backdropBlurOn()) {
         // Nothing blurred behind (Lite mode, blur reduced): a see-through tint, meant to sit on
         // frosted glass, is laid over the solid surface instead, so the mini player and the dock
         // have a body rather than letting the page show through them.
@@ -273,7 +274,7 @@ fun Modifier.glass(
         )
     }
     // The Material look's surfaces are solid tonal fills, with no hairline round them.
-    if (ui.materialLook && (haze == null || ui.reduceBlur)) return filled
+    if (ui.materialLook && (haze == null || !backdropBlurOn())) return filled
     return filled.border(0.75.dp, edge, shape)
 }
 
@@ -285,7 +286,6 @@ fun Modifier.glass(
  */
 @Composable
 fun GlassPage(modifier: Modifier = Modifier, overlay: @Composable BoxScope.() -> Unit, content: @Composable BoxScope.() -> Unit) {
-    val ui by AppSettings.ui.collectAsState()
     val haze = rememberHazeState()
     val backdrop = rememberLayerBackdrop()
     val sampled = backdropBlurOn()
@@ -299,13 +299,13 @@ fun GlassPage(modifier: Modifier = Modifier, overlay: @Composable BoxScope.() ->
                 .then(if (sampled) Modifier.layerBackdrop(backdrop) else Modifier)
                 // Inside the recording, so the glass never sees through to the sharp page.
                 .background(MaterialTheme.colorScheme.background)
-                .hazeSource(haze),
+                .then(if (sampled) Modifier.hazeSource(haze) else Modifier),
         ) {
             // Always this box, bleed or none, so a fold or unfold keeps the page's content in its place.
             Box(Modifier.fillMaxSize().pageBleedPadding(bleed), content = content)
         }
         CompositionLocalProvider(
-            LocalHazeState provides haze.takeIf { !ui.reduceBlur },
+            LocalHazeState provides haze.takeIf { sampled },
             LocalBackdrop provides backdrop.takeIf { sampled },
         ) {
             // The page's own frost, under its overlay: drawn at the root it
@@ -400,11 +400,10 @@ private fun lensDepth(wanted: Float, shortSide: Float): Float = minOf(wanted, sh
  */
 @Composable
 fun Modifier.webLiquidGlass(shape: Shape, film: Color): Modifier {
-    val ui by AppSettings.ui.collectAsState()
     val backdrop = LocalBackdrop.current
-    if (backdrop == null || !liquidGlassSupported || ui.reduceBlur) return this.glass(shape, tint = film, swell = false)
+    if (backdrop == null || !liquidGlassOn()) return this.glass(shape, tint = film, swell = false)
     val dark = MaterialTheme.colorScheme.surface.luminance() <= 0.5f
-    val lite = GlassPerformance.lite
+    val lite = GlassPerformance.lite || GlassPerformance.quality == GlassQuality.BALANCED
     androidx.compose.runtime.DisposableEffect(Unit) {
         GlassPerformance.glassShowing++
         onDispose { GlassPerformance.glassShowing-- }
@@ -431,7 +430,7 @@ private fun Modifier.webLens(
             colorControls(brightness = 0.04f, saturation = 1.8f)
             blur(5.dp.toPx())
             val depth = lensDepth(22.dp.toPx(), size.minDimension)
-            lens(depth, depth * 2f, depthEffect = true, chromaticAberration = !lite)
+            lens(depth, depth * (if (lite) 1.15f else 1.75f), depthEffect = true, chromaticAberration = !lite)
         },
         highlight = { Highlight.Default },
         shadow = { Shadow.Default },
@@ -470,7 +469,7 @@ fun TopEdgeFrost(modifier: Modifier = Modifier) {
             .fillMaxWidth()
             .height(height)
             .then(
-                if (haze == null || ui.reduceBlur) Modifier else Modifier.hazeEffect(haze) {
+                if (haze == null || !backdropBlurOn()) Modifier else Modifier.hazeEffect(haze) {
                     backgroundColor = edge
                     tints = emptyList()
                     blurRadius = 20.dp
@@ -572,7 +571,7 @@ class LensSource internal constructor(internal val layer: com.kyant.backdrop.bac
 fun rememberLensSource(): LensSource? {
     val page = LocalBackdrop.current
     val layer = rememberLayerBackdrop()
-    if (page == null || !liquidGlassOn() || GlassPerformance.lite) return null
+    if (page == null || !liquidGlassOn() || GlassPerformance.quality != GlassQuality.ULTRA || GlassPerformance.lite) return null
     val bent = com.kyant.backdrop.backdrops.rememberCombinedBackdrop(page, layer)
     return remember(layer, bent) { LensSource(layer, bent) }
 }

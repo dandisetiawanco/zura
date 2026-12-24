@@ -17,7 +17,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.opentune"
+        applicationId = "com.opentune.liquid"
         minSdk = 26
         targetSdk = 36
         versionCode = 48
@@ -31,18 +31,14 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    // A release key from the environment (CI secrets) when there is one;
-    // otherwise release builds are signed with the debug key so they still
-    // install. See .github/workflows/release.yml.
-    val releaseKeystore = System.getenv("OPENTUNE_KEYSTORE")?.let(::file)?.takeIf { it.exists() }
-    signingConfigs {
-        if (releaseKeystore != null) {
-            create("release") {
-                storeFile = releaseKeystore
-                storePassword = System.getenv("OPENTUNE_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("OPENTUNE_KEY_ALIAS")
-                keyPassword = System.getenv("OPENTUNE_KEY_PASSWORD")
-            }
+    // scripts/build-liquid.sh provisions this development key outside the source tree.
+    signingConfigs.getByName("debug") {
+        val localKey = gradle.gradleUserHomeDir.resolve("neptune-liquid-debug.keystore")
+        storeFile = localKey
+        val credential = File(localKey.path + ".pass")
+        if (credential.isFile) {
+            storePassword = credential.readText().trim()
+            keyPassword = storePassword
         }
     }
 
@@ -59,7 +55,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            signingConfig = if (unsignedRelease) null else (signingConfigs.findByName("release") ?: signingConfigs.getByName("debug"))
+            signingConfig = if (unsignedRelease) null else signingConfigs.getByName("debug")
         }
     }
 

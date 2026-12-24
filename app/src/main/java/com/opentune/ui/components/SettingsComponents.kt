@@ -86,8 +86,8 @@ fun GroupCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.()
         modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .clip(AppShapes.extraLarge)
-            .background(MaterialTheme.colorScheme.surfaceContainer),
+            .clip(AppShapes.medium)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow),
         content = content,
     )
 }

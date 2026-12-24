@@ -206,9 +206,10 @@ fun FloatingCard(
         // so it starts where a failed frost ends up and skips the wait for one.
         val themed = ui.sheetStyle != SheetStyle.BLUR
         val plain = ui.sheetStyle == SheetStyle.SOLID
-        var frost by remember { mutableStateOf(if (ui.reduceBlur || themed) Frost.FAILED else Frost.PENDING) }
+        val noFrost = ui.reduceBlur || GlassPerformance.quality == GlassQuality.PERFORMANCE
+        var frost by remember(noFrost) { mutableStateOf(if (noFrost || themed) Frost.FAILED else Frost.PENDING) }
         TransparentSheetNavBar()
-        val windowFrost = FrostBehind(enabled = !ui.reduceBlur && !themed, standIn = frost != Frost.FAILED)
+        val windowFrost = FrostBehind(enabled = !noFrost && !themed, standIn = frost != Frost.FAILED)
         val frosted = windowFrost || frost == Frost.READY
         val dark = MaterialTheme.colorScheme.surface.luminance() <= 0.5f
         val shown by animateFloatAsState(
@@ -465,7 +466,7 @@ fun FloatingCard(
                             // Only the solid card, with no blur at all, gets one — cast by the
                             // layer, with the same shape.
                             if (frost == Frost.FAILED && !frosted) {
-                                shadowElevation = 32.dp.toPx()
+                                shadowElevation = 12.dp.toPx()
                                 ambientShadowColor = scrim
                                 spotShadowColor = scrim
                             }

@@ -75,8 +75,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import coil3.SingletonImageLoader
 import com.opentune.BuildConfig
 import com.opentune.data.LogExport
-import com.opentune.data.UpdateCheck
-import com.opentune.data.Updater
 import com.opentune.data.account.AccountStore
 import com.opentune.data.download.DownloadState
 import com.opentune.data.download.Downloads
@@ -539,13 +537,9 @@ private fun settingsSections(
     var serverDialog by remember { mutableStateOf(false) }
     var listenBrainzDialog by remember { mutableStateOf(false) }
     var sponsorBlockDialog by remember { mutableStateOf(false) }
-    var update by remember { mutableStateOf<UpdateCheck.Release?>(null) }
     var showWhatsNew by remember { mutableStateOf(false) }
-    var checkingUpdates by remember { mutableStateOf(false) }
     var supportDialog by remember { mutableStateOf(false) }
     var contributorsOpen by remember { mutableStateOf(false) }
-    val pendingUpdate by UpdateCheck.pending.collectAsState()
-    var updateBytes by remember { mutableStateOf(0L) }
     var playerStyleDialog by remember { mutableStateOf(false) }
     var automixPerformanceDialog by remember { mutableStateOf(false) }
     var profileDialog by remember { mutableStateOf(false) }
@@ -588,7 +582,6 @@ private fun settingsSections(
     )
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    LaunchedEffect(update) { updateBytes = withContext(Dispatchers.IO) { Updater.cachedBytes(context) } }
     val theme by AppSettings.theme.collectAsState()
     val pb by AppSettings.playback.collectAsState()
     val ui by AppSettings.ui.collectAsState()
@@ -683,7 +676,6 @@ private fun settingsSections(
     if (serverDialog) ServerDialog(onDismiss = { serverDialog = false })
     if (listenBrainzDialog) ListenBrainzDialog(onDismiss = { listenBrainzDialog = false })
     if (sponsorBlockDialog) SponsorBlockDialog(onDismiss = { sponsorBlockDialog = false })
-    update?.let { UpdateDialog(it, onDismiss = { update = null }) }
     if (showWhatsNew) com.opentune.ui.components.WhatsNewSheet(
         com.opentune.ui.components.WhatsNew.since(null, BuildConfig.VERSION_NAME, BuildConfig.CHANGELOG),
         BuildConfig.VERSION_NAME, onDismiss = { showWhatsNew = false },
@@ -1878,14 +1870,14 @@ private fun settingsSections(
                         icon = ImageVector.vectorResource(AppIcons.Speed),
                     )
                 },
-                Entry("Lighter Liquid Glass", "glass performance lag smooth slow phone frame") {
-                    ToggleRow(
-                        "Lighter Liquid Glass",
-                        com.opentune.ui.components.GlassPerformance.lite,
-                        { v -> com.opentune.ui.components.GlassPerformance.choose(v) },
-                        summary = "Drops heavy glass effects to keep scrolling smooth",
-                        icon = ImageVector.vectorResource(AppIcons.Speed),
-                    )
+                Entry("Glass quality", "glass performance balanced ultra refraction blur") {
+                    val glass = com.opentune.ui.components.GlassPerformance
+                    SettingRow("Glass quality", summary = glass.quality.description, below = {
+                        PillSegmented(com.opentune.ui.components.GlassQuality.entries, glass.quality, { it.label }, { glass.select(it) })
+                    })
+                    ToggleRow("Refraction", glass.refraction, { glass.allowRefraction(it) },
+                        summary = "Bend light at glass edges on Android 13 and later when blur is enabled",
+                        icon = ImageVector.vectorResource(AppIcons.Speed))
                 },
                 Entry("Haptic feedback", "vibration haptics strength tap buzz intensity") {
                     val haptics = com.opentune.ui.components.rememberHaptics()
@@ -2182,15 +2174,6 @@ private fun settingsSections(
                     }, summary = if (playlistCacheBytes > 0) com.opentune.i18n.Tr.f("Using {0}", Formatter.formatShortFileSize(context, playlistCacheBytes)) else "None kept",
                         icon = ImageVector.vectorResource(AppIcons.DeleteSweep), enabled = lib.cachePlaylists)
                 },
-                Entry("Delete downloaded updates", "apk update installer free space") {
-                    NavRow("Delete downloaded updates", {
-                        scope.launch {
-                            withContext(Dispatchers.IO) { Updater.deleteCached(context) }
-                            updateBytes = 0
-                            message = "Downloaded updates deleted."
-                        }
-                    }, summary = if (updateBytes > 0) com.opentune.i18n.Tr.f("Using {0}", Formatter.formatShortFileSize(context, updateBytes)) else "None kept", icon = ImageVector.vectorResource(AppIcons.DeleteSweep))
-                },
                 Entry("Clear image cache", "artwork") {
                     NavRow("Clear image cache", {
                         val loader = SingletonImageLoader.get(context)
@@ -2375,27 +2358,8 @@ private fun settingsSections(
                 Entry("Show the welcome again", "welcome onboarding first run start intro pick artists setup") {
                     NavRow("Show the welcome again", { com.opentune.data.Welcome.showAgain() }, summary = "Pick artists, choose a look and sign in, as on the first start", icon = ImageVector.vectorResource(AppIcons.WavingHand))
                 },
-                Entry("Check for updates", "new version release download github") {
-                    NavRow("Check for updates", {
-                        // A release already found opens at once; Update still looks for a newer one first.
-                        pendingUpdate?.let { update = it; return@NavRow }
-                        checkingUpdates = true
-                        scope.launch {
-                            try {
-                                when (val r = UpdateCheck.checkNow(context)) {
-                                    is UpdateCheck.Result.Newer -> update = r.release
-                                    UpdateCheck.Result.UpToDate -> message = com.opentune.i18n.Tr.f("You have the latest version ({0}).", BuildConfig.VERSION_NAME)
-                                    UpdateCheck.Result.NoReleases -> message = "No releases are published yet. Builds are on the GitHub branch for now."
-                                    is UpdateCheck.Result.Failed -> message = com.opentune.i18n.Tr.f("Couldn't check: {0}", r.reason)
-                                }
-                            } finally {
-                                checkingUpdates = false
-                            }
-                        }
-                    }, summary = pendingUpdate?.let { com.opentune.i18n.Tr.f("NepTune {0} is ready to install. You have {1}.", it.version, BuildConfig.VERSION_NAME) } ?: com.opentune.i18n.Tr.f("Current version: {0}", BuildConfig.VERSION_NAME), icon = ImageVector.vectorResource(AppIcons.Update), dot = pendingUpdate != null, busy = checkingUpdates)
-                },
-                Entry("Check for updates automatically", "update new version release auto") {
-                    ToggleRow("Check for updates automatically", ui.checkForUpdates, { v -> AppSettings.updateUi { it.copy(checkForUpdates = v) }; com.opentune.data.UpdateCheck.schedule(context) }, summary = "Checks GitHub for new versions and offers updates", icon = ImageVector.vectorResource(AppIcons.Autorenew))
+                Entry("Liquid Edition", "updates version") {
+                    SettingRow("NepTune Liquid Edition", summary = "Local build · ${BuildConfig.VERSION_NAME}")
                 },
                 Entry("Count this phone in usage numbers", "anonymous usage statistics analytics counter privacy telemetry") {
                     ToggleRow(

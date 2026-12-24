@@ -11,21 +11,26 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-/**
- * Keeps Liquid Glass smooth on phones whose graphics can't draw all of it
- * every frame (a Redmi Note 8's Adreno 610, say), without changing how it
- * looks on the ones that can.
- *
- * While glass is on screen, the time each frame took is watched. When frames
- * keep running late, glass turns [lite] on this phone: the lens no longer
- * splits light into a colour fringe (three samples of the backdrop instead
- * of one, for a fringe a pixel or two wide) and the inner shade under the rim
- * is left out (another blurred pass). The frost, the lens's bend, the lit rim,
- * the tint and the shadow stay. It's remembered for this phone, and can be
- * turned back in Settings.
- */
+/** Balanced drops refraction after sustained late frames. Explicit quality choices take priority. */
 object GlassPerformance {
-    /** Glass on this phone leaves out its two costliest touches. */
+    var quality by mutableStateOf(GlassQuality.BALANCED)
+        private set
+    var refraction by mutableStateOf(true)
+        private set
+
+    fun allowRefraction(enabled: Boolean) {
+        refraction = enabled
+        prefs?.edit()?.putBoolean("refraction", enabled)?.apply()
+    }
+
+    fun select(value: GlassQuality) {
+        quality = value
+        chosen = value != GlassQuality.BALANCED
+        lite = value == GlassQuality.PERFORMANCE
+        prefs?.edit()?.putString("quality", value.name)?.putBoolean("lite", lite)?.putBoolean("chosen", chosen)?.apply()
+    }
+
+    /** The lens has been disabled by policy or sustained slow frames. */
     var lite by mutableStateOf(false)
         private set
 
@@ -39,15 +44,15 @@ object GlassPerformance {
     fun init(context: Context) {
         val p = context.getSharedPreferences("glass", Context.MODE_PRIVATE)
         prefs = p
+        quality = GlassQuality.entries.firstOrNull { it.name == p.getString("quality", null) } ?: GlassQuality.BALANCED
+        refraction = p.getBoolean("refraction", true)
         lite = p.getBoolean("lite", false)
         chosen = p.getBoolean("chosen", false)
     }
 
     /** From Settings: [on] is kept whatever the frame times say. */
     fun choose(on: Boolean) {
-        lite = on
-        chosen = true
-        prefs?.edit()?.putBoolean("lite", on)?.putBoolean("chosen", true)?.apply()
+        select(if (on) GlassQuality.PERFORMANCE else GlassQuality.ULTRA)
     }
 
     private fun becomeLite() {

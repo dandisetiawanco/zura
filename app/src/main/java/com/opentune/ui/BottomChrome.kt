@@ -1119,7 +1119,7 @@ internal fun DockItem(
     val scale by animateFloatAsState(
         if (selected) (if (expressive) 1.12f else 1.06f) else 1f,
         // The Material look's pick bounces, as Expressive's motion does.
-        if (expressive) spring(dampingRatio = 0.45f, stiffness = 420f) else spring(dampingRatio = 0.85f, stiffness = 320f),
+        if (expressive) spring(dampingRatio = 0.45f, stiffness = 420f) else spring(dampingRatio = 0.68f, stiffness = 360f),
         label = "dockScale",
     )
     val ink = dockInk()
@@ -1356,16 +1356,11 @@ internal fun dockInk(): DockInk {
     }
     val dark = scheme.surface.luminance() <= 0.5f
     return DockInk(
-        on = Color.White, off = Color.White.copy(alpha = 0.92f), search = Color.White,
-        lensTop = Color.Black.copy(alpha = 0.36f), lensBottom = Color.Black.copy(alpha = 0.28f),
+        on = scheme.onPrimaryContainer, off = scheme.onSurface, search = scheme.onSurface,
+        lensTop = scheme.primaryContainer.copy(alpha = 0.96f), lensBottom = scheme.primaryContainer.copy(alpha = 0.80f),
         rimTop = Color.White.copy(alpha = 0.24f), rimBottom = Color.White.copy(alpha = 0.04f),
-        // The web player's glass is barely blurred, so what's behind stays sharp under the names:
-        // it takes a dark smoke, under which white reads.
-        film = if (web) com.opentune.ui.components.POSTER_SMOKE.copy(alpha = 0.42f) else Color.Black.copy(alpha = if (dark) 0.14f else 0.28f),
-        shade = androidx.compose.ui.graphics.Shadow(
-            Color.Black.copy(alpha = 0.35f),
-            blurRadius = 6f
-        ),
+        film = scheme.surface.copy(alpha = if (web || !dark) 0.82f else 0.72f),
+        shade = null,
     )
 }
 

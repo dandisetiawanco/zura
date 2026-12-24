@@ -1,5 +1,7 @@
 package com.opentune.ui.search
 
+import com.opentune.ui.components.glass
+
 import com.opentune.ui.theme.AppShapes
 
 import com.opentune.ui.components.coverMorphCard
@@ -214,7 +216,7 @@ fun SearchScreen(
             value = fieldValue,
             onValueChange = { fieldValue = it; vm.onQueryChange(it.text) },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)
-                .then(if (poster) Modifier.posterGlass(CircleShape) else Modifier)
+                .then(if (poster) Modifier.posterGlass(CircleShape) else Modifier.glass(CircleShape, MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.83f), touchResponse = false))
                 .focusRequester(field)
                 .onFocusChanged { focused = it.isFocused },
             singleLine = true,
@@ -234,8 +236,8 @@ fun SearchScreen(
             colors = TextFieldDefaults.colors(
                 focusedIndicatorColor = Color.Transparent,
                 unfocusedIndicatorColor = Color.Transparent,
-                focusedContainerColor = if (poster) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
-                unfocusedContainerColor = if (poster) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
+                focusedContainerColor = Color.Transparent,
+                unfocusedContainerColor = Color.Transparent,
             ),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { submit(query) }),

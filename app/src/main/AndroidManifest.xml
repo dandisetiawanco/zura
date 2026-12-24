@@ -38,8 +38,6 @@
          older saving the ringtone's copy to shared storage. -->
     <uses-permission android:name="android.permission.WRITE_SETTINGS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
-    <!-- Installing an update downloaded from GitHub Releases; Android still asks each time. -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- The phone's own equalizer, opened from the Equalizer page. -->
     <queries>
@@ -179,7 +177,7 @@
         </activity>
 
         <!-- MainActivity stays enabled for links, notifications and TV; only launcher aliases change. -->
-        <activity-alias android:name=".icon.Classic" android:targetActivity=".MainActivity"
+        <activity-alias android:name="${applicationId}.icon.Classic" android:targetActivity=".MainActivity"
             android:enabled="true" android:exported="true"
             android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:label="@string/app_name">
             <intent-filter>
@@ -187,7 +185,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name=".icon.Midnight" android:targetActivity=".MainActivity"
+        <activity-alias android:name="${applicationId}.icon.Midnight" android:targetActivity=".MainActivity"
             android:enabled="false" android:exported="true"
             android:icon="@mipmap/ic_launcher_midnight" android:roundIcon="@mipmap/ic_launcher_midnight" android:label="@string/app_name">
             <intent-filter>
@@ -195,7 +193,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name=".icon.Pearl" android:targetActivity=".MainActivity"
+        <activity-alias android:name="${applicationId}.icon.Pearl" android:targetActivity=".MainActivity"
             android:enabled="false" android:exported="true"
             android:icon="@mipmap/ic_launcher_pearl" android:roundIcon="@mipmap/ic_launcher_pearl" android:label="@string/app_name">
             <intent-filter>
@@ -203,7 +201,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name=".icon.Rose" android:targetActivity=".MainActivity"
+        <activity-alias android:name="${applicationId}.icon.Rose" android:targetActivity=".MainActivity"
             android:enabled="false" android:exported="true"
             android:icon="@mipmap/ic_launcher_rose" android:roundIcon="@mipmap/ic_launcher_rose" android:label="@string/app_name">
             <intent-filter>
@@ -211,7 +209,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name=".icon.Ocean" android:targetActivity=".MainActivity"
+        <activity-alias android:name="${applicationId}.icon.Ocean" android:targetActivity=".MainActivity"
             android:enabled="false" android:exported="true"
             android:icon="@mipmap/ic_launcher_ocean" android:roundIcon="@mipmap/ic_launcher_ocean" android:label="@string/app_name">
             <intent-filter>
@@ -219,7 +217,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name=".icon.Aurora" android:targetActivity=".MainActivity"
+        <activity-alias android:name="${applicationId}.icon.Aurora" android:targetActivity=".MainActivity"
             android:enabled="false" android:exported="true"
             android:icon="@mipmap/ic_launcher_aurora" android:roundIcon="@mipmap/ic_launcher_aurora" android:label="@string/app_name">
             <intent-filter>
@@ -227,7 +225,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name=".icon.Gold" android:targetActivity=".MainActivity"
+        <activity-alias android:name="${applicationId}.icon.Gold" android:targetActivity=".MainActivity"
             android:enabled="false" android:exported="true"
             android:icon="@mipmap/ic_launcher_gold" android:roundIcon="@mipmap/ic_launcher_gold" android:label="@string/app_name">
             <intent-filter>
@@ -235,7 +233,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name=".icon.Neon" android:targetActivity=".MainActivity"
+        <activity-alias android:name="${applicationId}.icon.Neon" android:targetActivity=".MainActivity"
             android:enabled="false" android:exported="true"
             android:icon="@mipmap/ic_launcher_neon" android:roundIcon="@mipmap/ic_launcher_neon" android:label="@string/app_name">
             <intent-filter>
@@ -247,7 +245,7 @@
              Their aliases stay, with Classic's icon, so a phone that had one picked keeps a
              launcher icon after the update; the app moves it to Classic when it next starts
              (retireAppIcons in AppIconDialog.kt). -->
-        <activity-alias android:name=".icon.Kitty" android:targetActivity=".MainActivity"
+        <activity-alias android:name="${applicationId}.icon.Kitty" android:targetActivity=".MainActivity"
             android:enabled="false" android:exported="true"
             android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:label="@string/app_name">
             <intent-filter>
@@ -255,7 +253,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name=".icon.Sleepy" android:targetActivity=".MainActivity"
+        <activity-alias android:name="${applicationId}.icon.Sleepy" android:targetActivity=".MainActivity"
             android:enabled="false" android:exported="true"
             android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:label="@string/app_name">
             <intent-filter>
@@ -263,7 +261,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name=".icon.Chef" android:targetActivity=".MainActivity"
+        <activity-alias android:name="${applicationId}.icon.Chef" android:targetActivity=".MainActivity"
             android:enabled="false" android:exported="true"
             android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:label="@string/app_name">
             <intent-filter>
@@ -271,7 +269,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name=".icon.Bunny" android:targetActivity=".MainActivity"
+        <activity-alias android:name="${applicationId}.icon.Bunny" android:targetActivity=".MainActivity"
             android:enabled="false" android:exported="true"
             android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:label="@string/app_name">
             <intent-filter>
@@ -279,7 +277,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name=".icon.Skull" android:targetActivity=".MainActivity"
+        <activity-alias android:name="${applicationId}.icon.Skull" android:targetActivity=".MainActivity"
             android:enabled="false" android:exported="true"
             android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:label="@string/app_name">
             <intent-filter>
@@ -287,7 +285,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name=".icon.Ember" android:targetActivity=".MainActivity"
+        <activity-alias android:name="${applicationId}.icon.Ember" android:targetActivity=".MainActivity"
             android:enabled="false" android:exported="true"
             android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:label="@string/app_name">
             <intent-filter>

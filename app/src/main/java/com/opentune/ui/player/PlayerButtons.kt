@@ -1,5 +1,7 @@
 package com.opentune.ui.player
 
+import com.opentune.ui.components.glass
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -302,9 +304,10 @@ private fun CapsulePlay(isPlaying: Boolean, isBuffering: Boolean, animate: Boole
                 scaleX = s
                 scaleY = s * (1f - 0.05f * sin(PI.toFloat() * stretch.coerceIn(0f, 1f)))
             }
+            .glass(androidx.compose.foundation.shape.CircleShape, scheme.primary.copy(alpha = 0.88f), touchResponse = false)
             .drawBehindCompat { size ->
                 val radius = CornerRadius(size.height / 2f)
-                drawRoundRect(scheme.primary, cornerRadius = radius)
+                drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.12f), Color.Transparent)), cornerRadius = radius)
                 // A band of light sweeps across while the song loads.
                 if (isBuffering && animate) {
                     val x = sheen * size.width

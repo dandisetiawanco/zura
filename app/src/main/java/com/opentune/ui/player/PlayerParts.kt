@@ -1127,7 +1127,7 @@ fun SeekBar(
     val amplitude by animateFloatAsState(if (wavy && playing && dragFraction == null) 1f else 0f, tween(400), label = "amp")
     val look = AppSettings.ui.collectAsState().value
     val base = look.seekbarThickness.dp.dp
-    val trackHeight by animateDpAsState(if (dragFraction != null) base * 2 else base, label = "track")
+    val trackHeight by animateDpAsState(if (dragFraction != null) base * 2 else base, animationSpec = spring(dampingRatio = 0.78f, stiffness = 480f), label = "track")
     // The dot rides the track; the line stands across it; "While dragging" only shows while held.
     val thumbShown = when (look.seekbarThumb) {
         com.opentune.data.settings.SeekbarThumb.DOT, com.opentune.data.settings.SeekbarThumb.LINE -> dragFraction == null
@@ -1143,7 +1143,7 @@ fun SeekBar(
     val gradientEnd = MaterialTheme.colorScheme.tertiary
     val gradient = look.seekbarColor == com.opentune.data.settings.SeekbarColor.GRADIENT
     val shownMarks = if (look.seekbarMarks) marks else emptyList()
-    val inactive = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f)
+    val inactive = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.23f)
     val bufferedColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
     val markDot = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
 
@@ -1713,7 +1713,7 @@ fun MiniPlayer(
     }
 
     // One card in every page layout, like the one dock it sits on.
-    val shape = AppShapes.large
+    val shape = if (expressive) AppShapes.large else CircleShape
     // Its swipes, pointed out once; not by the still copy inside the player card.
     val miniTip = com.opentune.ui.components.rememberTipTarget(
         com.opentune.data.tips.Tip.MINI_PLAYER,
@@ -1830,7 +1830,7 @@ private fun MiniRow(
     Row(Modifier.fillMaxSize().padding(start = 10.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         AnimatedContent(song, transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(200)) }, label = "mini", modifier = Modifier.weight(1f)) { s ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Artwork(s.thumbnailUrl.artworkAt(ROW_ART_PX), Modifier.size(44.dp).then(landing), AppShapes.small)
+                Artwork(s.thumbnailUrl.artworkAt(ROW_ART_PX), Modifier.size(44.dp).then(landing), if (expressive) AppShapes.small else CircleShape)
                 Column(Modifier.padding(start = 12.dp)) {
                     Text(s.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     com.opentune.ui.components.SubtitleLine(s.artist, explicit = s.isExplicit == true, style = MaterialTheme.typography.bodySmall)
@@ -1843,7 +1843,7 @@ private fun MiniRow(
         // shape morphs. A press gives a small springy squash.
         val expressive = com.opentune.ui.theme.expressiveLook()
         val playPress = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-        Box(Modifier.size(if (expressive) 48.dp else 46.dp).clip(CircleShape).then(if (onTogglePlay != null) Modifier.clickable(interactionSource = playPress, indication = androidx.compose.material3.ripple(), onClick = onTogglePlay) else Modifier), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(48.dp).clip(CircleShape).then(if (onTogglePlay != null) Modifier.clickable(interactionSource = playPress, indication = androidx.compose.material3.ripple(), onClick = onTogglePlay) else Modifier), contentAlignment = Alignment.Center) {
             ProgressRing(progress, accent, track, stroke = 2.5.dp, modifier = Modifier.matchParentSize().padding(3.dp))
             if (isBuffering) CircularProgressIndicator(Modifier.matchParentSize().padding(3.dp), strokeWidth = 2.5.dp, color = accent)
             if (expressive) {

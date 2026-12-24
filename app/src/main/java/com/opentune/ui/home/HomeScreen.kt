@@ -59,8 +59,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -450,19 +448,17 @@ fun HomeScreen(
             val banner = if (festival.showing || !festival.loaded) null
                 else homeBanner(runtime.banners.filter { platform in it.platforms && it.id !in closedBanners }, runtime.discord)
             if (banner != null) item(key = "remote-banner:${banner.id}") { RemoteBannerCard(banner) }
-            // Home's top stays put: Speed dial, the daylist, Quick picks. Under it, the rows made
-            // for you and YouTube Music's shelves in an order of their own (see HomeLayout).
-            if ("speed-dial" in on && ui.speedDial && speedDial.size >= SPEED_DIAL_MIN) item(key = "speed-dial") {
-                SpeedDialSection(speedDial,
-                    strapline = feed.speedDial?.subtitle?.takeIf { it.isNotBlank() } ?: account?.name?.substringBefore(' ').orEmpty(),
-                    avatarUrl = account?.thumbnailUrl, onItemClick = onItemClick, onOpenAll = onOpenSpeedDial,
-                    title = runtime.title("speed-dial", "Speed dial"))
-            }
             if ("mixes" in on && ui.homeDaylist && daylist != null) item(key = "daylist") {
                 DaylistHero(daylist) {
                     com.opentune.data.reco.HomeEngagement.record("daylist")
                     actions.playAll(daylist.songs, 0, false, daylist.title)
                 }
+            }
+            if ("speed-dial" in on && ui.speedDial && speedDial.size >= SPEED_DIAL_MIN) item(key = "speed-dial") {
+                SpeedDialSection(speedDial,
+                    strapline = feed.speedDial?.subtitle?.takeIf { it.isNotBlank() } ?: account?.name?.substringBefore(' ').orEmpty(),
+                    avatarUrl = account?.thumbnailUrl, onItemClick = onItemClick, onOpenAll = onOpenSpeedDial,
+                    title = runtime.title("speed-dial", "Speed dial"))
             }
             if ("quick-picks" in on) item(key = "quick-picks") {
                 val historyAction: @Composable () -> Unit = {
@@ -520,7 +516,13 @@ fun HomeScreen(
                 }
             }
             if ("recommendations" in on) when (val st = state) {
-                is UiState.Loading -> items(3) { ShelfPlaceholder() }
+                is UiState.Loading -> items(3, key = { "loading:$it" }, contentType = { "skeleton" }) { ShelfPlaceholder() }
+                is UiState.Success -> if (st.data.isEmpty() && personal.isEmpty() && daylist == null && speedDial.isEmpty()) {
+                    item(key = "empty") {
+                        Text("Play a song to start building your recommendations.", Modifier.padding(24.dp),
+                            style = MaterialTheme.typography.titleMedium)
+                    }
+                }
                 is UiState.Error -> item(key = "error") {
                     ErrorState(st.message, onRetry = { loader.reload() }, modifier = Modifier.padding(top = 24.dp))
                 }
@@ -777,63 +779,42 @@ private fun homeOrder(personal: List<com.opentune.data.reco.HomeLayout.Personal>
     }
 }
 
-/**
- * The daylist, big, near the top of Home: its name (what's in it and when) over its own covers
- * mixed together and blurred, the covers themselves beside it, and Play. It changes as the day
- * goes on, so it's given room. Before Android 12, which can't blur, tiny copies of the covers
- * stretched to fill give the same soft wash.
- */
+/** The daylist uses its first cover as a full-width editorial lead. */
 @Composable
 internal fun DaylistHero(mix: com.opentune.data.history.DailyMixes.Mix, onPlay: () -> Unit) {
     val covers = mix.covers
     val shape = AppShapes.extraLarge
-    val blurs = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S && !com.opentune.data.settings.AppSettings.ui.collectAsState().value.reduceBlur
     val white = androidx.compose.ui.graphics.Color.White
+    val lead = covers.firstOrNull()
+    val seed = com.opentune.ui.theme.rememberArtworkSeed(lead)
     Box(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .background(seed ?: MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(onClick = onPlay),
     ) {
-        // The covers, two by two across the whole card, blurred into one wash of their colours. Where
-        // there's no blur (before Android 12) the tiles would meet in hard lines, so one cover's tiny
-        // copy, stretched to fill, makes the wash instead, as the playlist pages do there.
-        if (blurs) {
-            Column(
-                Modifier.matchParentSize()
-                    .graphicsLayer { scaleX = 1.35f; scaleY = 1.35f }
-                    .blur(46.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle),
-            ) {
-                val four = if (covers.isEmpty()) listOf<String?>(null) else List(4) { covers[it % covers.size] }
-                four.chunked(2).forEach { row ->
-                    Row(Modifier.weight(1f).fillMaxWidth()) {
-                        row.forEach { url -> Artwork(url, Modifier.weight(1f).fillMaxHeight(), androidx.compose.ui.graphics.RectangleShape) }
-                    }
-                }
-            }
-        } else {
-            Artwork(covers.firstOrNull().artworkAt(24), Modifier.matchParentSize().graphicsLayer { scaleX = 1.4f; scaleY = 1.4f },
-                androidx.compose.ui.graphics.RectangleShape)
-        }
-        // Darker on the side the words are, so white reads on any covers.
+        // One cropped cover, without an additional blur pass or duplicate thumbnails.
+        if (lead != null) Artwork(lead.artworkAt(960), Modifier.matchParentSize(), androidx.compose.ui.graphics.RectangleShape,
+            containerColor = seed ?: MaterialTheme.colorScheme.surfaceContainerHigh)
+        // Keep the lower text legible over light covers.
         Box(
             Modifier.matchParentSize().background(
-                androidx.compose.ui.graphics.Brush.horizontalGradient(
-                    0f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.62f),
-                    0.65f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.38f),
-                    1f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.18f),
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    0f to androidx.compose.ui.graphics.Color.Transparent,
+                    0.38f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.65f),
+                    1f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.90f),
                 ),
             ),
         )
-        Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 128.dp, bottom = 20.dp)) {
             Column(Modifier.weight(1f)) {
                 Text("YOUR DAYLIST", style = MaterialTheme.typography.labelMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                     color = white.copy(alpha = 0.75f), letterSpacing = 1.sp)
-                Text(mix.title, style = MaterialTheme.typography.titleLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                Text(mix.title, style = MaterialTheme.typography.headlineMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                     color = white, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
                 Text(com.opentune.i18n.Tr.f("{0} songs · changes through the day", mix.songs.size), style = MaterialTheme.typography.bodySmall,
                     color = white.copy(alpha = 0.78f), modifier = Modifier.padding(top = 4.dp))
                 Row(
-                    Modifier.padding(top = 14.dp).clip(CircleShape).background(white).clickable(onClick = onPlay)
+                    Modifier.padding(top = 14.dp).clip(CircleShape).background(white)
                         .padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -843,14 +824,7 @@ internal fun DaylistHero(mix: com.opentune.data.history.DailyMixes.Mix, onPlay: 
                         color = androidx.compose.ui.graphics.Color.Black)
                 }
             }
-            Spacer(Modifier.width(14.dp))
-            Box(Modifier.size(112.dp).clip(AppShapes.medium)) {
-                if (covers.size >= 4) {
-                    Column { for (row in 0..1) Row { for (col in 0..1) Artwork(covers[row * 2 + col], Modifier.size(56.dp), androidx.compose.ui.graphics.RectangleShape) } }
-                } else {
-                    Artwork(covers.firstOrNull(), Modifier.size(112.dp), androidx.compose.ui.graphics.RectangleShape)
-                }
-            }
+
         }
     }
 }
@@ -924,12 +898,12 @@ private fun MixCard(mix: com.opentune.data.history.DailyMixes.Mix, onClick: () -
     // In the Material look the mix is a rounded card with its covers set inside it.
     val card = if (com.opentune.ui.theme.expressiveLook()) com.opentune.ui.theme.expressiveCard() else null
     val shape = if (card != null) AppShapes.medium else AppShapes.large
-    val art = if (card != null) 140.dp else 156.dp
+    val art = if (card != null) 140.dp else 176.dp
     // Only the art is cut to the rounded shape: cutting the whole card took the corners
     // off the first letters of the artists' second line under it. A tonal card is padded,
     // so its own rounding clears the words.
     Column(
-        Modifier.width(156.dp).clip(if (card != null) AppShapes.large else AppShapes.small)
+        Modifier.width(if (card != null) 156.dp else art).clip(if (card != null) AppShapes.large else AppShapes.small)
             .then(if (card != null) Modifier.background(card.first) else Modifier)
             .clickable(onClick = onClick)
             .then(if (card != null) Modifier.padding(8.dp) else Modifier),

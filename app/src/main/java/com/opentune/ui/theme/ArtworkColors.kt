@@ -20,12 +20,12 @@ import com.opentune.data.model.artworkAt
 import com.materialkolor.hct.Hct
 import com.materialkolor.ktx.themeColorOrNull
 import com.materialkolor.quantize.QuantizerCelebi
-import java.util.concurrent.ConcurrentHashMap
+import android.util.LruCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
 
-private val seedCache = ConcurrentHashMap<String, Int>()
+private val seedCache = LruCache<String, Int>(256)
 private const val NO_COLOR = 0
 
 /**
@@ -44,9 +44,9 @@ fun rememberArtworkSeed(url: String?, keepLast: Boolean = false): Color? {
     var seed by if (keepLast) held else remember(url) { mutableStateOf(cached()) }
     LaunchedEffect(url) {
         if (url == null) { seed = null; return@LaunchedEffect }
-        if (seedCache.containsKey(url)) { seed = cached(); return@LaunchedEffect }
+        if (seedCache[url] != null) { seed = cached(); return@LaunchedEffect }
         val argb = seedReader(context, url)
-        seedCache[url] = argb ?: NO_COLOR
+        seedCache.put(url, argb ?: NO_COLOR)
         seed = argb?.let(::Color)
     }
     return seed
@@ -89,7 +89,7 @@ private suspend fun extractSeed(context: Context, url: String): Int? {
     }
 }
 
-private val paletteCache = ConcurrentHashMap<String, IntArray>()
+private val paletteCache = LruCache<String, IntArray>(96)
 
 /**
  * A few of an artwork URL's own colours, each clearly apart from the
@@ -105,10 +105,10 @@ fun rememberArtworkPalette(url: String?, keepLast: Boolean = false): List<Color>
     var palette by if (keepLast) held else remember(url) { mutableStateOf(cached()) }
     LaunchedEffect(url) {
         if (url == null) { palette = emptyList(); return@LaunchedEffect }
-        if (paletteCache.containsKey(url)) { palette = cached(); return@LaunchedEffect }
+        if (paletteCache[url] != null) { palette = cached(); return@LaunchedEffect }
         val argb = extractPalette(context, url)
         if (argb == null) { if (keepLast) palette = emptyList(); return@LaunchedEffect }
-        paletteCache[url] = argb
+        paletteCache.put(url, argb)
         palette = argb.map { Color(it) }
     }
     return palette

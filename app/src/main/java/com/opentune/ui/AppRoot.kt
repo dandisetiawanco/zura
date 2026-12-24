@@ -210,7 +210,7 @@ fun AppRoot(vm: PlayerViewModel) {
             // never compete with the first frames and the entry motion.
             kotlinx.coroutines.delay(3_000)
             while (true) {
-                if (com.opentune.data.settings.AppSettings.ui.value.checkForUpdates && update == null) {
+                if (appContext.packageName != "com.opentune.liquid" && update == null && com.opentune.data.settings.AppSettings.ui.value.checkForUpdates) {
                     update = com.opentune.data.UpdateCheck.checkIfDue(appContext)
                 }
                 com.opentune.data.config.RemoteConfig.refresh()
@@ -708,7 +708,7 @@ fun AppRoot(vm: PlayerViewModel) {
     }
 
     CompositionLocalProvider(
-        LocalHazeState provides haze,
+        LocalHazeState provides haze.takeIf { sampled },
         LocalSongMenu provides songMenu,
         com.opentune.ui.components.LocalCollectionMenu provides collectionMenu,
         LocalChromeScroll provides chromeScroll,
@@ -756,7 +756,7 @@ fun AppRoot(vm: PlayerViewModel) {
                     // Painted inside the recorded layer: a see-through backdrop would let
                     // the sharp page show through the glass instead of the blurred copy.
                     .background(MaterialTheme.colorScheme.background)
-                    .hazeSource(haze)
+                    .then(if (sampled) Modifier.hazeSource(haze) else Modifier)
                     .nestedScroll(chromeScroll)
                     // The tip that's up goes at the first touch anywhere; the touch still does its own thing.
                     .tipsCloseOnTouch(),

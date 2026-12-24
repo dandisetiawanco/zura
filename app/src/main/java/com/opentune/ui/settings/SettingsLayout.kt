@@ -98,7 +98,7 @@ internal val SETTINGS_CATEGORIES = listOf(
                 "Page layout", "Page buttons", "Full-screen playlist covers", "Playlist page background", "Liked Music cover",
                 "Artist pages take the photo's colour", "Artist page shade", "Artist signatures", "Choice menus",
             ),
-            "Glass" to listOf("Glass style", "Lighter Liquid Glass", "Frosted top edge", "Solid system bars", "Reduce dynamic blur", "Sheet style"),
+            "Glass" to listOf("Glass style", "Glass quality", "Frosted top edge", "Solid system bars", "Reduce dynamic blur", "Sheet style"),
             "Language and icon" to listOf("App language", "App icon"),
         ),
     ),
@@ -140,7 +140,7 @@ internal val SETTINGS_CATEGORIES = listOf(
             ),
             "Smart downloads" to listOf("Smart downloads", "Keep today's mixes offline", "Smart download limit", "Smart download battery"),
             "Music on this phone" to listOf("Local music folder", "Filter non-music audio"),
-            "Space used" to listOf("Song cache limit", "Clear song cache", "Cache playlists", "Clear playlist cache", "Clear image cache", "Delete downloaded updates"),
+            "Space used" to listOf("Song cache limit", "Clear song cache", "Cache playlists", "Clear playlist cache", "Clear image cache"),
             "Backup" to listOf("Export data", "Import data"),
         ),
     ),
@@ -155,7 +155,7 @@ internal val SETTINGS_CATEGORIES = listOf(
     SettingsCategory(
         "updates", "Updates", "What's new and checking for new versions", AppIcons.Update,
         listOf(
-            "Updates" to listOf("What's new", "Check for updates", "Check for updates automatically"),
+            "Updates" to listOf("What's new", "Liquid Edition"),
         ),
     ),
     SettingsCategory(
