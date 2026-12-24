@@ -112,14 +112,14 @@ fun AccountMenu(nav: AccountMenuNav, anchor: androidx.compose.ui.geometry.Rect? 
                     // the button's own, measured off the screen this dialog fills. With no
                     // button known, the card keeps the screen's top corner as before.
                     val density = androidx.compose.ui.platform.LocalDensity.current
-                    val cardTop = anchor?.let { with(density) { it.top.toDp() } }
+                    val cardTop = anchor?.let { with(density) { it.top.toDp() }.coerceIn(0.dp, (maxHeight - 240.dp).coerceAtLeast(0.dp)) }
                     val cardEnd = anchor?.let { (maxWidth - with(density) { it.right.toDp() }).coerceAtLeast(0.dp) }
                     // The card never outgrows the screen: its height is what is left under
                     // its top, with 64.dp kept clear at the bottom — a cap measured from
                     // the screen's top alone let it run past the bottom edge of a short
                     // (landscape) screen and over the phone's navigation area. Its
                     // content scrolls when it does not all fit.
-                    val cardMaxHeight = maxHeight - (cardTop ?: 0.dp) - 64.dp
+                    val cardMaxHeight = (maxHeight - (cardTop ?: 0.dp) - 64.dp).coerceAtLeast(0.dp)
                     Column(
                         Modifier
                             .then(if (cardTop == null) Modifier.windowInsetsPadding(WindowInsets.statusBars) else Modifier)
@@ -127,9 +127,9 @@ fun AccountMenu(nav: AccountMenuNav, anchor: androidx.compose.ui.geometry.Rect? 
                             .widthIn(max = 420.dp)
                             .fillMaxWidth()
                             .heightIn(max = cardMaxHeight)
-                            .shadow(24.dp, AppShapes.extraLarge)
+                            .shadow(8.dp, AppShapes.extraLarge)
                             .clip(AppShapes.extraLarge)
-                            .background(card)
+                            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(card, colors.surfaceContainerLow)))
                             // Taps on the card stay on the card.
                             .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {}
                             .verticalScroll(rememberScrollState())
@@ -151,6 +151,7 @@ fun AccountMenu(nav: AccountMenuNav, anchor: androidx.compose.ui.geometry.Rect? 
                         if (signedIn) accounts.forEach { acc ->
                             Row(
                                 Modifier.fillMaxWidth()
+                                    .background(if (acc.active) colors.primaryContainer.copy(alpha = 0.46f) else Color.Transparent)
                                     .clickable { if (!acc.active) AccountStore.switchTo(acc.id); close() }
                                     .padding(horizontal = 24.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -182,7 +183,7 @@ private fun MenuLine(icon: ImageVector, label: String, onClick: () -> Unit) {
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(28.dp)) }
+        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(24.dp)) }
         Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 16.dp))
     }
 }

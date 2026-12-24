@@ -1141,8 +1141,10 @@ internal fun ListSearchField(query: String, onQuery: (String) -> Unit, onClear: 
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(autoFocus) { if (autoFocus) runCatching { focus.requestFocus() } }
     Row(
-        modifier.fillMaxWidth().height(SEARCH_FIELD_HEIGHT).clip(AppShapes.large)
-            .background(colors.surfaceContainerHigh.copy(alpha = 0.85f)).padding(horizontal = 16.dp),
+        modifier.fillMaxWidth().height(SEARCH_FIELD_HEIGHT)
+            .glass(androidx.compose.foundation.shape.CircleShape, colors.surfaceContainerHigh.copy(alpha = 0.88f),
+                touchResponse = false, role = com.opentune.ui.components.GlassRole.ELEVATED)
+            .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(ImageVector.vectorResource(AppIcons.Search), null, tint = colors.onSurfaceVariant)
@@ -1483,7 +1485,7 @@ fun CollectionScreen(
                     com.opentune.ui.library.TopNavBar(title, barSolid, onBack) {
                         // Search, order and more in one glass pill.
                         Row(
-                            Modifier.height(48.dp).then(if (barSolid) Modifier else Modifier.glass(androidx.compose.foundation.shape.CircleShape)).padding(horizontal = 4.dp),
+                            Modifier.height(48.dp).then(if (barSolid) Modifier else Modifier.glass(androidx.compose.foundation.shape.CircleShape, role = com.opentune.ui.components.GlassRole.FLOATING)).padding(horizontal = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             androidx.compose.material3.IconButton(onClick = { if (searching) search.close() else search.open = true }) {

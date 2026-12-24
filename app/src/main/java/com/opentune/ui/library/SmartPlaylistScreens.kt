@@ -400,7 +400,7 @@ internal fun SmartPlaylistPage(
                 }
                 TopNavBar(playlist.name, pastHero, onBack) {
                     Row(
-                        Modifier.height(48.dp).then(if (pastHero) Modifier else Modifier.glass(CircleShape)).padding(horizontal = 4.dp),
+                        Modifier.height(48.dp).then(if (pastHero) Modifier else Modifier.glass(CircleShape, role = com.opentune.ui.components.GlassRole.FLOATING)).padding(horizontal = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         IconButton(onClick = onEdit) { Icon(ImageVector.vectorResource(AppIcons.Edit), "Edit rules") }

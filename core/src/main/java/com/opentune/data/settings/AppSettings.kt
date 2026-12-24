@@ -1306,6 +1306,7 @@ object AppSettings {
                 controlStyle = ControlStyle.CAPSULE,
                 glassStyle = GlassStyle.LIQUID,
                 seekbarColor = SeekbarColor.GRADIENT,
+                likeCoverColor = true,
                 checkForUpdates = false,
             ))
         } else stored ?: migrateLegacy(p)

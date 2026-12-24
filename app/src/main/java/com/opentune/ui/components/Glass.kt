@@ -112,11 +112,10 @@ val backdropBlurSupported: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSIO
 
 /** Whether glass blurs a recorded copy of what's behind it: Android 12+, blur not reduced. */
 @Composable
-private fun glassRenderer(): GlassRenderer {
-    val ui by AppSettings.ui.collectAsState()
+private fun glassRenderer(reduceBlur: Boolean = AppSettings.ui.collectAsState().value.reduceBlur): GlassRenderer {
     return GlassPerformance.quality.renderer(
         Build.VERSION.SDK_INT, androidx.compose.ui.platform.LocalView.current.isHardwareAccelerated,
-        ui.reduceBlur, GlassPerformance.refraction && !GlassPerformance.lite,
+        reduceBlur, GlassPerformance.refraction && !GlassPerformance.lite,
     )
 }
 
@@ -156,7 +155,7 @@ fun Modifier.glass(
     role: GlassRole = GlassRole.FROSTED,
 ): Modifier {
     val ui by AppSettings.ui.collectAsState()
-    val renderer = glassRenderer()
+    val renderer = glassRenderer(ui.reduceBlur)
     val liquidOn = renderer == GlassRenderer.LENS && role != GlassRole.ELEVATED
     val sample = renderer != GlassRenderer.SOLID
     val haze = LocalHazeState.current

@@ -171,11 +171,17 @@ internal fun LanguageStep(
     ) {
         item(span = { GridItemSpan(maxLineSpan) }, key = "title", contentType = "title") {
             // The grid's own padding already holds half the title's margin.
-            StepTitle(
-                "Choose your language",
-                "ZURA's words and the music it suggests follow it. You can change it any time in Settings.",
-                horizontal = 12.dp,
-            )
+            Column {
+                androidx.compose.foundation.Image(
+                    androidx.compose.ui.res.painterResource(com.opentune.R.drawable.zura_symbol_color),
+                    "ZURA", Modifier.padding(horizontal = 12.dp).size(52.dp),
+                )
+                StepTitle(
+                    "Choose your language",
+                    "ZURA's words and the music it suggests follow it. You can change it any time in Settings.",
+                    horizontal = 12.dp,
+                )
+            }
         }
         items(options, key = { it.name }, contentType = { "language" }) { language ->
             val selected = language == chosen

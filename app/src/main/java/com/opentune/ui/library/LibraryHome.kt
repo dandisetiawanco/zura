@@ -460,7 +460,7 @@ fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, nav: Libr
         ) {
             // The faces' pills, in a glass capsule matching the actions'.
             Row(
-                Modifier.weight(1f).height(48.dp).glass(androidx.compose.foundation.shape.CircleShape),
+                Modifier.weight(1f).height(48.dp).glass(androidx.compose.foundation.shape.CircleShape, role = com.opentune.ui.components.GlassRole.FLOATING),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 // The switch's highlight: a tap's target while that tap's ride runs, the
@@ -1606,7 +1606,7 @@ fun TopNavBar(
             ) {
                 Box(
                     Modifier.size(48.dp)
-                        .then(if (solid) Modifier else Modifier.glass(androidx.compose.foundation.shape.CircleShape))
+                        .then(if (solid) Modifier else Modifier.glass(androidx.compose.foundation.shape.CircleShape, role = com.opentune.ui.components.GlassRole.FLOATING))
                         .clickable(onClickLabel = "Back", onClick = onBack),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -1753,7 +1753,7 @@ fun LikedScreen(contentPadding: PaddingValues, actions: SongActions, onBack: () 
                         val returning = com.opentune.ui.browse.rememberSearchReturn(search, listState) { i, o -> i > 0 || o > heroHeightPx - barHeightPx }
                         val topSolid = searching || barSolid || returning
                         TopNavBar("Liked Music", topSolid, onBack) {
-                            Row(Modifier.height(48.dp).then(if (topSolid) Modifier else Modifier.glass(androidx.compose.foundation.shape.CircleShape)).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.height(48.dp).then(if (topSolid) Modifier else Modifier.glass(androidx.compose.foundation.shape.CircleShape, role = com.opentune.ui.components.GlassRole.FLOATING)).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                                 IconButton(onClick = { if (searching) search.close() else search.open = true }) {
                                     Icon(if (searching) ImageVector.vectorResource(AppIcons.Close) else ImageVector.vectorResource(AppIcons.Search), "Search this list")
                                 }
@@ -2237,7 +2237,7 @@ fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, actions: Song
                         val returning = com.opentune.ui.browse.rememberSearchReturn(search, listState) { i, o -> i > 0 || o > heroPx - with(density) { 56.dp.roundToPx() } }
                         val barSolid = searching || pastHero || returning
                         TopNavBar(playlist.name, barSolid, onBack) {
-                            Row(Modifier.height(48.dp).then(if (barSolid) Modifier else Modifier.glass(androidx.compose.foundation.shape.CircleShape)).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.height(48.dp).then(if (barSolid) Modifier else Modifier.glass(androidx.compose.foundation.shape.CircleShape, role = com.opentune.ui.components.GlassRole.FLOATING)).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                                 IconButton(onClick = { if (searching) search.close() else search.open = true }) {
                                     Icon(if (searching) ImageVector.vectorResource(AppIcons.Close) else ImageVector.vectorResource(AppIcons.Search), "Search this list")
                                 }

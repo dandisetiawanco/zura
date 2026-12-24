@@ -1516,6 +1516,22 @@ private fun settingsSections(
                 Entry("Pure black", "oled amoled") {
                     ToggleRow("ZURA AMOLED", theme.pureBlack, { v -> AppSettings.updateTheme { it.copy(pureBlack = v) } }, summary = "Black backgrounds with neutral gray cards in dark theme", icon = ImageVector.vectorResource(AppIcons.Wallpaper))
                 },
+                Entry("ZURA player preset", "artwork ambient controls glass gradient") {
+                    NavRow("ZURA player preset", {
+                        AppSettings.updateAll { previous ->
+                            previous.copy(
+                                theme = previous.theme.copy(playerBackground = PlayerBackground.BLUR),
+                                ui = previous.ui.copy(
+                                    playerStyle = PlayerStyle.CLASSIC, controlStyle = ControlStyle.CAPSULE,
+                                    seekbarColor = com.opentune.data.settings.SeekbarColor.GRADIENT,
+                                    miniPlayerTint = true, likeCoverColor = true,
+                                ),
+                            )
+                        }
+                        message = "ZURA player preset applied"
+                    }, summary = "Apply Classic with ambient artwork, capsule controls, gradient seek and cover tints",
+                        icon = ImageVector.vectorResource(AppIcons.GraphicEq))
+                },
                 Entry("Player layout", "player style layout vinyl record lyrics minimal classic screen") {
                     NavRow("Player layout", { playerStyleDialog = true }, summary = ui.playerStyle.summary, icon = ImageVector.vectorResource(AppIcons.Album), value = ui.playerStyle.label)
                 },
