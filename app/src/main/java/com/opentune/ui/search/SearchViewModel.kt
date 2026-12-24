@@ -134,6 +134,7 @@ class SearchViewModel(application: android.app.Application) : androidx.lifecycle
     val results = _results.asStateFlow()
 
     private var searchJob: Job? = null
+    private val searchGeneration = java.util.concurrent.atomic.AtomicLong(0L)
 
     /** Whether a filtered search's results go on past what's shown; see [loadMore]. */
     private val _more = MutableStateFlow(MoreResults.NONE)
@@ -148,7 +149,15 @@ class SearchViewModel(application: android.app.Application) : androidx.lifecycle
     }
 
     fun setSource(source: SearchSource) {
+        if (_source.value == source) return
         _source.value = source
+        if (source != SearchSource.YOUTUBE) {
+            searchJob?.cancel()
+            moreJob?.cancel()
+            searchGeneration.incrementAndGet()
+            _suggestions.value = emptyList()
+            _live.value = emptyList()
+        }
     }
 
     /** Library and add-on searches run as the words come; there's nothing to submit. */
@@ -321,45 +330,64 @@ class SearchViewModel(application: android.app.Application) : androidx.lifecycle
      */
     @OptIn(FlowPreview::class)
     private suspend fun watchLive() {
-        _query.map { it.trim() }.distinctUntilChanged().debounce(LIVE_DEBOUNCE_MS).collectLatest { q ->
-            if (q.length < 2 || q == _submitted.value) {
-                _live.value = emptyList()
-                return@collectLatest
+        kotlinx.coroutines.flow.combine(_query.map { it.trim() }.distinctUntilChanged(), _source) { q, src -> q to src }
+            .distinctUntilChanged()
+            .debounce(LIVE_DEBOUNCE_MS)
+            .collectLatest { (q, src) ->
+                if (src != SearchSource.YOUTUBE || q.length < 2 || q == _submitted.value) {
+                    _live.value = emptyList()
+                    return@collectLatest
+                }
+                val key = "${SearchFilter.ALL}:${q.lowercase()}"
+                val rows = recentSearches[key] ?: try {
+                    MusicRepository.search(q, SearchFilter.ALL).also { recentSearches[key] = it }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    emptyList()
+                }
+                if (_source.value == SearchSource.YOUTUBE && q == _query.value.trim() && q != _submitted.value) {
+                    _live.value = rows.take(LIVE_ROWS)
+                }
             }
-            val key = "${SearchFilter.ALL}:${q.lowercase()}"
-            val rows = recentSearches[key] ?: try {
-                MusicRepository.search(q, SearchFilter.ALL).also { recentSearches[key] = it }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                emptyList()
-            }
-            if (q == _query.value.trim() && q != _submitted.value) _live.value = rows.take(LIVE_ROWS)
-        }
     }
 
     @OptIn(FlowPreview::class)
     private suspend fun watchSuggestions() {
-        _query.map { it.trim() }.distinctUntilChanged().debounce(220).collectLatest { q ->
-            if (q.isEmpty() || q == _submitted.value) {
-                _suggestions.value = emptyList()
-                return@collectLatest
+        kotlinx.coroutines.flow.combine(_query.map { it.trim() }.distinctUntilChanged(), _source) { q, src -> q to src }
+            .distinctUntilChanged()
+            .debounce(220)
+            .collectLatest { (q, src) ->
+                if (src != SearchSource.YOUTUBE || q.isEmpty() || q == _submitted.value) {
+                    _suggestions.value = emptyList()
+                    return@collectLatest
+                }
+                val matches = try {
+                    MusicRepository.suggestions(q)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    emptyList()
+                }
+                if (_source.value == SearchSource.YOUTUBE && q == _query.value.trim() && q != _submitted.value) {
+                    _suggestions.value = matches
+                }
             }
-            val matches = try {
-                MusicRepository.suggestions(q)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                emptyList()
-            }
-            if (q == _query.value.trim() && q != _submitted.value) _suggestions.value = matches
-        }
     }
 
     fun onQueryChange(value: String) {
-        if (value.trim() != _query.value.trim()) {
+        val trimmed = value.trim()
+        if (trimmed != _query.value.trim()) {
             _suggestions.value = emptyList()
             _live.value = emptyList()
+        }
+        if (trimmed.isEmpty()) {
+            searchJob?.cancel()
+            moreJob?.cancel()
+            searchGeneration.incrementAndGet()
+            nextPage = null
+            _more.value = MoreResults.NONE
+            _submitted.value = null
         }
         _query.value = value
     }
@@ -386,6 +414,7 @@ class SearchViewModel(application: android.app.Application) : androidx.lifecycle
         val f = _filter.value
         searchJob?.cancel()
         moreJob?.cancel()
+        val generation = searchGeneration.incrementAndGet()
         nextPage = null
         _more.value = MoreResults.NONE
         val key = "$f:${q.trim().lowercase()}"
@@ -397,9 +426,12 @@ class SearchViewModel(application: android.app.Application) : androidx.lifecycle
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (_results.value !is UiState.Success) _results.value = UiState.Error(friendlyError(e))
+                if (searchGeneration.get() == generation && _results.value !is UiState.Success) {
+                    _results.value = UiState.Error(friendlyError(e))
+                }
                 null
             } ?: return@launch
+            if (searchGeneration.get() != generation) return@launch
             val (rows, token) = fresh
             _results.value = UiState.Success(rows)
             nextPage = token
@@ -417,6 +449,7 @@ class SearchViewModel(application: android.app.Application) : androidx.lifecycle
         val token = nextPage ?: return
         if (_more.value == MoreResults.LOADING || searchJob?.isActive == true) return
         val f = _filter.value
+        val generation = searchGeneration.get()
         _more.value = MoreResults.LOADING
         moreJob = viewModelScope.launch {
             val page = try {
@@ -424,9 +457,10 @@ class SearchViewModel(application: android.app.Application) : androidx.lifecycle
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _more.value = MoreResults.FAILED
+                if (searchGeneration.get() == generation) _more.value = MoreResults.FAILED
                 return@launch
             }
+            if (searchGeneration.get() != generation) return@launch
             val shown = (_results.value as? UiState.Success)?.data.orEmpty()
             val added = withoutShown(shown, page.first)
             _results.value = UiState.Success(shown + added)

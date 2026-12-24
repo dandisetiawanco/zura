@@ -1458,10 +1458,10 @@ private fun settingsSections(
                 Entry("Accent color", "color") {
                     SettingRow("Accent color", icon = ImageVector.vectorResource(AppIcons.Palette), below = {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            (listOf(0xFF0866FF.toInt()) + SEED_COLORS).forEach { argb ->
+                            SEED_COLORS.distinct().forEach { argb ->
                                 val selected = theme.seedColor == argb
                                 Box(
-                                    Modifier.size(38.dp).clip(CircleShape).background(Color(argb))
+                                    Modifier.size(40.dp).clip(CircleShape).background(Color(argb))
                                         .border(if (selected) 3.dp else 0.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
                                         .clickable { AppSettings.updateTheme { it.copy(seedColor = argb) } },
                                     contentAlignment = Alignment.Center,
@@ -1514,7 +1514,7 @@ private fun settingsSections(
                     )
                 },
                 Entry("Pure black", "oled amoled") {
-                    ToggleRow("ZURA AMOLED", theme.pureBlack, { v -> AppSettings.updateTheme { it.copy(pureBlack = v) } }, summary = "Black backgrounds with neutral gray cards in dark theme", icon = ImageVector.vectorResource(AppIcons.Wallpaper))
+                    ToggleRow("ZURA AMOLED", theme.pureBlack, { v -> AppSettings.updateTheme { it.copy(pureBlack = v) } }, summary = "True black background with midnight-blue surfaces in dark theme", icon = ImageVector.vectorResource(AppIcons.Wallpaper))
                 },
                 Entry("ZURA player preset", "artwork ambient controls glass gradient") {
                     NavRow("ZURA player preset", {
@@ -2107,6 +2107,7 @@ private fun settingsSections(
                         disabledReason = "Downloaded songs always play from the file while Stream downloaded songs is Never")
                 },
                 Entry("Export compatible downloads", "music folder other apps files save export mp4 aac copy") {
+                    val exportFolder = if (context.packageName == "com.ngoprek.zura") "Music/ZURA" else "Music/NepTune"
                     ToggleRow(
                         "Export compatible downloads",
                         lib.exportDownloads && com.opentune.data.download.DownloadExport.supported,
@@ -2117,14 +2118,14 @@ private fun settingsSections(
                                 val (copied, skipped) = com.opentune.data.download.Downloads.exportExisting(context.applicationContext)
                                 val note = buildString {
                                     append(if (copied == 1) "1 song" else com.opentune.i18n.Tr.f("{0} songs", copied))
-                                    append(" copied to Music/NepTune")
+                                    append(" copied to $exportFolder")
                                     if (skipped > 0) append(com.opentune.i18n.Tr.f("; {0} in a format other apps can't play, download them again to export", skipped))
                                 }
                                 if (copied > 0 || skipped > 0) com.opentune.data.Pills.done(note, context)
                             }
                         },
                         summary = if (com.opentune.data.download.DownloadExport.supported)
-                            "Also saves each download to Music/NepTune as AAC (M4A) or FLAC, so other music apps can play it"
+                            "Also saves each download to $exportFolder as AAC (M4A) or FLAC, so other music apps can play it"
                         else "Needs Android 10 or newer",
                         icon = ImageVector.vectorResource(AppIcons.DownloadDone),
                         enabled = com.opentune.data.download.DownloadExport.supported,
@@ -2214,7 +2215,8 @@ private fun settingsSections(
                     NavRow("Wrapped", onOpenWrapped, summary = "Your listening as an animated story", icon = ImageVector.vectorResource(AppIcons.AutoAwesome))
                 },
                 Entry("Export data", "backup json") {
-                    NavRow("Export data", { exporter.launchSafely(context, "opentune-backup.json") }, summary = "Settings, history, likes and playlists, as one JSON file", icon = ImageVector.vectorResource(AppIcons.Upload))
+                    val exportFile = if (context.packageName == "com.ngoprek.zura") "zura-backup.json" else "opentune-backup.json"
+                    NavRow("Export data", { exporter.launchSafely(context, exportFile) }, summary = "Settings, history, likes and playlists, as one JSON file", icon = ImageVector.vectorResource(AppIcons.Upload))
                 },
                 Entry("Import data", "restore json") {
                     NavRow("Import data", { importer.launchSafely(context, arrayOf("application/json")) }, summary = "Replaces the settings, history, likes and playlists on this device", icon = ImageVector.vectorResource(AppIcons.Download))
@@ -2378,29 +2380,27 @@ private fun settingsSections(
                 Entry("Show the welcome again", "welcome onboarding first run start intro pick artists setup") {
                     NavRow("Show the welcome again", { com.opentune.data.Welcome.showAgain() }, summary = "Pick artists, choose a look and sign in, as on the first start", icon = ImageVector.vectorResource(AppIcons.WavingHand))
                 },
+                Entry("About ZURA", "zura ngoprek digital version brand build optical glass") {
+                    ZuraAboutCard()
+                },
                 Entry("ZURA", "updates version") {
-                    SettingRow("ZURA", summary = "Ngoprek Digital · ${BuildConfig.VERSION_NAME}")
+                    SettingRow("ZURA", summary = "Ngoprek Digital · ${BuildConfig.VERSION_NAME} · Independent build (upstream auto-updates disabled)")
                 },
                 Entry("Count this phone in usage numbers", "anonymous usage statistics analytics counter privacy telemetry") {
+                    val isZura = context.packageName == "com.ngoprek.zura"
                     ToggleRow(
                         "Count this phone in usage numbers",
-                        ui.countUsage,
+                        if (isZura) false else ui.countUsage,
                         { v -> AppSettings.updateUi { it.copy(countUsage = v) }; com.opentune.data.Usage.consentChanged(v) },
-                        summary = "Anonymous stats only — no account or song data",
+                        summary = if (isZura) "Disabled in ZURA. No account, playback, or installation telemetry is sent."
+                        else "Anonymous stats only. No account or song data.",
                         icon = ImageVector.vectorResource(AppIcons.Info),
+                        enabled = !isZura,
+                        disabledReason = if (isZura) "Disabled by ZURA privacy policy" else null,
                     )
                 },
-                Entry("NepTune community", "github discord community addons developer") { CommunityBanner() },
                 Entry("Contributors", "contributors github community helpers developers") {
-                    NavRow("Contributors", { contributorsOpen = true }, summary = "The people who pitch in with fixes and improvements", icon = ImageVector.vectorResource(AppIcons.People))
-                },
-                Entry("Support NepTune", "donate upi pay money tip support developer") {
-                    NavRow("Support NepTune", { supportDialog = true }, summary = "A small thank-you helps keep NepTune going", icon = ImageVector.vectorResource(AppIcons.Favorite))
-                },
-                Entry("Star on GitHub", "star github rate like") {
-                    NavRow("Star on GitHub", {
-                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, com.opentune.ui.components.Support.REPO.toUri())) }
-                    }, summary = "Helps other people find NepTune", icon = ImageVector.vectorResource(AppIcons.Star))
+                    NavRow("Contributors", { contributorsOpen = true }, summary = "Upstream open-source contributors who pitch in with fixes and improvements", icon = ImageVector.vectorResource(AppIcons.People))
                 },
                 Entry("Open source licenses", "copyright credits licenses attribution") {
                     NavRow("Open source licenses", { showLicenses = true }, summary = "NepTune contributors · GPL-3.0 · Third-party notices", icon = ImageVector.vectorResource(AppIcons.Code))
@@ -2525,6 +2525,43 @@ private fun BitPerfectSheet(mode: com.opentune.data.settings.BitPerfectOutput, o
             }
         },
     )
+}
+
+/** ZURA flagship identity card at the top of Settings › About ZURA. */
+@Composable
+private fun ZuraAboutCard() {
+    val zura = com.opentune.ui.theme.LocalZuraColors.current
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        androidx.compose.foundation.Image(
+            androidx.compose.ui.res.painterResource(com.opentune.R.drawable.zura_symbol_color),
+            contentDescription = "ZURA",
+            modifier = Modifier.size(56.dp),
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                "ZURA ${BuildConfig.VERSION_NAME}",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = zura.textPrimary,
+            )
+            Text(
+                "By Ngoprek Digital · Optical Glass Edition",
+                style = MaterialTheme.typography.bodyMedium,
+                color = zura.navActive,
+                fontWeight = FontWeight.Medium,
+            )
+            Text(
+                "Package ${BuildConfig.APPLICATION_ID} · Derived from NepTune under GNU GPL-3.0",
+                style = MaterialTheme.typography.bodySmall,
+                color = zura.textSecondary,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+    }
 }
 
 /** A card's own action, as plain centred text across the row: Sign out, Disconnect. */

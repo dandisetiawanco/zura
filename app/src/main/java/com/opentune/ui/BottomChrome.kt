@@ -1288,11 +1288,11 @@ private fun TabOrb(
 internal fun Modifier.dockHighlight(shape: androidx.compose.ui.graphics.Shape): Modifier {
     // Solid Material surfaces aren't lit glass: no hairline of light.
     if (com.opentune.ui.theme.expressiveLook()) return this
-    val light =
-        Color.White.copy(alpha = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) 0.22f else 0.6f)
+    val zura = com.opentune.ui.theme.LocalZuraColors.current
+    val light = zura.glassSpecularTop.copy(alpha = if (zura.isDark) 0.28f else 0.65f)
     return this.border(
         1.dp,
-        Brush.verticalGradient(listOf(light, light.copy(alpha = 0f), light.copy(alpha = 0f))),
+        Brush.verticalGradient(listOf(light, light.copy(alpha = 0f), zura.glassSpecularBottom.copy(alpha = if (zura.isDark) 0.14f else 0f))),
         shape
     )
 }
@@ -1312,6 +1312,7 @@ internal class DockInk(
 @Composable
 internal fun dockInk(): DockInk {
     val scheme = MaterialTheme.colorScheme
+    val zura = com.opentune.ui.theme.LocalZuraColors.current
     val ui by AppSettings.ui.collectAsState()
     // The Material look: a solid bar, the open tab in the secondary container (Material 3
     // Expressive's navigation bar), the others in the scheme's muted ink.
@@ -1326,40 +1327,30 @@ internal fun dockInk(): DockInk {
     val liquid =
         LocalBackdrop.current != null && liquidGlassOn() && (web || ui.glassStyle == GlassStyle.LIQUID)
     if (!liquid) {
-        val a = scheme.primary
-        // Over a glass dock with content showing through, the muted inactive tint
-        // washes out and the icons vanish. Lift it toward white on a dark app, or
-        // a strong ink on a light one, and give every glyph a faint shadow so it
-        // reads over whatever colour is behind. A solid dock keeps the scheme tint.
-        val overGlass = LocalBackdrop.current != null && liquidGlassOn()
-        val dark = scheme.surface.luminance() <= 0.5f
-        val off = when {
-            !overGlass -> scheme.onSurfaceVariant
-            dark -> Color.White.copy(alpha = 0.9f)
-            else -> scheme.onSurface.copy(alpha = 0.82f)
-        }
-        val shade = if (overGlass) androidx.compose.ui.graphics.Shadow(
-            Color.Black.copy(alpha = 0.3f),
-            blurRadius = 5f
-        ) else null
+        val active = zura.navActive
+        val off = zura.navInactive
         return DockInk(
-            a,
-            off,
-            scheme.onSurface,
-            a.copy(alpha = 0.24f),
-            a.copy(alpha = 0.14f),
-            a.copy(alpha = 0.45f),
-            a.copy(alpha = 0.08f),
-            null,
-            shade
+            on = active,
+            off = off,
+            search = scheme.onSurface,
+            lensTop = zura.navActiveContainer.copy(alpha = if (zura.isDark) 0.92f else 0.96f),
+            lensBottom = zura.navActiveContainer.copy(alpha = if (zura.isDark) 0.78f else 0.86f),
+            rimTop = active.copy(alpha = if (zura.isDark) 0.36f else 0.28f),
+            rimBottom = active.copy(alpha = 0.08f),
+            film = zura.glassSurfaceDense,
+            shade = null,
         )
     }
-    val dark = scheme.surface.luminance() <= 0.5f
+    val dark = zura.isDark
     return DockInk(
-        on = scheme.onPrimaryContainer, off = scheme.onSurface, search = scheme.onSurface,
-        lensTop = scheme.primaryContainer.copy(alpha = 0.96f), lensBottom = scheme.primaryContainer.copy(alpha = 0.80f),
-        rimTop = Color.White.copy(alpha = 0.24f), rimBottom = Color.White.copy(alpha = 0.04f),
-        film = scheme.surface.copy(alpha = if (web || !dark) 0.82f else 0.72f),
+        on = zura.navActive,
+        off = zura.navInactive,
+        search = scheme.onSurface,
+        lensTop = zura.navActiveContainer.copy(alpha = if (dark) 0.94f else 0.96f),
+        lensBottom = zura.navActiveContainer.copy(alpha = if (dark) 0.78f else 0.84f),
+        rimTop = zura.glassSpecularTop.copy(alpha = if (dark) 0.34f else 0.55f),
+        rimBottom = zura.glassSpecularBottom.copy(alpha = if (dark) 0.16f else 0.10f),
+        film = zura.glassSurface.copy(alpha = if (web || !dark) 0.82f else 0.74f),
         shade = null,
     )
 }

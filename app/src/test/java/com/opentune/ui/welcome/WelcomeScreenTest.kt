@@ -151,7 +151,7 @@ class WelcomeScreenTest {
         tap("Continue")
         showing("Sign in to YouTube Music")
         tap("Not now")
-        showing("Made together")
+        showing("Ready for ZURA")
         back()
         showing("Sign in to YouTube Music")
         tap("Not now")
@@ -180,22 +180,21 @@ class WelcomeScreenTest {
         tap("Skip")
         tap("Continue")
         tap("Not now")
-        showing("Made together")
+        showing("Ready for ZURA")
         val shadow = shadowOf(compose.activity)
         while (shadow.nextStartedActivity != null) Unit
 
-        tap("Star NepTune on GitHub")
+        tap("Ultra")
+        assertEquals(com.opentune.ui.components.GlassQuality.ULTRA, com.opentune.ui.components.GlassPerformance.quality)
+        com.opentune.ui.components.GlassPerformance.select(com.opentune.ui.components.GlassQuality.BALANCED)
+
+        tap("Open-source attribution (GPL-3.0)")
         val github = shadow.nextStartedActivity
         assertEquals(Intent.ACTION_VIEW, github.action)
         assertEquals(Support.REPO, github.dataString)
         assertTrue(github.hasCategory(Intent.CATEGORY_BROWSABLE))
-
-        tap("Join the Discord")
-        val discord = shadow.nextStartedActivity
-        assertEquals(Intent.ACTION_VIEW, discord.action)
-        assertEquals(Support.DISCORD, discord.dataString)
-        // Opening a link is all it does: the welcome stays until it's done.
+        // Opening attribution keeps the listener on the step until they finish.
         assertEquals(0, done)
-        showing("Made together")
+        showing("Ready for ZURA")
     }
 }

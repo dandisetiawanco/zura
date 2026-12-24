@@ -56,8 +56,11 @@ internal fun HighPerformanceRows(ui: InterfaceSettings) {
         onDispose { lifecycle.removeObserver(observer) }
     }
     val rates = remember { supportedRates(context) }
-    // 60 Hz unless a faster rate was picked (0, from older versions, is 60 too).
-    val chosen = ui.refreshRateHz.takeIf { it in rates } ?: rates.firstOrNull { it >= 60 } ?: rates.firstOrNull() ?: 60
+    // Prefer the requested rate (up to 120 Hz on high-refresh panels), falling back cleanly on 60 Hz panels.
+    val chosen = ui.refreshRateHz.takeIf { it in rates }
+        ?: rates.lastOrNull { it <= ui.refreshRateHz }
+        ?: rates.lastOrNull()
+        ?: 60
     val fast = ui.highRefreshRate && chosen > 60
     // A faster rate already chosen (from before, or elsewhere) but still restricted: asked once
     // a run, here, rather than only at the moment it's picked.

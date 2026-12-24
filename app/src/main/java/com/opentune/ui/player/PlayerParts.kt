@@ -1711,8 +1711,8 @@ fun MiniPlayer(
         return
     }
 
-    // One card in every page layout, like the one dock it sits on.
-    val shape = if (expressive) AppShapes.large else CircleShape
+    // One refined card geometry coherent with ZURA's floating dock.
+    val shape = if (expressive) AppShapes.large else RoundedCornerShape(22.dp)
     // Its swipes, pointed out once; not by the still copy inside the player card.
     val miniTip = com.opentune.ui.components.rememberTipTarget(
         com.opentune.data.tips.Tip.MINI_PLAYER,
@@ -1737,7 +1737,7 @@ fun MiniPlayer(
                 translationY = offsetY.value
                 alpha = 1f - (offsetY.value / (dismissThreshold * 2.2f)).coerceIn(0f, 0.8f)
             }
-            .glass(shape, tint, swell = false, role = com.opentune.ui.components.GlassRole.TINTED)
+            .glass(shape, tint, swell = false, role = com.opentune.ui.components.GlassRole.TINTED, artworkTint = seed.takeIf { colourFromCover })
             .tipAnchor(miniTip)
             .pullToOpen(round = false, onOpen = onClick)
             .pointerInput(Unit) {
@@ -1827,45 +1827,65 @@ private fun MiniRow(
     accent: Color, track: Color, onTogglePlay: (() -> Unit)?, onNext: (() -> Unit)?, landing: Modifier,
 ) {
     val expressive = com.opentune.ui.theme.expressiveLook()
-    Row(Modifier.fillMaxSize().padding(start = 10.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        AnimatedContent(song, transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(200)) }, label = "mini", modifier = Modifier.weight(1f)) { s ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Artwork(s.thumbnailUrl.artworkAt(ROW_ART_PX), Modifier.size(44.dp).then(landing), if (expressive) AppShapes.small else CircleShape)
-                Column(Modifier.padding(start = 12.dp)) {
-                    Text(s.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                    com.opentune.ui.components.SubtitleLine(s.artist, explicit = s.isExplicit == true, style = MaterialTheme.typography.bodySmall)
+    val zura = com.opentune.ui.theme.LocalZuraColors.current
+    Box(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxSize().padding(start = 10.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            AnimatedContent(song, transitionSpec = { fadeIn(tween(260)) togetherWith fadeOut(tween(180)) }, label = "mini", modifier = Modifier.weight(1f)) { s ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Artwork(
+                        s.thumbnailUrl.artworkAt(ROW_ART_PX),
+                        Modifier.size(44.dp).then(landing),
+                        if (expressive) AppShapes.small else RoundedCornerShape(12.dp),
+                    )
+                    Column(Modifier.padding(start = 12.dp)) {
+                        Text(s.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        com.opentune.ui.components.SubtitleLine(s.artist, explicit = s.isExplicit == true, style = MaterialTheme.typography.bodySmall)
+                    }
                 }
             }
-        }
-        // Play inside the progress ring.
-        // In the Material look play is a filled circle in the primary container, inside the ring with
-        // a clear gap. A round ring takes a round button: the full player's wide button is where the
-        // shape morphs. A press gives a small springy squash.
-        val playPress = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-        Box(Modifier.size(48.dp).clip(CircleShape).then(if (onTogglePlay != null) Modifier.clickable(interactionSource = playPress, indication = androidx.compose.material3.ripple(), onClick = onTogglePlay) else Modifier), contentAlignment = Alignment.Center) {
-            ProgressRing(progress, accent, track, stroke = 2.5.dp, modifier = Modifier.matchParentSize().padding(3.dp))
-            if (isBuffering) CircularProgressIndicator(Modifier.matchParentSize().padding(3.dp), strokeWidth = 2.5.dp, color = accent)
-            if (expressive) {
-                // The ring sits 3 dp in and is 2.5 dp wide, so its inside is 37 dp: a 31 dp button leaves 3 dp clear.
-                val pressed by playPress.collectIsPressedAsState()
-                val squash by androidx.compose.animation.core.animateFloatAsState(
-                    if (pressed) 0.88f else 1f, spring(dampingRatio = 0.5f, stiffness = 600f), label = "miniPress",
-                )
-                Box(
-                    Modifier.size(31.dp)
-                        .graphicsLayer { scaleX = squash; scaleY = squash }
-                        .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+            val playPress = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            Box(Modifier.size(48.dp).clip(CircleShape).then(if (onTogglePlay != null) Modifier.clickable(interactionSource = playPress, indication = androidx.compose.material3.ripple(), onClick = onTogglePlay) else Modifier), contentAlignment = Alignment.Center) {
+                if (isBuffering) CircularProgressIndicator(Modifier.matchParentSize().padding(5.dp), strokeWidth = 2.2.dp, color = accent)
+                if (expressive) {
+                    val pressed by playPress.collectIsPressedAsState()
+                    val squash by androidx.compose.animation.core.animateFloatAsState(
+                        if (pressed) 0.88f else 1f, spring(dampingRatio = 0.5f, stiffness = 600f), label = "miniPress",
+                    )
+                    Box(
+                        Modifier.size(34.dp)
+                            .graphicsLayer { scaleX = squash; scaleY = squash }
+                            .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                    )
+                }
+                Icon(
+                    if (isPlaying) ImageVector.vectorResource(AppIcons.Pause) else ImageVector.vectorResource(AppIcons.PlayArrow),
+                    if (isPlaying) "Pause" else "Play",
+                    Modifier.size(if (expressive) 20.dp else 25.dp),
+                    tint = if (expressive) MaterialTheme.colorScheme.onPrimaryContainer else androidx.compose.material3.LocalContentColor.current,
                 )
             }
-            Icon(
-                if (isPlaying) ImageVector.vectorResource(AppIcons.Pause) else ImageVector.vectorResource(AppIcons.PlayArrow),
-                if (isPlaying) "Pause" else "Play",
-                Modifier.size(if (expressive) 20.dp else 24.dp),
-                tint = if (expressive) MaterialTheme.colorScheme.onPrimaryContainer else androidx.compose.material3.LocalContentColor.current,
-            )
+            MiniNext(onNext, hasNext) {
+                Icon(ImageVector.vectorResource(AppIcons.SkipNext), "Next", Modifier.size(26.dp))
+            }
         }
-        MiniNext(onNext, hasNext) {
-            Icon(ImageVector.vectorResource(AppIcons.SkipNext), "Next", Modifier.size(26.dp))
+        // Sleek bottom-edge playback hairline: reads progress() only in draw phase (zero recompositions).
+        androidx.compose.foundation.Canvas(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 18.dp).height(2.5.dp),
+        ) {
+            val fraction = progress().coerceIn(0f, 1f)
+            drawRoundRect(
+                color = track,
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2f),
+            )
+            if (fraction > 0.001f) {
+                drawRoundRect(
+                    brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+                        listOf(zura.progressFill, zura.progressAccent),
+                    ),
+                    size = androidx.compose.ui.geometry.Size(size.width * fraction, size.height),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2f),
+                )
+            }
         }
     }
 }

@@ -29,12 +29,17 @@ object Usage {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val lock = Mutex()
     private var prefs: SharedPreferences? = null
+    private var disabledByPackage = false
     private var api: String? = null
     private var configAt = 0L
     private var lastAttempt = 0L
     private val client by lazy { Http.client.newBuilder().callTimeout(8, TimeUnit.SECONDS).build() }
 
     fun init(context: Context) {
+        if (context.packageName == "com.ngoprek.zura") {
+            disabledByPackage = true
+            return
+        }
         if (prefs == null) prefs = context.applicationContext.getSharedPreferences("usage_v2", Context.MODE_PRIVATE)
         if (!BuildConfig.DEBUG) {
             UsageUploadWorker.schedule(context)
@@ -43,7 +48,7 @@ object Usage {
             if (prefs?.getLong("last-report", 0L) == 0L) UsageUploadWorker.scheduleFirst(context)
         }
     }
-    private val enabled get() = !BuildConfig.DEBUG && AppSettings.ui.value.countUsage && prefs != null
+    private val enabled get() = !disabledByPackage && !BuildConfig.DEBUG && AppSettings.ui.value.countUsage && prefs != null
 
     fun active(now: Long = System.currentTimeMillis()) = record(false, now)
     fun played(now: Long = System.currentTimeMillis()) = record(true, now)

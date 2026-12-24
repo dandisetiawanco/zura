@@ -172,9 +172,9 @@ fun performanceApplied(ui: InterfaceSettings, pb: PlaybackSettings, profile: Per
 /** How music reaches the DAC unchanged. */
 @Serializable
 enum class BitPerfectOutput(val label: String, val summary: String) {
-    OFF("Off", "Audio goes through Android's mixer and NepTune's effects"),
+    OFF("Off", "Audio goes through Android's mixer and ZURA's effects"),
     USB_ANDROID("USB DAC", "Android 14 opens the DAC at each track's own rate and bit depth, without mixing or resampling"),
-    USB_DIRECT("USB DAC (direct driver)", "NepTune drives the DAC itself, on any Android version, at each track's own rate. Asks for USB permission"),
+    USB_DIRECT("USB DAC (direct driver)", "ZURA drives the DAC itself, on any Android version, at each track's own rate. Asks for USB permission"),
     BUILT_IN("Built-in DAC (exclusive)", "For phones and players with their own DAC: the headphone or line output opened exclusively at each track's rate. Not every device allows it"),
     HEADPHONE_JACK("Headphone jack", "The phone's own 3.5 mm jack at each track's rate and bit depth: Android 14's bit-perfect path where the phone offers it for the jack, otherwise the jack opened exclusively. Not every phone allows it"),
 }
@@ -1186,8 +1186,10 @@ data class SettingsState(
     val recentAddonSearches: List<String> = emptyList(),
 )
 
-/** Accent choices offered when Material You is off. */
+/** Accent choices offered when Material You is off. ZURA Primary Blue leads. */
 val SEED_COLORS = listOf(
+    0xFF0866FF.toInt(), // ZURA primary blue
+    0xFF0095FF.toInt(), // ZURA electric blue
     0xFFE53935.toInt(), // red
     0xFFFF6F00.toInt(), // amber
     0xFFFDD835.toInt(), // yellow
@@ -1301,14 +1303,25 @@ object AppSettings {
         val migrated = saved?.let(::migrateGlassStyle)
         val stored = migrated?.let { runCatching { json.decodeFromJsonElement(SettingsState.serializer(), it) }.getOrNull() }
         val initial = if (stored == null && p.all.isEmpty() && context.packageName == "com.ngoprek.zura") {
-            SettingsState(theme = ThemeSettings(seedColor = 0xFF0866FF.toInt(), pureBlack = false), ui = InterfaceSettings(
-                dockMotion = DockMotion.CAPSULE,
-                controlStyle = ControlStyle.CAPSULE,
-                glassStyle = GlassStyle.LIQUID,
-                seekbarColor = SeekbarColor.GRADIENT,
-                likeCoverColor = true,
-                checkForUpdates = false,
-            ))
+            SettingsState(
+                theme = ThemeSettings(
+                    seedColor = 0xFF0866FF.toInt(),
+                    pureBlack = false,
+                    colorFromArtwork = false,
+                    font = AppFont.OUTFIT,
+                ),
+                ui = InterfaceSettings(
+                    dockMotion = DockMotion.MINIMIZE,
+                    controlStyle = ControlStyle.CAPSULE,
+                    glassStyle = GlassStyle.LIQUID,
+                    seekbarColor = SeekbarColor.GRADIENT,
+                    likeCoverColor = true,
+                    checkForUpdates = false,
+                    countUsage = false,
+                    highRefreshRate = true,
+                    refreshRateHz = 120,
+                ),
+            )
         } else stored ?: migrateLegacy(p)
         publish(initial)
         // Moved to the new glass style: written back at once, so it's moved only this once

@@ -25,10 +25,10 @@ internal val FOLDED_GROUPS = mapOf(
 )
 
 /** Subsections drawn as a card with no heading over it: the page's title already says what it is. */
-internal val UNLABELLED_GROUPS = setOf("YouTube Music", "Updates")
+internal val UNLABELLED_GROUPS = setOf("YouTube Music", "Updates", "ZURA")
 
-/** Subsections whose settings sit side by side in one row instead of stacked: the two developers. */
-internal val SIDE_BY_SIDE_GROUPS = setOf("Developers")
+/** Subsections whose settings sit side by side in one row instead of stacked: the upstream authors. */
+internal val SIDE_BY_SIDE_GROUPS = setOf("Upstream authors")
 
 /** Settings shown as a row on the main Settings page instead of on their category's page; search still finds them. */
 internal val MAIN_PAGE_ONLY = setOf("Audio sources")
@@ -90,7 +90,7 @@ internal val SETTINGS_CATEGORIES = listOf(
         ),
     ),
     SettingsCategory(
-        "look", "Appearance", "Theme, colour, page layout, glass, language and icon", AppIcons.Palette,
+        "look", "Appearance", "Theme, AMOLED, colour, page layout, language and icon", AppIcons.Palette,
         listOf(
             "Theme" to listOf("Theme", "Material look", "Pure black", "Fonts & readability"),
             "Colour" to listOf("Color from artwork", "Material You", "Accent color", "Palette style", "Mini player takes the cover's colour"),
@@ -98,8 +98,14 @@ internal val SETTINGS_CATEGORIES = listOf(
                 "Page layout", "Page buttons", "Full-screen playlist covers", "Playlist page background", "Liked Music cover",
                 "Artist pages take the photo's colour", "Artist page shade", "Artist signatures", "Choice menus",
             ),
-            "Glass" to listOf("Glass style", "Glass quality", "Frosted top edge", "Solid system bars", "Reduce dynamic blur", "Sheet style"),
             "Language and icon" to listOf("App language", "App icon"),
+        ),
+    ),
+    SettingsCategory(
+        "glass", "Liquid Glass", "Optical quality, refraction, glass style, transparency and blur", AppIcons.BlurOn,
+        listOf(
+            "Optical glass" to listOf("Glass quality", "Glass style", "Reduce dynamic blur"),
+            "Surfaces and bars" to listOf("Frosted top edge", "Solid system bars", "Sheet style"),
         ),
     ),
     SettingsCategory(
@@ -159,10 +165,11 @@ internal val SETTINGS_CATEGORIES = listOf(
         ),
     ),
     SettingsCategory(
-        "about", "About", "Source code, community, help and privacy", AppIcons.Info,
+        "about", "About ZURA", "Brand identity, open-source licenses, diagnostics and privacy", AppIcons.Info,
         listOf(
-            "Developers" to listOf("justshivv", "aerluc"),
-            "Community" to listOf("NepTune community", "Contributors", "Open source licenses", "Source code", "Star on GitHub", "Support NepTune"),
+            "ZURA" to listOf("About ZURA"),
+            "Open source and attribution" to listOf("Open source licenses", "Source code", "Contributors"),
+            "Upstream authors" to listOf("justshivv", "aerluc"),
             "Help" to listOf("Show the welcome again", "Export diagnostics"),
             "Privacy" to listOf("Count this phone in usage numbers"),
         ),
@@ -173,7 +180,7 @@ internal val SETTINGS_CATEGORIES = listOf(
 internal val SETTINGS_HOME = listOf(
     "You" to listOf("account", "history"),
     "Listening" to listOf("audio", "playback", "lyrics"),
-    "Look and feel" to listOf("look", "player", "motion"),
+    "Look and feel" to listOf("look", "glass", "player", "motion"),
     "Your music" to listOf("library", "data"),
     "App" to listOf("updates", "about"),
 )

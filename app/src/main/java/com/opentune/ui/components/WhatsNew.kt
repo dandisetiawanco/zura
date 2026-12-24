@@ -55,6 +55,13 @@ object WhatsNew {
 
     /** Newest first. Add the coming version's notes at the top when releasing. */
     val NOTES: List<Pair<String, List<Note>>> = listOf(
+        "1.2.0" to listOf(
+            Note(AppIcons.BlurOn, "ZURA 2.0 Optical Glass", "Unified optical Liquid Glass engine with Performance, Balanced, and Ultra tiers tuned for smooth scrolling."),
+            Note(AppIcons.Palette, "ZURA Light, Dark, and AMOLED", "Semantic Glacier Light, Midnight Dark, and true black AMOLED surfaces with Meta-inspired Cobalt and Optical Cyan accents while preserving natural album artwork."),
+            Note(AppIcons.Home, "Editorial Home and Mini Player", "Quick-access shortcuts, Continue Listening spotlight, compact 2-column recently played mosaic, and a refined mini player with rounded artwork and hairline progress."),
+            Note(AppIcons.Speed, "120 Hz display pacing", "High refresh rate support defaults to up to 120 Hz on supported AMOLED displays with automatic fallback on 60 Hz devices and Battery Saver."),
+            Note(AppIcons.Lock, "Local-first privacy", "Upstream auto-update checks, promotional banners, and usage telemetry are disabled in ZURA while retaining full GPL-3.0 open-source attribution."),
+        ),
         "0.4.17" to listOf(
             Note(AppIcons.Notifications, "In the status bar", "On Android 16 and newer, the playing song shows as a Live Update: a chip in the status bar counts down the time left, and the lock screen shows a bar in the cover's colour. Turn it off in Settings › Playback."),
             Note(AppIcons.VisibilityOff, "Not interested", "A song's menu can now keep that song, or everything by its artist, out of radio, mixes and Home. Your own playlists, likes and downloads stay as they are. Undo it in Settings › Playback › Hidden songs and artists."),

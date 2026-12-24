@@ -114,8 +114,13 @@ fun HomeScreen(
     covered: Boolean = false,
     /** Opens every Speed dial pick on a page of its own. */
     onOpenSpeedDial: () -> Unit = {},
+    onOpenLiked: (() -> Unit)? = null,
+    onOpenDownloads: (() -> Unit)? = null,
+    onOpenRadio: (() -> Unit)? = null,
+    onOpenSearch: (() -> Unit)? = null,
 ) {
     val platform = "android"
+    val isZura = androidx.compose.ui.platform.LocalContext.current.packageName == "com.ngoprek.zura"
     val runtime by com.opentune.data.config.RemoteConfig.state.collectAsState()
     val closedBanners by com.opentune.data.config.HomeDismissals.banners.collectAsState()
     val festival = rememberFestivalPrompt()
@@ -445,38 +450,48 @@ fun HomeScreen(
                         // the app holds still over the pages; its room is kept here.
                         com.opentune.ui.components.TabPillSlot(tabPill, onOpenSettings, buttons = if (onRecognize != null) 1 else 0)
                     }
+                    val shortcuts = buildList {
+                        if (onOpenLiked != null) add(Triple("Liked", AppIcons.Favorite, onOpenLiked))
+                        if (onOpenDownloads != null) add(Triple("Downloads", AppIcons.DownloadDone, onOpenDownloads))
+                        if (recents.isNotEmpty()) add(Triple("Recents", AppIcons.History, { historyOpen = true }))
+                        if (ui.radioTab && onOpenRadio != null) add(Triple("Radio", AppIcons.Radio, onOpenRadio))
+                    }
+                    if (shortcuts.isNotEmpty()) {
+                        HomeQuickAccessRow(shortcuts, Modifier.padding(top = 14.dp))
+                    }
                 }
             }
             if (ui.homeStreaks && badges.isNotEmpty()) item(key = "streaks") { StreakPills(badges) }
-            // One card at a time above the music, so it starts on the first screen: the festival
-            // corner first, then the dashboard's banners (Discord's last), once the corner is known empty.
-            item(key = "festival") { FestivalCard(festival) }
-            val banner = if (festival.showing || !festival.loaded) null
-                else homeBanner(runtime.banners.filter { platform in it.platforms && it.id !in closedBanners }, runtime.discord)
-            if (banner != null) item(key = "remote-banner:${banner.id}") { RemoteBannerCard(banner) }
-            if ("mixes" in on && ui.homeDaylist && daylist != null) item(key = "daylist") {
-                DaylistHero(daylist) {
-                    com.opentune.data.reco.HomeEngagement.record("daylist")
-                    actions.playAll(daylist.songs, 0, false, daylist.title)
+            // Upstream festival and NepTune promotional banners are suppressed on ZURA.
+            if (!isZura) {
+                item(key = "festival") { FestivalCard(festival) }
+                val banner = if (festival.showing || !festival.loaded) null
+                    else homeBanner(runtime.banners.filter { platform in it.platforms && it.id !in closedBanners }, runtime.discord)
+                if (banner != null) item(key = "remote-banner:${banner.id}") { RemoteBannerCard(banner) }
+            }
+            if ("mixes" in on && ui.homeDaylist && daylist != null) {
+                item(key = "daylist") {
+                    DaylistHero(daylist) {
+                        com.opentune.data.reco.HomeEngagement.record("daylist")
+                        actions.playAll(daylist.songs, 0, false, daylist.title)
+                    }
+                }
+            } else if (recents.isNotEmpty() && !ui.liteMode) {
+                item(key = "continue-hero") {
+                    ContinueListeningHero(recents.first(), onPlay = { actions.playSong(recents.first(), "Recents") })
                 }
             }
-            // Keep a small way back to recent music, even when Quick picks has no results.
+            // Varied 2-column quick-resume mosaic breaking horizontal card monotony.
             if ("quick-picks" in on && recents.isNotEmpty() && !ui.liteMode) {
                 item(key = "recent-covers", contentType = "recent-covers") {
-                    val recentTracks = remember(recents) { recents.distinctBy { it.videoId }.take(10) }
-                    Column {
+                    val recentTracks = remember(recents) { recents.distinctBy { it.videoId }.take(6) }
+                    Column(Modifier.padding(top = 6.dp)) {
                         SectionHeader("Recently played", rule = false, action = {
                             IconButton(onClick = { historyOpen = true }, modifier = Modifier.size(48.dp)) {
                                 Icon(ImageVector.vectorResource(AppIcons.History), "Recently played", Modifier.size(22.dp))
                             }
                         })
-                        LazyRow(contentPadding = PaddingValues(horizontal = 10.dp)) {
-                            itemsIndexed(recentTracks, key = { _, track -> track.videoId }) { _, track ->
-                                ItemCard(track.title, track.artist, track.thumbnailUrl, null,
-                                    onClick = { actions.playSong(track, "Recents") }, explicit = track.isExplicit == true,
-                                    menu = com.opentune.ui.components.CardMenu.ForSong(track))
-                            }
-                        }
+                        RecentQuickGrid(recentTracks, actions)
                     }
                 }
             }
@@ -545,14 +560,26 @@ fun HomeScreen(
                 is UiState.Loading -> items(3, key = { "loading:$it" }, contentType = { "skeleton" }) { ShelfPlaceholder() }
                 is UiState.Success -> if (st.data.isEmpty() && personal.isEmpty() && daylist == null && speedDial.isEmpty()) {
                     item(key = "empty") {
-                        Text("Play a song to start building your recommendations.", Modifier.padding(24.dp),
-                            style = MaterialTheme.typography.titleMedium)
+                        HomeStateCard(
+                            title = "Your listening feed starts here",
+                            message = "Play or search for a track and ZURA will build quick picks and daily mixes around your taste.",
+                            primaryLabel = if (onOpenSearch != null) "Search music" else null,
+                            onPrimary = onOpenSearch,
+                            secondaryLabel = if (onOpenDownloads != null) "Open Downloads" else null,
+                            onSecondary = onOpenDownloads,
+                        )
                     }
                 }
                 is UiState.Error -> item(key = "error") {
-                    ErrorState(st.message, onRetry = { loader.reload() }, modifier = Modifier.padding(top = 24.dp))
+                    HomeStateCard(
+                        title = if (AppSettings.isOnline()) "Couldn't load recommendations" else "You're offline",
+                        message = if (AppSettings.isOnline()) st.message else "Connect to the internet for personalized feeds, or listen to your saved offline music.",
+                        primaryLabel = "Try again",
+                        onPrimary = { loader.reload() },
+                        secondaryLabel = if (onOpenDownloads != null) "Open Downloads" else null,
+                        onSecondary = onOpenDownloads,
+                    )
                 }
-                else -> Unit
             }
         }
     }
@@ -840,14 +867,14 @@ internal fun DaylistHero(mix: com.opentune.data.history.DailyMixes.Mix, onPlay: 
                 Text(com.opentune.i18n.Tr.f("{0} songs · changes through the day", mix.songs.size), style = MaterialTheme.typography.bodySmall,
                     color = white.copy(alpha = 0.78f), modifier = Modifier.padding(top = 4.dp))
                 Row(
-                    Modifier.padding(top = 14.dp).clip(CircleShape).background(white)
-                        .padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+                    Modifier.padding(top = 14.dp).clip(CircleShape).background(com.opentune.ui.theme.ZuraPalette.primaryBlue)
+                        .padding(start = 14.dp, end = 18.dp, top = 10.dp, bottom = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(ImageVector.vectorResource(AppIcons.PlayArrow), null, tint = androidx.compose.ui.graphics.Color.Black, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("Play", style = MaterialTheme.typography.labelLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                        color = androidx.compose.ui.graphics.Color.Black)
+                    Icon(ImageVector.vectorResource(AppIcons.PlayArrow), null, tint = white, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Play daylist", style = MaterialTheme.typography.labelLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                        color = white)
                 }
             }
 
@@ -985,6 +1012,213 @@ private fun LocalActivityLifecycle(): androidx.lifecycle.Lifecycle? {
     var c: android.content.Context? = androidx.compose.ui.platform.LocalContext.current
     while (c is android.content.ContextWrapper && c !is androidx.lifecycle.LifecycleOwner) c = c.baseContext
     return (c as? androidx.lifecycle.LifecycleOwner)?.lifecycle
+}
+
+/** Quick-access chips directly beneath ZURA's editorial masthead. */
+@Composable
+private fun HomeQuickAccessRow(
+    items: List<Triple<String, Int, () -> Unit>>,
+    modifier: Modifier = Modifier,
+) {
+    val zura = com.opentune.ui.theme.LocalZuraColors.current
+    LazyRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(items.size) { index ->
+            val (label, iconRes, onClick) = items[index]
+            Row(
+                modifier = Modifier
+                    .height(44.dp)
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                    .background(zura.surfaceElevated)
+                    .clickable(onClick = onClick)
+                    .padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    ImageVector.vectorResource(iconRes),
+                    null,
+                    Modifier.size(18.dp),
+                    tint = zura.actionPrimary,
+                )
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+                    color = zura.textPrimary,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+/** Focal spotlight card when Daylist isn't available yet, highlighting the latest played track. */
+@Composable
+private fun ContinueListeningHero(song: Song, onPlay: () -> Unit) {
+    val zura = com.opentune.ui.theme.LocalZuraColors.current
+    val shape = AppShapes.extraLarge
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .clip(shape)
+            .background(zura.surfaceCard)
+            .clickable(onClick = onPlay)
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Artwork(
+            song.thumbnailUrl.artworkAt(320),
+            Modifier.size(84.dp),
+            androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                "Continue listening",
+                style = MaterialTheme.typography.labelMedium,
+                color = zura.navActive,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+            )
+            Text(
+                song.title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                color = zura.textPrimary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                song.artist,
+                style = MaterialTheme.typography.bodySmall,
+                color = zura.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .background(zura.actionPrimary),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                ImageVector.vectorResource(AppIcons.PlayArrow),
+                "Play",
+                Modifier.size(26.dp),
+                tint = zura.onActionPrimary,
+            )
+        }
+    }
+}
+
+/** Compact 2-column quick-resume mosaic for recently played songs. */
+@Composable
+private fun RecentQuickGrid(tracks: List<Song>, actions: SongActions) {
+    val zura = com.opentune.ui.theme.LocalZuraColors.current
+    val rows = remember(tracks) { tracks.chunked(2) }
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        rows.forEach { pair ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEach { track ->
+                    val isCurrent = track.videoId == actions.currentVideoId
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(60.dp)
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                            .background(if (isCurrent) zura.selectionFill else zura.surfaceElevated)
+                            .clickable { actions.playSong(track, "Recents") }
+                            .padding(end = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Artwork(
+                            track.thumbnailUrl.artworkAt(ROW_ART_PX),
+                            Modifier.size(60.dp),
+                            androidx.compose.foundation.shape.RoundedCornerShape(topStart = 14.dp, bottomStart = 14.dp),
+                        )
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                track.title,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                                color = if (isCurrent) zura.navActive else zura.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                track.artist,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = zura.textSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+/** Clear, actionable empty and offline/error card with real next actions. */
+@Composable
+private fun HomeStateCard(
+    title: String,
+    message: String,
+    primaryLabel: String?,
+    onPrimary: (() -> Unit)?,
+    secondaryLabel: String?,
+    onSecondary: (() -> Unit)?,
+) {
+    val zura = com.opentune.ui.theme.LocalZuraColors.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 16.dp)
+            .clip(AppShapes.extraLarge)
+            .background(zura.surfaceCard)
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            color = zura.textPrimary,
+        )
+        Text(
+            message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = zura.textSecondary,
+        )
+        if (primaryLabel != null || secondaryLabel != null) {
+            Row(
+                modifier = Modifier.padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (primaryLabel != null && onPrimary != null) {
+                    androidx.compose.material3.Button(onClick = onPrimary) {
+                        Text(primaryLabel)
+                    }
+                }
+                if (secondaryLabel != null && onSecondary != null) {
+                    androidx.compose.material3.FilledTonalButton(onClick = onSecondary) {
+                        Text(secondaryLabel)
+                    }
+                }
+            }
+        }
+    }
 }
 
 /** Home's recommendation shelves in Lite mode: enough to choose from, few enough to stay quick. */

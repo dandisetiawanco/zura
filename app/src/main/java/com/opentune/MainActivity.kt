@@ -274,7 +274,7 @@ class MainActivity : ComponentActivity(), PipHost {
         com.opentune.data.history.AccountHistory.syncSoon()
         // The process may have started in the background, offline (after an update, say).
         AccountStore.ensureProfile()
-        lifecycleScope.launchWhenStarted {
+        lifecycleScope.launch {
             com.opentune.data.addons.AddonRefresh.refresh()
         }
         // Playlist changes that couldn't reach YouTube Music last time try again.
@@ -304,10 +304,14 @@ class MainActivity : ComponentActivity(), PipHost {
         val now = display.mode
         val modes = display.supportedModes
             .filter { it.physicalWidth == now.physicalWidth && it.physicalHeight == now.physicalHeight }
-        // Only 60, 90 and 120 Hz are offered; 0, saved by older versions, is 60 like a new install.
+        // 60, 90, and 120 Hz are offered; 0 requests the highest available mode, falling back cleanly on 60 Hz panels.
         val offered = modes.filter { it.refreshRate.roundToInt() in com.opentune.ui.settings.OFFERED_RATES }.ifEmpty { modes }
-        val want = if (hz <= 0) 60 else hz
-        val best = if (!on) null else offered.minByOrNull { kotlin.math.abs(it.refreshRate - want) }
+        val best = when {
+            !on -> null
+            hz <= 0 -> offered.maxByOrNull { it.refreshRate }
+            else -> offered.filter { it.refreshRate.roundToInt() <= hz }.maxByOrNull { it.refreshRate }
+                ?: offered.minByOrNull { kotlin.math.abs(it.refreshRate - hz) }
+        }
         val id = best?.modeId ?: 0
         if (window.attributes.preferredDisplayModeId != id) {
             window.attributes = window.attributes.apply { preferredDisplayModeId = id }

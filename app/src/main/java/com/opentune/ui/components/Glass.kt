@@ -153,17 +153,23 @@ fun Modifier.glass(
     touchResponse: Boolean = true,
     swell: Boolean = true,
     role: GlassRole = GlassRole.FROSTED,
+    artworkTint: Color? = null,
 ): Modifier {
     val ui by AppSettings.ui.collectAsState()
+    val zura = com.opentune.ui.theme.LocalZuraColors.current
     val renderer = glassRenderer(ui.reduceBlur)
     val liquidOn = renderer == GlassRenderer.LENS && role != GlassRole.ELEVATED
     val sample = renderer != GlassRenderer.SOLID
     val haze = LocalHazeState.current
     val backdrop = LocalBackdrop.current
-    val edge = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
+    val edge = zura.glassBorder
     val dark = MaterialTheme.colorScheme.surface.luminance() <= 0.5f
-    // A caller's own see-through tint is a frost's film; an opaque one is laid on thin.
-    val faceColor = if (role == GlassRole.MIDNIGHT) com.opentune.ui.theme.ZuraPalette.midnight else tint
+    // Optional artwork-aware tint blends subtly into the glass surface without washing out legibility.
+    val baseFace = if (role == GlassRole.MIDNIGHT) com.opentune.ui.theme.ZuraPalette.midnightSurface else tint
+    val faceColor = if (artworkTint != null && role != GlassRole.MIDNIGHT) {
+        lerp(baseFace.copy(alpha = 1f), artworkTint.copy(alpha = 1f), if (dark) 0.16f else 0.12f)
+            .copy(alpha = baseFace.alpha)
+    } else baseFace
     val frostFilm = faceColor.copy(alpha = role.filmAlpha(tint.alpha, GlassPerformance.dense))
     // On a phone whose frames ran late under Liquid Glass, its two costliest touches are left out.
     val lite = GlassPerformance.lite || GlassPerformance.quality == GlassQuality.BALANCED
@@ -230,13 +236,12 @@ fun Modifier.glass(
                 touchLight(touch, press, dark)
             },
         ).border(
-            1.1.dp,
-            // A lit rim, brightest where light would catch it (top left and bottom
-            // right). Strong, like the bright bevel on BitChord's Liquid Glass.
+            1.dp,
+            // Specular optical bevel: crisp top-left catchlight fading to a subtle lower rim.
             Brush.linearGradient(
-                0f to Color.White.copy(alpha = if (dark) 0.6f else 0.85f),
-                0.45f to Color.White.copy(alpha = if (dark) 0.14f else 0.3f),
-                1f to Color.White.copy(alpha = if (dark) 0.44f else 0.65f),
+                0f to zura.glassSpecularTop.copy(alpha = if (dark) 0.55f else 0.85f),
+                0.48f to zura.glassBorder.copy(alpha = if (dark) 0.18f else 0.28f),
+                1f to zura.glassSpecularBottom.copy(alpha = if (dark) 0.42f else 0.58f),
             ),
             shape,
         )
@@ -434,7 +439,7 @@ private fun Modifier.webLens(
             val depth = lensDepth(22.dp.toPx(), size.minDimension)
             lens(depth, depth * (if (lite) 1.15f else 1.75f), depthEffect = true, chromaticAberration = !lite)
         },
-        highlight = { Highlight.Default },
+        highlight = { if (lite) Highlight.Plain else Highlight.Default },
         shadow = { Shadow.Default },
         onDrawSurface = {
             drawRect(film)

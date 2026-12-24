@@ -43,8 +43,8 @@ object Opening {
     var played = false
 }
 
-/** The splash's black, which the system splash screen and the icon use too. */
-val OPENING_FIELD = Color.Black
+/** The splash midnight field, matching values/colors.xml opening_field seamlessly. */
+val OPENING_FIELD = Color(0xFF080C14)
 
 /**
  * The opening: the launcher icon that's chosen (Settings › App icon) takes over from the system

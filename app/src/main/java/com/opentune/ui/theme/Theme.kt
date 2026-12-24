@@ -97,14 +97,26 @@ fun OpenTuneTheme(
     )
     val wallpaper = if (useWallpaper) wallpaperScheme(context, dark) else null
     val accentSeed = seed ?: wallpaper?.primary ?: Color(settings.seedColor)
+    val isZuraBrandScheme = seed == null && wallpaper == null && !expressive &&
+        settings.seedColor == 0xFF0866FF.toInt() && settings.paletteStyle == PaletteStyleOption.TonalSpot
     val base = when {
         expressive -> remember(generated, accentSeed, dark) { expressiveScheme(generated, accentSeed, dark) }
         wallpaper != null -> wallpaper
-        seed == null && settings.seedColor == 0xFF0866FF.toInt() && settings.paletteStyle == PaletteStyleOption.TonalSpot ->
-            remember(generated, dark) { generated.zura(dark) }
+        isZuraBrandScheme -> remember(generated, dark) { generated.zura(dark) }
         else -> generated
     }
-    val scheme = if (dark && settings.pureBlack) base.toPureBlack() else base
+    val scheme = when {
+        dark && settings.pureBlack && isZuraBrandScheme -> base.zuraAmoled()
+        dark && settings.pureBlack -> base.toPureBlack()
+        else -> base
+    }
+    val zuraColors = remember(dark, settings.pureBlack, scheme.primary) {
+        when {
+            !dark -> zuraLightColors(scheme.primary)
+            settings.pureBlack -> zuraAmoledColors(scheme.primary)
+            else -> zuraDarkColors(scheme.primary)
+        }
+    }
     val shapes = shapesFor(expressive)
 
     MaterialTheme(
@@ -115,6 +127,7 @@ fun OpenTuneTheme(
     ) {
         CompositionLocalProvider(
             LocalArtworkSeed provides artworkSeed,
+            LocalZuraColors provides zuraColors,
             LocalAppShapes provides shapes,
             com.opentune.ui.components.LocalFocusRingColor provides MaterialTheme.colorScheme.primary,
             content = content,
@@ -146,13 +159,20 @@ fun PlayerTheme(seed: Color?, settings: ThemeSettings, neutral: Boolean = false,
         onBackground = Color.White, onSurfaceVariant = Color(0xFFCACACE),
         surfaceContainer = Color(0xFF2B2B2E), surfaceContainerHigh = Color(0xFF36363A),
     ) else scheme
+    val playerZura = remember(amoled, playerScheme.primary) {
+        if (amoled) zuraAmoledColors(playerScheme.primary) else zuraDarkColors(playerScheme.primary)
+    }
     MaterialTheme(
         colorScheme = if (!active) MaterialTheme.colorScheme else if (amoled) rememberSteadyScheme(playerScheme.toPureBlack()) else playerScheme.animated(),
         motionScheme = motionFor(expressive),
         typography = rememberAppTypography(settings),
         shapes = shapesFor(expressive),
     ) {
-        CompositionLocalProvider(LocalAppShapes provides shapesFor(expressive), content = content)
+        CompositionLocalProvider(
+            LocalAppShapes provides shapesFor(expressive),
+            LocalZuraColors provides playerZura,
+            content = content,
+        )
     }
 }
 

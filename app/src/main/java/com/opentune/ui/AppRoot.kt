@@ -203,14 +203,17 @@ fun AppRoot(vm: PlayerViewModel) {
     val leaveFocusGuard = com.opentune.ui.components.rememberLeaveFocusGuard()
     var update by remember { mutableStateOf<com.opentune.data.UpdateCheck.Release?>(null) }
     LaunchedEffect(lifecycle) {
+        val isZura = appContext.packageName == "com.ngoprek.zura"
         lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
-            com.opentune.data.Usage.active()
-            com.opentune.ui.components.Support.usedToday(appContext)
+            if (!isZura) {
+                com.opentune.data.Usage.active()
+                com.opentune.ui.components.Support.usedToday(appContext)
+            }
             // The opening comes first: these checks wait a few seconds, so they
             // never compete with the first frames and the entry motion.
             kotlinx.coroutines.delay(3_000)
             while (true) {
-                if (appContext.packageName != "com.ngoprek.zura" && update == null && com.opentune.data.settings.AppSettings.ui.value.checkForUpdates) {
+                if (!isZura && update == null && com.opentune.data.settings.AppSettings.ui.value.checkForUpdates) {
                     update = com.opentune.data.UpdateCheck.checkIfDue(appContext)
                 }
                 com.opentune.data.config.RemoteConfig.refresh()
@@ -231,6 +234,7 @@ fun AppRoot(vm: PlayerViewModel) {
     var invite by remember { mutableStateOf<com.opentune.ui.components.Support.Invite?>(null) }
     var askStar by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
+        if (appContext.packageName == "com.ngoprek.zura") return@LaunchedEffect
         kotlinx.coroutines.delay(45_000)
         invite = com.opentune.ui.components.Support.due(appContext)
         askStar = invite != null
@@ -494,7 +498,6 @@ fun AppRoot(vm: PlayerViewModel) {
                 }
             }
             is LinkTarget.SpotifyImport -> nav.navigate("import?link=${Uri.encode(link.text)}")
-            is LinkTarget.Together -> { playerOpen = false; nav.navigate("together?code=${link.code}") }
             is LinkTarget.Together -> { playerOpen = false; nav.navigate("together?code=${link.code}") }
             is LinkTarget.AddSource -> addSourceLink = link.url
             is LinkTarget.Connect -> { playerOpen = false; nav.navigate("connect?join=${Uri.encode(link.secret)}") }
@@ -818,6 +821,10 @@ fun AppRoot(vm: PlayerViewModel) {
                                 onRecognize = { pages.open("recognize") },
                                 covered = playerCovers,
                                 onOpenSpeedDial = { pages.open("speed-dial") },
+                                onOpenLiked = { pages.open("liked") },
+                                onOpenDownloads = { pages.open("downloads") },
+                                onOpenRadio = { selectTab(dockTabs.indexOf(Tab.RADIO).coerceAtLeast(0)) },
+                                onOpenSearch = openSearch,
                             )
                         }
                         page("speed-dial") {

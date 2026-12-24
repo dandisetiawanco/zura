@@ -600,16 +600,31 @@ private fun SyncedLyrics(
 
         AnimatedVisibility(
             visible = !following && !selecting,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
+            enter = fadeIn(tween(180)) + androidx.compose.animation.slideInVertically(tween(220)) { it / 2 },
+            exit = fadeOut(tween(150)) + androidx.compose.animation.slideOutVertically(tween(180)) { it / 2 },
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
         ) {
-            AssistChip(
-                onClick = { following = true },
-                label = { Text("Back to the music") },
-                leadingIcon = { Icon(ImageVector.vectorResource(AppIcons.Sync), null, Modifier.size(18.dp)) },
-                colors = AssistChipDefaults.assistChipColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
-            )
+            Row(
+                modifier = Modifier
+                    .height(44.dp)
+                    .glass(CircleShape, role = com.opentune.ui.components.GlassRole.MIDNIGHT, swell = false)
+                    .clickable(onClick = { haptics.tick(); following = true })
+                    .padding(horizontal = 18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    ImageVector.vectorResource(AppIcons.Sync),
+                    null,
+                    Modifier.size(18.dp),
+                    tint = com.opentune.ui.theme.ZuraPalette.opticalCyan,
+                )
+                Text(
+                    "Back to live",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = Color.White,
+                )
+            }
         }
         AnimatedVisibility(
             visible = selecting,

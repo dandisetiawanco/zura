@@ -759,10 +759,21 @@ private fun LookStep(picks: List<ExploreFeed.Artist>) {
         PillSegmented(
             ThemeMode.entries,
             theme.mode,
-            { it.label },
+            { when (it) { ThemeMode.SYSTEM -> "System"; ThemeMode.LIGHT -> "ZURA Light"; ThemeMode.DARK -> "ZURA Dark" } },
             { m -> AppSettings.updateTheme { it.copy(mode = m) } },
             Modifier.padding(horizontal = 16.dp),
         )
+        Row(
+            Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            ChoicePill("AMOLED black", theme.pureBlack) {
+                AppSettings.updateTheme { it.copy(pureBlack = !it.pureBlack) }
+            }
+            ChoicePill("Adaptive artwork", theme.colorFromArtwork) {
+                AppSettings.updateTheme { it.copy(colorFromArtwork = !it.colorFromArtwork) }
+            }
+        }
         Label("Glass")
         FlowRow(
             Modifier.padding(horizontal = 16.dp),
@@ -811,8 +822,7 @@ private fun ChoicePill(label: String, selected: Boolean, onClick: () -> Unit) {
 @Composable
 private fun previewTabs() = listOf(
     ChromeTab("Home", ImageVector.vectorResource(AppIcons.Home), ImageVector.vectorResource(AppIcons.Home)),
-    ChromeTab("Explore", ImageVector.vectorResource(AppIcons.Explore), ImageVector.vectorResource(AppIcons.Explore)),
-    ChromeTab("Podcasts", ImageVector.vectorResource(AppIcons.Podcasts), ImageVector.vectorResource(AppIcons.Podcasts)),
+    ChromeTab("Radio", ImageVector.vectorResource(AppIcons.Radio), ImageVector.vectorResource(AppIcons.Radio)),
     ChromeTab("Library", ImageVector.vectorResource(AppIcons.LibraryMusic), ImageVector.vectorResource(AppIcons.LibraryMusic)),
 )
 

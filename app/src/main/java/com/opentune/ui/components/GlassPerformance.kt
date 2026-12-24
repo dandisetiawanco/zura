@@ -82,8 +82,9 @@ object GlassPerformance {
         val hz = runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) activity.display?.refreshRate else activity.windowManager.defaultDisplay.refreshRate
         }.getOrNull()?.takeIf { it > 1f } ?: 60f
-        // A frame more than half again its budget was a dropped one.
-        val lateNs = (1_000_000_000L / hz * 1.5f).toLong()
+        // A frame more than half again its budget was a dropped one; clamp at 10 ms minimum
+        // so 120 Hz panels don't falsely downgrade on normal transient composition spikes.
+        val lateNs = (1_000_000_000L / hz * 1.5f).toLong().coerceAtLeast(10_000_000L)
         val window = FrameWindow(SAMPLE, SLOW_SHARE)
         var badWindows = 0
         val l = Window.OnFrameMetricsAvailableListener { _, metrics, _ ->
