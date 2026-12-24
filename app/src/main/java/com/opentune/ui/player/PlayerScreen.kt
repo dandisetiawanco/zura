@@ -637,11 +637,11 @@ fun PlayerLayout(
     // the cover step aside for it: under AMOLED the cover stays, the Canvas or not.
     val canvasBehind = state.canvasVideo != null && !state.videoMode && !amoled
     val minimal = style == PlayerStyle.MINIMAL
-    // Docked in a short window (an unfolded phone on its side), the extras
-    // under the controls make way so the cover keeps some size.
+    // In a short window (compact portrait phone, split-screen, or an unfolded phone on its side),
+    // the extras under the controls yield space so the album cover stays prominent.
     val windowHeight =
         with(LocalDensity.current) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height.toDp() }
-    val roomy = !docked || windowHeight >= DOCKED_ROOMY_HEIGHT
+    val roomy = windowHeight >= DOCKED_ROOMY_HEIGHT
     // On its side the player has its own layout.
     val landscape =
         !docked && LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -1588,7 +1588,7 @@ fun PlayerLayout(
                                     }
                                     Box(
                                         Modifier.weight(1f).fillMaxWidth()
-                                            .then(if (docked) Modifier.fitSquare() else Modifier)
+                                            .then(if (docked || (!roomy && !fullStyle && !videoBox)) Modifier.fitSquare() else Modifier)
                                             .tipAnchor(playerTip)
                                             // Kept built under the lists, the cover page isn't what's under the finger there.
                                             .swipeRegion(swipeRegions, "cover", on = pane == Pane.COVER),
@@ -1756,7 +1756,7 @@ fun PlayerLayout(
                                         }
                                     }
                                     if (state.videoAvailable) {
-                                        Spacer(Modifier.height(14.dp))
+                                        Spacer(Modifier.height(if (roomy) 14.dp else 8.dp))
                                         Box(Modifier.fillMaxWidth()) {
                                             SongVideoToggle(
                                                 state.videoMode,
@@ -1779,7 +1779,7 @@ fun PlayerLayout(
                                             // picture itself now, in the cover pane.
                                         }
                                     }
-                                    Spacer(Modifier.height(16.dp))
+                                    Spacer(Modifier.height(if (roomy) 16.dp else 10.dp))
                                     TitleRow(
                                         current,
                                         isLiked,
@@ -2083,7 +2083,7 @@ fun PlayerLayout(
                         // stay behind under the title (canvasLyricsLine) as they slide away.
                         // The queue and the lyrics page still take it away, as before.
                         AnimatedVisibility(
-                            pane != Pane.LYRICS && pane != Pane.QUEUE && state.ui.lyricsPreview && !(pane == Pane.COVER && style == PlayerStyle.LYRICS_FIRST) && (!controlsHidden || (controlsAway && ((state.canvasVideo != null && !state.videoMode && state.ui.canvasLyricsLine) || (state.videoMode && state.ui.videoLyricsLine)))),
+                            pane != Pane.LYRICS && pane != Pane.QUEUE && state.ui.lyricsPreview && (roomy || controlsAway) && !(pane == Pane.COVER && style == PlayerStyle.LYRICS_FIRST) && (!controlsHidden || (controlsAway && ((state.canvasVideo != null && !state.videoMode && state.ui.canvasLyricsLine) || (state.videoMode && state.ui.videoLyricsLine)))),
                             enter = expandVertically(
                                 spring(
                                     dampingRatio = 0.9f,
@@ -2247,7 +2247,7 @@ fun PlayerLayout(
                                         )
                                     }
                                 }
-                                Spacer(Modifier.height(10.dp))
+                                Spacer(Modifier.height(if (roomy) 10.dp else 6.dp))
                                 // The pill's segments are the queue capsule's width; on a screen too narrow
                                 // for three of those between the Lyrics and Queue buttons, they narrow to fit.
                                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().swipeRegion(swipeRegions, "bottom row")) {

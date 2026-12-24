@@ -1423,7 +1423,7 @@ private fun settingsSections(
             listOfNotNull(
                 Entry("Theme", "dark light system") {
                     SettingRow("Theme", icon = ImageVector.vectorResource(AppIcons.Palette), below = {
-                        PillSegmented(ThemeMode.entries, theme.mode, { when (it) { ThemeMode.SYSTEM -> "System"; ThemeMode.LIGHT -> "ZURA Light"; ThemeMode.DARK -> "ZURA Dark" } }, { m -> AppSettings.updateTheme { it.copy(mode = m) } })
+                        PillSegmented(ThemeMode.entries, theme.mode, { when (it) { ThemeMode.SYSTEM -> "System"; ThemeMode.LIGHT -> "Light"; ThemeMode.DARK -> "Dark" } }, { m -> AppSettings.updateTheme { it.copy(mode = m) } })
                     })
                 },
                 Entry("Color from artwork", "tint album cover") {

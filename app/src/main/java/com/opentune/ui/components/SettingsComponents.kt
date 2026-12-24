@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
@@ -320,14 +321,16 @@ fun <T> PillSegmented(options: List<T>, selected: T, label: (T) -> String, onSel
     val labels = options.map { com.opentune.ui.theme.tr(label(it)) }
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val segment = (maxWidth - 10.dp) / options.size
+        val segWidthPx = with(density) { (segment - 8.dp).toPx().toInt().minus(1).coerceAtLeast(1) }
+        val fitsLarge = labels.all { text ->
+            measurer.measure(text, MaterialTheme.typography.labelLarge, constraints = Constraints(maxWidth = segWidthPx)).lineCount <= 1
+        }
+        val labelStyle = if (fitsLarge) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelMedium
         val labelHeight = labels.maxOf { text ->
-            measurer.measure(text, MaterialTheme.typography.labelLarge,
-                // Weighted rows round each segment to whole pixels. Measure
-                // conservatively so a one-pixel difference cannot add a clipped line.
-                constraints = Constraints(maxWidth = with(density) { (segment - 16.dp).toPx().toInt().minus(1).coerceAtLeast(1) })).size.height
+            measurer.measure(text, labelStyle, constraints = Constraints(maxWidth = segWidthPx)).size.height
         }
         // Keep the whole label at larger font sizes instead of silently clipping it.
-        val height = maxOf(58.dp, with(density) { labelHeight.toDp() } + 26.dp)
+        val height = maxOf(54.dp, with(density) { labelHeight.toDp() } + 24.dp)
         // The Poster layout's: a clear glass capsule with a capsule picking the choice.
         val poster = posterLayout()
         // The Material look: a pill track with the choice a filled tonal pill (secondary
@@ -355,10 +358,10 @@ fun <T> PillSegmented(options: List<T>, selected: T, label: (T) -> String, onSel
                     Box(
                         Modifier.weight(1f).fillMaxHeight().clip(inner)
                             .selectable(selected = i == index, role = Role.RadioButton, onClick = { onSelect(option) })
-                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                            .padding(horizontal = 4.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(labels[i], color = color, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+                        Text(labels[i], color = color, style = labelStyle, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

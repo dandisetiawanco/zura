@@ -291,6 +291,9 @@ fun WelcomeScreen(
     var dive by remember { mutableFloatStateOf(if (opening) 0f else 1f) }
     LaunchedEffect(Unit) { com.opentune.ui.components.Opening.played = true }
 
+    // Keep system status and navigation bar icon contrast synced with Light/Dark/AMOLED previews.
+    com.opentune.ui.theme.SystemBars(MaterialTheme.colorScheme.background)
+
     // A language tried out but not yet kept is laid out its own way round (Arabic from the right).
     val direction = if (chosen == kept) LocalLayoutDirection.current else WelcomeLanguage.direction(WelcomeLanguage.locale(chosen, phone))
     CompositionLocalProvider(LocalLayoutDirection provides direction) {
@@ -450,8 +453,8 @@ private fun BoxScope.WelcomeBottomBar(step: WelcomeStep, picks: List<ExploreFeed
     val page = MaterialTheme.colorScheme.background
     Column(
         Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-            // The step's content fades out under the buttons rather than stopping at a line.
-            .background(Brush.verticalGradient(0f to page.copy(alpha = 0f), 0.35f to page.copy(alpha = 0.88f), 1f to page))
+            // The step's content fades out under the buttons cleanly without ghosting behind actions.
+            .background(Brush.verticalGradient(0f to page.copy(alpha = 0f), 0.24f to page.copy(alpha = 0.94f), 0.45f to page, 1f to page))
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal).exclude(WindowInsets.ime))
             .padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -759,7 +762,7 @@ private fun LookStep(picks: List<ExploreFeed.Artist>) {
         PillSegmented(
             ThemeMode.entries,
             theme.mode,
-            { when (it) { ThemeMode.SYSTEM -> "System"; ThemeMode.LIGHT -> "ZURA Light"; ThemeMode.DARK -> "ZURA Dark" } },
+            { when (it) { ThemeMode.SYSTEM -> "System"; ThemeMode.LIGHT -> "Light"; ThemeMode.DARK -> "Dark" } },
             { m -> AppSettings.updateTheme { it.copy(mode = m) } },
             Modifier.padding(horizontal = 16.dp),
         )
@@ -921,14 +924,14 @@ private fun SignInStep() {
             if (signedIn) com.opentune.i18n.Tr.f("You're signed in{0}. Your playlists and liked songs are in Library.", account?.name?.let { " as $it" }.orEmpty())
             else "Sign in to YouTube Music to bring your playlists, liked songs and recommendations. It's optional, and you can do it later in Settings › Account.",
         )
-        Box(Modifier.fillMaxWidth().padding(top = 24.dp), contentAlignment = Alignment.Center) {
-            Box(Modifier.size(132.dp).clip(CircleShape).glass(CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().padding(top = 12.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(96.dp).clip(CircleShape).glass(CircleShape), contentAlignment = Alignment.Center) {
                 val photo = account?.thumbnailUrl
-                if (signedIn && photo != null) Artwork(photo, Modifier.size(132.dp), CircleShape)
-                else Icon(ImageVector.vectorResource(AppIcons.AccountCircle), null, Modifier.size(72.dp), tint = MaterialTheme.colorScheme.primary)
+                if (signedIn && photo != null) Artwork(photo, Modifier.size(96.dp), CircleShape)
+                else Icon(ImageVector.vectorResource(AppIcons.AccountCircle), null, Modifier.size(56.dp), tint = MaterialTheme.colorScheme.primary)
             }
         }
-        Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             listOf(
                 "Your YouTube Music playlists and likes in Library",
                 "Home's recommendations from your account",
@@ -936,11 +939,11 @@ private fun SignInStep() {
             ).forEach { line ->
                 Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Icon(ImageVector.vectorResource(AppIcons.Check), null, Modifier.size(20.dp).padding(top = 2.dp), tint = MaterialTheme.colorScheme.primary)
-                    Text(line, style = MaterialTheme.typography.bodyLarge)
+                    Text(line, style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
-        Spacer(Modifier.height(bottomInset() + 56.dp))
+        Spacer(Modifier.height(bottomInset() + 68.dp))
     }
 }
 

@@ -411,44 +411,50 @@ fun HomeScreen(
                     ?.substringBefore(' ')?.trim()?.takeIf { it.isNotBlank() }
                 Column(
                     Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars)
-                        .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp),
+                        .padding(start = 20.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
                 ) {
                     val darkInk = MaterialTheme.colorScheme.surface.luminance() > 0.45f
-                    androidx.compose.foundation.Image(
-                        androidx.compose.ui.res.painterResource(if (darkInk) com.opentune.R.drawable.zura_wordmark_black else com.opentune.R.drawable.zura_wordmark_white),
-                        "ZURA", modifier = Modifier.width(84.dp).height(31.dp),
-                    )
-
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Column(Modifier.weight(1f)) {
-                            if (com.opentune.ui.components.posterLayout()) {
-                                // The Poster layout: the greeting in spaced capitals over the name, heavy and large.
-                                if (firstName != null) com.opentune.ui.components.PosterCaps(com.opentune.ui.theme.tr(greeting), style = MaterialTheme.typography.labelLarge,
-                                    textAlign = androidx.compose.ui.text.style.TextAlign.Start)
-                                Text(
-                                    firstName ?: com.opentune.ui.theme.tr(greeting),
-                                    style = MaterialTheme.typography.displaySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Black, letterSpacing = (-0.5).sp),
-                                    maxLines = 2,
-                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(top = if (firstName != null) 6.dp else 0.dp),
-                                )
-                            } else if (firstName != null) {
-                                Text(com.opentune.ui.theme.tr(greeting), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                                Text(
-                                    firstName,
-                                    style = MaterialTheme.typography.displaySmall,
-                                    maxLines = 2,
-                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(top = 2.dp),
-                                )
-                            } else {
-                                Text(com.opentune.ui.theme.tr(greeting), style = MaterialTheme.typography.displaySmall, maxLines = 2)
-                            }
-                        }
-                        // The recogniser and the account share the tab pages' top-right pill, which
-                        // the app holds still over the pages; its room is kept here.
+                    // Brand wordmark aligns directly with the floating top-right TabPillBar (48dp row at top=8dp).
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        androidx.compose.foundation.Image(
+                            androidx.compose.ui.res.painterResource(if (darkInk) com.opentune.R.drawable.zura_wordmark_black else com.opentune.R.drawable.zura_wordmark_white),
+                            "ZURA", modifier = Modifier.width(86.dp).height(32.dp),
+                        )
                         com.opentune.ui.components.TabPillSlot(tabPill, onOpenSettings, buttons = if (onRecognize != null) 1 else 0)
+                    }
+                    Column(Modifier.fillMaxWidth().padding(top = 10.dp, end = 4.dp)) {
+                        if (com.opentune.ui.components.posterLayout()) {
+                            // The Poster layout: the greeting in spaced capitals over the name, heavy and large.
+                            if (firstName != null) com.opentune.ui.components.PosterCaps(com.opentune.ui.theme.tr(greeting), style = MaterialTheme.typography.labelLarge,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Start)
+                            Text(
+                                firstName ?: com.opentune.ui.theme.tr(greeting),
+                                style = MaterialTheme.typography.headlineLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Black, letterSpacing = (-0.5).sp),
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(top = if (firstName != null) 4.dp else 0.dp),
+                            )
+                        } else if (firstName != null) {
+                            Text(com.opentune.ui.theme.tr(greeting), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                            Text(
+                                firstName,
+                                style = MaterialTheme.typography.headlineLarge,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(top = 2.dp),
+                            )
+                        } else {
+                            Text(
+                                com.opentune.ui.theme.tr(greeting),
+                                style = MaterialTheme.typography.headlineLarge,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                     val shortcuts = buildList {
                         if (onOpenLiked != null) add(Triple("Liked", AppIcons.Favorite, onOpenLiked))
@@ -457,7 +463,7 @@ fun HomeScreen(
                         if (ui.radioTab && onOpenRadio != null) add(Triple("Radio", AppIcons.Radio, onOpenRadio))
                     }
                     if (shortcuts.isNotEmpty()) {
-                        HomeQuickAccessRow(shortcuts, Modifier.padding(top = 14.dp))
+                        HomeQuickAccessRow(shortcuts, Modifier.padding(top = 12.dp))
                     }
                 }
             }
