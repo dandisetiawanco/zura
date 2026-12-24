@@ -151,7 +151,8 @@ fun TogetherScreen(contentPadding: PaddingValues, code: String?, onBack: () -> U
     var handled by rememberSaveable(code) { mutableStateOf(false) }
     var switchRoom by rememberSaveable(code) { mutableStateOf(false) }
     val invite = RoomCode.parse(code)
-    val inviteName = Together.savedName.ifBlank { com.opentune.data.account.AccountStore.account.value?.name.orEmpty() }
+    val account by com.opentune.data.account.AccountStore.account.collectAsState()
+    val inviteName = Together.savedName.ifBlank { account?.name.orEmpty() }
     LaunchedEffect(code) {
         if (!handled && invite != null) {
             handled = true

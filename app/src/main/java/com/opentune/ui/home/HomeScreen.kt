@@ -467,7 +467,7 @@ fun HomeScreen(
                     Column {
                         SectionHeader("Recently played", rule = false, action = {
                             IconButton(onClick = { historyOpen = true }, modifier = Modifier.size(48.dp)) {
-                                Icon(ImageVector.vectorResource(AppIcons.History), "Listening history", Modifier.size(22.dp))
+                                Icon(ImageVector.vectorResource(AppIcons.History), "Recently played", Modifier.size(22.dp))
                             }
                         })
                         LazyRow(contentPadding = PaddingValues(horizontal = 10.dp)) {

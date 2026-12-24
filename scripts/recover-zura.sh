@@ -15,21 +15,30 @@ for tool in java keytool git python3 make perl php gperf cc c++ shasum openssl; 
     command -v "$tool" >/dev/null || { echo "Missing host tool: $tool" >&2; exit 1; }
 done
 python3 scripts/check-zura.py
-[[ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]] || { echo "Missing Android SDK command-line tools" >&2; exit 1; }
+SDK_BIN="$ANDROID_HOME/cmdline-tools/latest/bin"
+[[ -x "$SDK_BIN/android" || -x "$SDK_BIN/sdkmanager" ]] || { echo "Missing Android SDK command-line tools" >&2; exit 1; }
 ./gradlew --version
 packages=()
-[[ -s "$ANDROID_HOME/platforms/android-37/android.jar" ]] || packages+=("platforms;android-37")
+[[ -s "$ANDROID_HOME/platforms/android-37.0/android.jar" ]] || packages+=("platforms;android-37.0")
 [[ -s "$ANDROID_HOME/ndk/27.2.12479018/source.properties" ]] || packages+=("ndk;27.2.12479018")
 [[ -x "$ANDROID_HOME/cmake/3.22.1/bin/cmake" ]] || packages+=("cmake;3.22.1")
 [[ -x "$ANDROID_HOME/build-tools/37.0.0/apksigner" ]] || packages+=("build-tools;37.0.0")
 if (( ${#packages[@]} )); then
-    "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" "${packages[@]}"
+    if [[ -x "$SDK_BIN/android" ]]; then
+        cli_pkgs=()
+        for p in "${packages[@]}"; do cli_pkgs+=("${p//;//}"); done
+        "$SDK_BIN/android" --sdk="$ANDROID_HOME" sdk install "${cli_pkgs[@]}"
+    else
+        "$SDK_BIN/sdkmanager" --sdk_root="$ANDROID_HOME" "${packages[@]}"
+    fi
 fi
 # Catch plugin, dependency and Kotlin failures before the long native build.
-./gradlew :app:compileDebugKotlin --max-workers=2 --no-daemon
-# The upstream builder resets its own source trees. Never point it at a reused checkout.
-work="$(mktemp -d "$PWD/third_party/tdlib/.work-zura.XXXXXXXX")"
-echo "Isolated native scratch directory: $work"
+GRADLE_OPTS_SAFE="-Xmx2560m -XX:MaxMetaspaceSize=640m -Dfile.encoding=UTF-8 -Djava.net.preferIPv4Stack=true"
+./gradlew :app:compileDebugKotlin --no-daemon --no-parallel --max-workers=2 "-Dorg.gradle.jvmargs=$GRADLE_OPTS_SAFE"
+# Use a stable work directory so TDLib/OpenSSL sources are fetched once and reused idempotently.
+work="$PWD/third_party/tdlib/.work-zura"
+mkdir -p "$work"
+echo "TDLib native build directory: $work"
 third_party/tdlib/build-android.sh --jobs 1 --work "$work"
 scripts/build-zura.sh
 if command -v adb >/dev/null; then

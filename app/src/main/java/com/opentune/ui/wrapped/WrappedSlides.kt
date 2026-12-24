@@ -528,8 +528,10 @@ internal fun DaySlide(s: Wrapped.Summary, period: WrappedPeriod, now: Long, look
             val k = room.k
             Heading("The day you played the most", t, k)
             Spacer(Modifier.height(10.dp * k))
-            Text(SimpleDateFormat("EEEE", Locale.getDefault()).format(Date(day)), style = type(19.sp * k, FontWeight.Medium, Soft), modifier = Modifier.rise(step(t, 250, 650)))
-            val date = SimpleDateFormat("d MMMM", Locale.getDefault()).format(Date(day))
+            val locales = androidx.compose.ui.platform.LocalConfiguration.current.locales
+            val locale = if (locales.isEmpty) Locale.US else locales[0]
+            Text(SimpleDateFormat("EEEE", locale).format(Date(day)), style = type(19.sp * k, FontWeight.Medium, Soft), modifier = Modifier.rise(step(t, 250, 650)))
+            val date = SimpleDateFormat("d MMMM", locale).format(Date(day))
             Text(date, style = type(fitted(date, FontWeight.Bold, room.width, cap = 64.sp * k), FontWeight.Bold, look.accent), maxLines = 1, softWrap = false, modifier = Modifier.rise(step(t, 300, 650)))
         },
         foot = { room ->

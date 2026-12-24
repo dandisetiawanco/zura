@@ -6,6 +6,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -73,8 +74,8 @@ class RecentsPlayTest {
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Recently played").performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Heard 2")).fetchSemanticsNodes().isNotEmpty() }
-        // The row in Recents (Speed dial, made from the same listens, shows the song too).
-        compose.onNode(hasText("Heard 2") and hasText("Artist 2")).performClick()
+        // The row in the opened Recents sheet (Home also surfaces recent covers underneath).
+        compose.onAllNodes(hasText("Heard 2") and hasText("Artist 2")).onLast().performClick()
         compose.waitForIdle()
 
         assertNull("the rest of Recents isn't queued after it", listed)

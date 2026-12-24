@@ -100,7 +100,7 @@ class Haptics internal constructor(private val view: View, private val strength:
                 Triple(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.7f, 45),
             )
         }
-        if (!v.areAllPrimitivesSupported(*steps.map { it.first }.distinct().toIntArray())) return null
+        if (!v.supportsPrimitives(steps.map { it.first }.distinct().toIntArray())) return null
         val c = VibrationEffect.startComposition()
         // The transport stays strong even at a light setting; the rest follow the setting fully.
         val floor = if (p.deep) 0.7f else 0.45f
@@ -147,11 +147,16 @@ class Haptics internal constructor(private val view: View, private val strength:
             Cue.RUMBLE -> listOf(0.3f, 0.4f, 0.5f, 0.6f, 0.7f, 0.8f).mapIndexed { i, a -> Triple(low, a, if (i == 0) 0 else 70) }
             Cue.THUD -> listOf(Triple(VibrationEffect.Composition.PRIMITIVE_THUD, 1f, 0), Triple(low, 0.7f, 60))
         }
-        if (!v.areAllPrimitivesSupported(*steps.map { it.first }.distinct().toIntArray())) return null
+        if (!v.supportsPrimitives(steps.map { it.first }.distinct().toIntArray())) return null
         val comp = VibrationEffect.startComposition()
         steps.forEach { (prim, scale, delay) -> comp.addPrimitive(prim, (scale * (0.45f + 0.55f * s)).coerceIn(0f, 1f), delay) }
         return comp.compose()
     }
+
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.R)
+    @android.annotation.SuppressLint("WrongConstant")
+    private fun Vibrator.supportsPrimitives(primitives: IntArray): Boolean =
+        areAllPrimitivesSupported(*primitives)
 
     internal fun play(kind: Kind) {
         val s = strength().coerceIn(0f, 1f)

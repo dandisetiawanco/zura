@@ -211,7 +211,7 @@ fun Modifier.glass(
                 val depth = lensDepth(role.depth.dp.toPx(), size.minDimension)
                 lens(depth, depth * (if (lite) 1.1f else 1.65f), depthEffect = true, chromaticAberration = !lite)
             },
-            highlight = { Highlight.Default },
+            highlight = { if (lite) Highlight.Plain else Highlight.Default },
             shadow = { Shadow.Default },
             innerShadow = if (lite) null else ({ InnerShadow.Default }),
             onDrawSurface = {

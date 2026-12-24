@@ -1826,6 +1826,7 @@ private fun MiniRow(
     song: Song, isPlaying: Boolean, isBuffering: Boolean, hasNext: Boolean, progress: () -> Float,
     accent: Color, track: Color, onTogglePlay: (() -> Unit)?, onNext: (() -> Unit)?, landing: Modifier,
 ) {
+    val expressive = com.opentune.ui.theme.expressiveLook()
     Row(Modifier.fillMaxSize().padding(start = 10.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         AnimatedContent(song, transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(200)) }, label = "mini", modifier = Modifier.weight(1f)) { s ->
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1840,7 +1841,6 @@ private fun MiniRow(
         // In the Material look play is a filled circle in the primary container, inside the ring with
         // a clear gap. A round ring takes a round button: the full player's wide button is where the
         // shape morphs. A press gives a small springy squash.
-        val expressive = com.opentune.ui.theme.expressiveLook()
         val playPress = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
         Box(Modifier.size(48.dp).clip(CircleShape).then(if (onTogglePlay != null) Modifier.clickable(interactionSource = playPress, indication = androidx.compose.material3.ripple(), onClick = onTogglePlay) else Modifier), contentAlignment = Alignment.Center) {
             ProgressRing(progress, accent, track, stroke = 2.5.dp, modifier = Modifier.matchParentSize().padding(3.dp))

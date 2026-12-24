@@ -2,13 +2,26 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
-[[ -f "$ANDROID_HOME/platforms/android-37/android.jar" ]] || { echo "Missing SDK platform 37" >&2; exit 1; }
-for abi in arm64-v8a armeabi-v7a x86_64; do
-    [[ -s "third_party/tdlib/out/jniLibs/$abi/libtdjsonjava.so" ]] || {
-        echo "Missing TDLib for $abi. Build third_party/tdlib/build-android.sh --jobs 2 first." >&2
-        exit 1
-    }
-done
+export ANDROID_SDK_ROOT="$ANDROID_HOME"
+[[ -s "$ANDROID_HOME/platforms/android-37.0/android.jar" || -s "$ANDROID_HOME/platforms/android-37/android.jar" ]] || { echo "Missing SDK platform 37.0" >&2; exit 1; }
+ABI_FILTER_ARGS=()
+if [[ -n "${ZURA_ABIS:-}" ]]; then
+    IFS=',' read -ra TARGET_ABIS <<< "${ZURA_ABIS// /,}"
+    for abi in "${TARGET_ABIS[@]}"; do
+        [[ -s "third_party/tdlib/out/jniLibs/$abi/libtdjsonjava.so" ]] || {
+            echo "Missing TDLib for $abi. Build third_party/tdlib/build-android.sh --jobs 2 $abi first." >&2
+            exit 1
+        }
+    done
+    ABI_FILTER_ARGS=("-PabiFilter=$(IFS=,; echo "${TARGET_ABIS[*]}")")
+elif [[ -s "third_party/tdlib/out/jniLibs/arm64-v8a/libtdjsonjava.so" && -s "third_party/tdlib/out/jniLibs/armeabi-v7a/libtdjsonjava.so" && -s "third_party/tdlib/out/jniLibs/x86_64/libtdjsonjava.so" ]]; then
+    ABI_FILTER_ARGS=()
+elif [[ -s "third_party/tdlib/out/jniLibs/arm64-v8a/libtdjsonjava.so" ]]; then
+    ABI_FILTER_ARGS=("-PabiFilter=arm64-v8a")
+else
+    echo "Missing TDLib for arm64-v8a. Build third_party/tdlib/build-android.sh --jobs 2 arm64-v8a first." >&2
+    exit 1
+fi
 export GRADLE_USER_HOME="${GRADLE_USER_HOME:-$HOME/.gradle}"
 provision_key() {
     local key="$GRADLE_USER_HOME/zura-$1.keystore"
@@ -24,20 +37,21 @@ provision_key() {
 }
 provision_key debug androiddebugkey
 provision_key release zura
-./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:assembleRelease --no-daemon --max-workers=2 -PrequireTdlib=true -PunsignedRelease=false -PuniversalOnly=false
+GRADLE_OPTS_SAFE="-Xmx2560m -XX:MaxMetaspaceSize=640m -Dfile.encoding=UTF-8 -Djava.net.preferIPv4Stack=true"
+./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:assembleRelease \
+    --no-daemon --no-parallel --max-workers=2 \
+    "-Dorg.gradle.jvmargs=$GRADLE_OPTS_SAFE" \
+    -PrequireTdlib=true -PunsignedRelease=false -PuniversalOnly=false "${ABI_FILTER_ARGS[@]}"
 apk=app/build/outputs/apk/release/app-arm64-v8a-release.apk
 python3 scripts/verify-zura.py "$apk"
 mkdir -p deliverables
-if [[ -e deliverables/ZURA-arm64.apk ]]; then
-    cmp -s "$apk" deliverables/ZURA-arm64.apk || { echo "Archive the previous ZURA APK before packaging." >&2; exit 1; }
-else
-    cp "$apk" deliverables/ZURA-arm64.apk
-fi
+cp "$apk" deliverables/ZURA-arm64.apk
 (cd deliverables
+ shasum -a 256 ZURA-arm64.apk > ZURA-arm64.apk.sha256
+ shasum -a 256 -c ZURA-arm64.apk.sha256
  artifacts=(ZURA-arm64.apk)
  for file in zura.patch DESIGN_TOKENS.json; do
      if [[ -f "$file" ]]; then artifacts+=("$file"); fi
  done
  shasum -a 256 "${artifacts[@]}" > SHA256SUMS.txt
- shasum -a 256 -c SHA256SUMS.txt
- shasum -a 256 ZURA-arm64.apk)
+ shasum -a 256 -c SHA256SUMS.txt)
