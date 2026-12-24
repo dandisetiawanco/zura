@@ -42,6 +42,16 @@ android {
         }
     }
 
+    val releaseKey = gradle.gradleUserHomeDir.resolve("zura-release.keystore")
+    val releaseCredential = File(releaseKey.path + ".pass")
+    if (releaseKey.isFile && releaseCredential.isFile) {
+        signingConfigs.create("zuraLocal") {
+            storeFile = releaseKey
+            storePassword = releaseCredential.readText().trim()
+            keyAlias = "zura"
+            keyPassword = storePassword
+        }
+    }
     val unsignedRelease = providers.gradleProperty("unsignedRelease").map { it.toBoolean() }.getOrElse(false)
 
     buildTypes {
@@ -55,7 +65,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            signingConfig = if (unsignedRelease) null else signingConfigs.getByName("debug")
+            signingConfig = if (unsignedRelease) null else signingConfigs.findByName("zuraLocal")
         }
     }
 
