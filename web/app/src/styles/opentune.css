@@ -397,7 +397,7 @@
 
 /* Album and playlist pages: Back at the top left, and a frosted strip with the cover, title and
    Play once the title has scrolled under it (DetailHeader's DetailBar). */
-.ot-detail-bar { position: sticky; top: var(--title-bar-height); z-index: calc(var(--z-default) + 5); display: flex; align-items: center; gap: 12px; height: 56px; margin-bottom: -56px; padding-inline: var(--body-gutter); }
+.ot-detail-bar { position: sticky; top: 0; z-index: calc(var(--z-default) + 5); display: flex; align-items: center; gap: 12px; height: 56px; margin-bottom: -56px; padding-inline: var(--body-gutter); }
 .ot-detail-bar::before { content: ''; position: absolute; inset: 0; z-index: -1; opacity: 0; background: color-mix(in srgb, var(--page-tint, var(--pageBG)) 80%, transparent); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); box-shadow: inset 0 -.5px 0 var(--labelDivider); transition: opacity .25s ease; }
 .ot-detail-bar[data-stuck]::before { opacity: 1; }
 .ot-detail-back { display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border-radius: 999px; color: var(--systemPrimary); background: var(--systemQuinary); border: .75px solid var(--systemQuaternary); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); transition: background-color .2s ease, scale .2s var(--ot-ease-emph); }
@@ -633,4 +633,17 @@ html[data-title-bar] :is([role='menu'], [role='dialog'], [role='alertdialog'], [
 }
 @media (prefers-reduced-transparency: reduce) {
   .ot-side, .glass-pill[data-liquid]::before { background: var(--opaqueShelfBG); backdrop-filter: none; }
+}
+
+/* The scroll container has already reserved the window and mobile title bars. */
+.ot-page .sticky input[type='search'] {
+  background: linear-gradient(165deg, #b9e8ff1c, transparent 68%), var(--glassMaterialBackground);
+  box-shadow: inset 0 1px 0 #ffffff70, inset 0 -1px 1px #0095ff38;
+}
+.ot-page .sticky input[type='search']:focus-visible {
+  outline: 2px solid var(--keyColor);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .ot-page .sticky input[type='search'] { background: var(--opaqueShelfBG); }
 }
