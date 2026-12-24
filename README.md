@@ -1,149 +1,97 @@
-<p align="center">
-  <img src="docs/banner.webp" alt="NepTune" width="100%">
-</p>
+# ZURA 2.0: Native Android Music Experience
 
-<h3 align="center">All of YouTube Music. None of the noise.</h3>
+**ZURA** is an independently branded native Android music application by **Ngoprek Digital**, built on an upstream GPL-3.0 NepTune/OpenTune codebase with a modernized Android toolchain, unified Optical Liquid Glass architecture, semantic color system, privacy hardening, and verified ARM64 native packaging.
 
-<p align="center">
-  NepTune is a free, open-source player built for one thing: the music. No ads. No account. No subscription.
-</p>
+- **Product:** ZURA (`1.2.0`, `versionCode 48`)
+- **Brand:** Ngoprek Digital
+- **Application ID:** `com.ngoprek.zura` (side-by-side installable alongside original NepTune)
+- **Target Architecture:** `arm64-v8a` (optimized for Android 14/15/16 devices including POCO X6 5G, AMOLED 120 Hz)
+- **License:** GNU General Public License v3.0 ([LICENSE](LICENSE)) with full third-party attribution ([THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md))
 
-<p align="center">
-  <a href="https://github.com/justshivv/Opentune/releases/latest"><img src="https://img.shields.io/github/v/release/justshivv/Opentune?label=latest%20release&color=8a7cff" alt="Latest release"></a>
-  <a href="https://github.com/justshivv/Opentune/releases"><img src="https://img.shields.io/github/downloads/justshivv/Opentune/total?label=downloads&color=8a7cff" alt="Downloads"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License: GPL-3.0"></a>
-  <img src="https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin and Jetpack Compose">
-</p>
+---
 
-<p align="center">
-  <a href="https://trendshift.io/repositories/311235?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-311235" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/311235/daily?language=Kotlin" alt="justshivv%2FOpentune | Trendshift" width="250" height="55"/></a>
-  <a href="https://trendshift.io/repositories/311235?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-311235" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/311235/weekly?language=Kotlin" alt="justshivv%2FOpentune | Trendshift" width="250" height="55"/></a>
-  <a href="https://trendshift.io/repositories/311235?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-311235" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/311235" alt="justshivv%2FOpentune | Trendshift" width="250" height="55"/></a>
-</p>
+## Status Summary
 
-<p align="center">
-  <a href="https://rookieenough.github.io/Orion-Data/redirect.html?id=opentune&icon=https%3A%2F%2Fjustshivv.github.io%2FOpentune%2Ficon-512.png"><img src="https://raw.githubusercontent.com/RookieEnough/Orion-Store/refs/heads/main/assets/orion-badge.png" alt="Get it on Orion Store" height="52"></a>
-</p>
+| Capability | Status | Evidence |
+|---|---|---|
+| Build toolchain (AGP 9.3.3, Gradle 9.5.0, Kotlin 2.4.10, SDK 37.0) | **Implemented, Compiled, Tested** | `:app:assembleDebug`, `:app:assembleRelease`, `:app:lintDebug` (0 errors) |
+| Native audio DSP (`libopentune_audio.so`) & TDLib 1.8.70 (`libtdjsonjava.so`) | **Implemented, Compiled, Tested** | Built from pinned sources via NDK 27.2.12479018; 7 ARM64 ELFs verified |
+| ZURA 2.0 Design System (Light, Dark, AMOLED, Optical Glass, Outfit) | **Implemented, Compiled, Tested, Visually verified** | `ZuraDesignTest` WCAG checks + 24 live Android 14 emulator screenshots |
+| Core Android UX (Home, Nav/Mini Player, Full Player, Lyrics, Search, Library, Welcome, Settings) | **Implemented, Compiled, Tested, Visually verified** | Live playback, synced lyrics, theme switching, and compact layout fixes verified on emulator |
+| Privacy & update hardening (`com.ngoprek.zura` isolation) | **Implemented, Compiled, Tested** | `scripts/check-zura.py` + `scripts/verify-zura.py` passed |
+| Signed Release ARM64 Deliverable (`deliverables/ZURA-arm64.apk`) | **Compiled, Verified** | 36 MB, RSA-3072 v2 signed, `zipalign -c 4`, CRC, SHA-256 verified |
+| Physical POCO X6 5G hardware run (120 Hz telemetry, Bluetooth, OAuth) | **Blocked (awaiting device)** | No physical device attached via ADB; install requires explicit user approval |
 
-<p align="center">
-  <a href="https://github.com/justshivv/Opentune/releases/latest"><b>Download</b></a>
-  &nbsp;·&nbsp;
-  <a href="https://justshivv.github.io/Opentune/">Website</a>
-  &nbsp;·&nbsp;
-  <a href="https://justshivv.github.io/Opentune/player/">Web player</a>
-  &nbsp;·&nbsp;
-  <a href="docs/features.md">Features</a>
-  &nbsp;·&nbsp;
-  <a href="https://discord.gg/aqGA9ekG2H">Discord</a>
-</p>
+---
 
-<h2 align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/devices-dark.svg"><img src="docs/icons/devices-light.svg" width="38" height="38" align="absmiddle" alt=""></picture> Available on</h2>
+## Key Capabilities
 
-<table align="center">
-  <tr>
-    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/platform-android-dark.svg"><img src="docs/icons/platform-android-light.svg" width="48" height="48" alt=""></picture><br><b>Android</b></td>
-    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/platform-androidtv-dark.svg"><img src="docs/icons/platform-androidtv-light.svg" width="48" height="48" alt=""></picture><br><b>Android TV</b></td>
-    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/platform-windows-dark.svg"><img src="docs/icons/platform-windows-light.svg" width="48" height="48" alt=""></picture><br><b>Windows</b></td>
-    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/platform-macos-dark.svg"><img src="docs/icons/platform-macos-light.svg" width="48" height="48" alt=""></picture><br><b>macOS</b></td>
-    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/platform-linux-dark.svg"><img src="docs/icons/platform-linux-light.svg" width="48" height="48" alt=""></picture><br><b>Linux</b></td>
-    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/platform-web-dark.svg"><img src="docs/icons/platform-web-light.svg" width="48" height="48" alt=""></picture><br><b>Web</b></td>
-  </tr>
-</table>
+- **Visual Identity & Themes:** ZURA Glacier Light (`#F4F8FF`), Midnight Dark (`#080C14`), true black AMOLED (`#000000`), System follow, and optional Adaptive Artwork tinting while preserving natural album cover colors.
+- **Optical Liquid Glass Engine:** Unified backdrop refraction and translucency system with three selectable quality modes (`Performance`, `Balanced` default, `Ultra`) and software-canvas fallback.
+- **Editorial Home & Navigation:** Aligned ZURA masthead with floating glass top pill, contextual greeting, quick-access row (Liked, Downloads, Recents, Radio), Speed dial, Quick picks, and actionable empty/offline states.
+- **Now Playing & Synced Lyrics:** Responsive full-player sizing across compact and tall screens, subtle bottom-edge mini-player progress hairline, smooth transitions, word-level synced lyrics when real timing data exists, and floating Midnight glass "Back to live" pill.
+- **Music Sources & Audio:** Preserves YouTube Music (InnerTubeX + NewPipeExtractor), Telegram (TDLib 1.8.70), Subsonic, local audio, offline downloads, 15-band EQ/AutoEq, bit-perfect USB DAC/AAudio output, live radio, podcasts, Android Auto, widgets, and MediaSession controls.
+- **Privacy First:** Upstream usage telemetry, update installer permission (`REQUEST_INSTALL_PACKAGES`), upstream update checks, and promotional popups are disabled for `com.ngoprek.zura`.
 
-<h2 align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/photo-library-dark.svg"><img src="docs/icons/photo-library-light.svg" width="38" height="38" align="absmiddle" alt=""></picture> Screenshots</h2>
+---
 
-<p align="center">
-  <img src="docs/cards/01-taste.webp" alt="Starts with your taste" width="32%">
-  <img src="docs/cards/02-mood.webp" alt="Made for your mood" width="32%">
-  <img src="docs/cards/03-color.webp" alt="Color from every cover" width="32%">
-<br>
-  <img src="docs/cards/04-lyrics.webp" alt="Every word, in time" width="32%">
-  <img src="docs/cards/05-radio.webp" alt="Radio from everywhere" width="32%">
-  <img src="docs/cards/06-together.webp" alt="Same song, same second" width="32%">
-</p>
+## Deliverable & Verification
 
-## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/star-dark.svg"><img src="docs/icons/star-light.svg" width="38" height="38" align="absmiddle" alt=""></picture> Features
+The signed ARM64 release APK and checksum live under `deliverables/`:
 
-| Feature | What it does |
-|---|---|
-| **Crossfade & Automix** | Songs melt into each other with no gaps — and when your queue runs out, Automix keeps the music coming |
-| **Remix** | One tap makes any song slowed + reverb, nightcore, vaporwave, 8D, bass-boosted and more — or set your own speed, pitch and reverb |
-| **Lossless addons** | Plug in addons like AerTune and stream true lossless FLAC — the full sound, nothing compressed away |
-| **Bit-perfect USB DAC output** | Connect a USB DAC and the audio reaches it untouched, bit for bit, on Android 14 and newer |
-| **15-band EQ & AutoEq** | Shape the sound with a 15-band equalizer, or let AutoEq tune it for your exact headphones — more than 8,000 models built in |
-| **Word-by-word lyrics** | Lyrics that light up word by word as they are sung, from several sources — and they work offline |
-| **Listen Together** | Share one room code, and everyone hears the same song at the same second, wherever they are |
-| **Live radio** | More than 50,000 stations from every corner of the world, with your local ones first |
-| **Podcasts & audiobooks** | Long listens that remember exactly where you stopped and pick up right there |
-| **Song recognition** | Hear a song you love? One tap and NepTune names it |
-| **Seven player layouts** | Full-screen artwork, vinyl, cassette, a glowing halo and more — seven looks, all in smooth Liquid Glass |
-| **Your library, imported** | Bring your Spotify and YouTube playlists with you, scrobble to Last.fm and ListenBrainz, and connect your own Subsonic server |
-| **Phone as TV remote** | Your phone becomes the remote for NepTune on your TV |
+- `deliverables/ZURA-arm64.apk` (36 MB, gitignored binary on disk)
+- `deliverables/ZURA-arm64.apk.sha256` (`6ed496faf2f18fe3827fe9cb2911f36a40a4d6bcc0c63f5b7952a2da9f49d581`)
+- `deliverables/SHA256SUMS.txt`
+- `deliverables/DESIGN_TOKENS.json`
 
-Everything else — offline downloads, local files, casting, Android Auto and more — is in the [full feature list](docs/features.md).
+Verify checksum and APK integrity locally:
 
-<p align="center">
-  <img src="docs/wave-loop.webp" alt="" width="100%">
-</p>
-
-## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/download-dark.svg"><img src="docs/icons/download-light.svg" width="38" height="38" align="absmiddle" alt=""></picture> Download & install
-
-| Platform | Get it |
-|---|---|
-| **Android** | The APK from the [latest release](https://github.com/justshivv/Opentune/releases/latest). Android 8.0+; `arm64-v8a` fits most phones, `universal` runs on anything. |
-| **Android TV** | The TV APK from the [releases](https://github.com/justshivv/Opentune/releases), sign in by scanning a code with your phone. [Guide](docs/install.md#android-tv) |
-| **Windows · macOS · Linux** | Desktop builds, attached to the [latest release](https://github.com/justshivv/Opentune/releases/latest). |
-| **Web** | The [web player](https://justshivv.github.io/Opentune/player/), with a small companion extension. [Guide](docs/install.md#web-player-preview) |
-| **iOS** (early build) | Through SideStore or AltStore, with your own Apple ID. [Steps](docs/install.md#iphone-and-ipad) |
-
-Every release publishes SHA-256 checksums. The app checks for updates daily and lets you know when a new version is ready.
-
-## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/extension-dark.svg"><img src="docs/icons/extension-light.svg" width="38" height="38" align="absmiddle" alt=""></picture> Addons
-
-NepTune is extensible: connect an addon to add audio sources, including lossless, on your terms. [How addons work](docs/audio-addons.md)
-
-<a href="https://aertune.vercel.app" target="_blank" rel="noopener noreferrer"><b>AerTune</b></a> is the official addon — lossless audio for NepTune, free, with no account.
-
-## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/code-dark.svg"><img src="docs/icons/code-light.svg" width="38" height="38" align="absmiddle" alt=""></picture> Build it yourself
-
-```
-./gradlew assembleDebug        # app/build/outputs/apk/debug/
-./gradlew testDebugUnitTest    # unit tests
+```sh
+cd deliverables && shasum -a 256 -c ZURA-arm64.apk.sha256
+cd .. && ANDROID_HOME="$HOME/Library/Android/sdk" GRADLE_USER_HOME="$HOME/.gradle" \
+  python3 scripts/verify-zura.py deliverables/ZURA-arm64.apk
 ```
 
-Requires JDK 17+ and Android SDK platform 37. Signing, CI and the project layout are covered in [docs/building.md](docs/building.md).
+Install on a connected ARM64 Android device (after user approval; does not touch or uninstall NepTune):
 
-## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/shield-dark.svg"><img src="docs/icons/shield-light.svg" width="38" height="38" align="absmiddle" alt=""></picture> Privacy
+```sh
+adb install -r deliverables/ZURA-arm64.apk
+```
 
-No ads, no account, no tracking of what you play. Anonymous usage counting sends a random installation ID, the app version and daily play totals, and can be turned off in Settings › About. [What is counted](docs/usage-counts.md) · [Privacy policy](https://justshivv.github.io/Opentune/privacy/)
+---
 
-<p align="center">
-  <img src="docs/wave-loop.webp" alt="" width="100%">
-</p>
+## Rebuilding Locally (Intel Mac 8 GB Safe Profile)
 
-## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/groups-dark.svg"><img src="docs/icons/groups-light.svg" width="38" height="38" align="absmiddle" alt=""></picture> Community
+```sh
+# 1. Verify offline branding and manifest invariants
+python3 scripts/check-zura.py
 
-Support, requests and discussion are on [Discord](https://discord.gg/aqGA9ekG2H). Bugs and ideas are tracked in [Issues](https://github.com/justshivv/Opentune/issues).
+# 2. Build pinned ARM64 TDLib (idempotent; skips if already built)
+ANDROID_HOME="$HOME/Library/Android/sdk" ANDROID_SDK_ROOT="$HOME/Library/Android/sdk" \
+  bash third_party/tdlib/build-android.sh --jobs 2 arm64-v8a
 
-## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/handshake-dark.svg"><img src="docs/icons/handshake-light.svg" width="38" height="38" align="absmiddle" alt=""></picture> Contributing
+# 3. Full recovery + build + verify pipeline
+./scripts/recover-zura.sh
+```
 
-- **Report a bug** — open an [issue](https://github.com/justshivv/Opentune/issues) with your device, app version and what happened.
-- **Write code** — fork, branch, run `./gradlew testDebugUnitTest`, and open a pull request. Start with [docs/building.md](docs/building.md).
-- **Translate** — NepTune ships in 36 languages; add yours via [docs/languages.md](docs/languages.md).
+See [BUILD_RECOVERY.md](BUILD_RECOVERY.md) for full toolchain setup, memory flags, and CI alignment.
 
-## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/gavel-dark.svg"><img src="docs/icons/gavel-light.svg" width="38" height="38" align="absmiddle" alt=""></picture> Disclaimer & Legal Notice
+---
 
-NepTune is built by an independent community of contributors. It is not a Google or YouTube product, and it is not endorsed by or affiliated with Google LLC, YouTube or YouTube Music.
+## Documentation Index
 
-- **Everything streams from its source.** NepTune keeps no music library of its own — nothing is hosted or stored by the project. Tracks play directly from their original sources, or from files you keep on your own device.
-- **Your account, your responsibility.** Using third-party services through NepTune must follow those services' terms and the copyright law where you live.
-- **Features can change.** Third-party platforms change over time, and no feature that depends on one is guaranteed to work forever.
-- **Free as in freedom.** NepTune is GPLv3 software: anyone may study, modify and share it, as long as shared copies stay under the same license and come with their source.
+- [BUILD_RECOVERY.md](BUILD_RECOVERY.md): Toolchain recovery, compatibility matrix, native CMake/TDLib builds, and 8 GB host tuning.
+- [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md): ZURA 2.0 color tokens, Optical Liquid Glass architecture, typography, motion, and screen structure.
+- [DEPENDENCY_REPORT.md](DEPENDENCY_REPORT.md): Complete dependency audit, upgrades, deliberate pins, and removed legacy plugins.
+- [SECURITY_REPORT.md](SECURITY_REPORT.md): Manifest, signing, credential storage, network security, and privacy audit.
+- [TEST_REPORT.md](TEST_REPORT.md): Unit tests, Android lint, live emulator visual QA, APK verification, and hardware test status.
+- [KNOWN_ISSUES.md](KNOWN_ISSUES.md): Open hardware verification items, trade-offs, and known limitations.
+- [CHANGELOG.md](CHANGELOG.md): ZURA 2.0 (`1.2.0` / `versionCode 48`) engineering and design changelog.
 
-## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/license-dark.svg"><img src="docs/icons/license-light.svg" width="38" height="38" align="absmiddle" alt=""></picture> License
+---
 
-NepTune is licensed under the **GNU General Public License v3.0 (GPLv3)**. See the [LICENSE](LICENSE) file for details.
+## Attribution & License
 
-<p align="center">
-  <img src="docs/wave-loop.webp" alt="" width="100%">
-</p>
+ZURA is derived from the upstream open-source **NepTune / OpenTune** project (`justshivv/Opentune`) and remains licensed under **GNU General Public License v3.0 (GPL-3.0)**. Upstream copyright notices, contributor attributions, and third-party notices are preserved in [LICENSE](LICENSE), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), and inside the app under **Settings > About ZURA > Open-source licenses**.
+
+ZURA is an independent open-source client by Ngoprek Digital and is not affiliated with or endorsed by Google LLC, YouTube, Meta, Apple, Telegram, or Spotify.

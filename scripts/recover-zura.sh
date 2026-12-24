@@ -35,11 +35,12 @@ fi
 # Catch plugin, dependency and Kotlin failures before the long native build.
 GRADLE_OPTS_SAFE="-Xmx2560m -XX:MaxMetaspaceSize=640m -Dfile.encoding=UTF-8 -Djava.net.preferIPv4Stack=true"
 ./gradlew :app:compileDebugKotlin --no-daemon --no-parallel --max-workers=2 "-Dorg.gradle.jvmargs=$GRADLE_OPTS_SAFE"
-# Use a stable work directory so TDLib/OpenSSL sources are fetched once and reused idempotently.
-work="$PWD/third_party/tdlib/.work-zura"
+# Use the gitignored default work directory so TDLib/OpenSSL sources are fetched once and reused idempotently.
+work="$PWD/third_party/tdlib/.work"
 mkdir -p "$work"
 echo "TDLib native build directory: $work"
-third_party/tdlib/build-android.sh --jobs 1 --work "$work"
+IFS=',' read -ra tdlib_abis <<< "${ZURA_ABIS:-arm64-v8a}"
+third_party/tdlib/build-android.sh --jobs "${ZURA_TDLIB_JOBS:-2}" --work "$work" "${tdlib_abis[@]}"
 scripts/build-zura.sh
 if command -v adb >/dev/null; then
     adb devices -l || echo "ADB unavailable. Device testing remains pending." >&2

@@ -1,20 +1,31 @@
 {
   "brand": "ZURA",
   "parentBrand": "Ngoprek Digital",
-  "version": "1.0.0",
+  "version": "2.0.0",
+  "appVersion": "1.2.0",
+  "versionCode": 48,
+  "applicationId": "com.ngoprek.zura",
+  "typography": {
+    "defaultFamily": "Outfit",
+    "license": "SIL Open Font License 1.1"
+  },
   "palette": {
     "primary": {
       "zuraBlue": "#0866FF",
-      "electricAzure": "#0095FF",
-      "liquidCyan": "#00D5FF",
-      "deepCobalt": "#0045D8",
-      "glacierWhite": "#F4F8FF",
-      "midnight": "#080C14"
+      "electricBlue": "#0095FF",
+      "opticalCyan": "#00D5FF",
+      "deepBlue": "#0045D8",
+      "lightSurface": "#F4F8FF",
+      "darkSurface": "#080C14",
+      "amoledSurface": "#000000"
     },
     "neutrals": {
       "white": "#FFFFFF",
       "obsidian": "#0F172A",
       "abyss": "#162033",
+      "amoledLow": "#090E18",
+      "amoledContainer": "#0E1524",
+      "amoledHigh": "#152035",
       "slate700": "#334155",
       "slate600": "#475569",
       "mist400": "#A8B8D0",
@@ -27,15 +38,8 @@
       "iceTint": "#D8EAFF",
       "success": "#0E9F6E",
       "warning": "#D97706",
-      "error": "#DC2626"
-    },
-    "liquidGlass": {
-      "clearTint": "#FFFFFF26",
-      "zuraBlueTint": "#0866FF42",
-      "midnightTint": "#080C14B8",
-      "glacierTint": "#F4F8FFA6",
-      "specularRim": "#FFFFFFB8",
-      "cyanRefraction": "#00D5FF66"
+      "errorLight": "#DC2626",
+      "errorDark": "#F87171"
     }
   },
   "modes": {
@@ -48,7 +52,8 @@
       "textSecondary": "#334155",
       "textMuted": "#475569",
       "accentPrimary": "#0866FF",
-      "accentEmphasis": "#0045D8"
+      "activeNavigation": "#0045D8",
+      "glassTint": "#F4F8FF"
     },
     "dark": {
       "bgCanvas": "#080C14",
@@ -59,152 +64,58 @@
       "textSecondary": "#A8B8D0",
       "textMuted": "#8DA2C0",
       "accentPrimary": "#3888FF",
-      "accentEmphasis": "#00D5FF"
+      "activeNavigation": "#00D5FF",
+      "glassTint": "#080C14"
+    },
+    "amoled": {
+      "bgCanvas": "#000000",
+      "bgSurface": "#090E18",
+      "bgElevated": "#0E1524",
+      "bgHighest": "#152035",
+      "borderSubtle": "#1C2940",
+      "textPrimary": "#F4F8FF",
+      "textSecondary": "#A8B8D0",
+      "textMuted": "#8DA2C0",
+      "accentPrimary": "#3888FF",
+      "activeNavigation": "#00D5FF",
+      "glassTint": "#090E18"
+    }
+  },
+  "glassQualityModes": {
+    "PERFORMANCE": {
+      "backdropSampling": false,
+      "refraction": false,
+      "ambientBackdropAnimation": false,
+      "minOpacity": 0.85
+    },
+    "BALANCED": {
+      "default": true,
+      "backdropSampling": true,
+      "refraction": true,
+      "highlightMode": "Highlight.Plain",
+      "artworkTintSupported": true,
+      "frameBudgetLateThresholdMs": 10
+    },
+    "ULTRA": {
+      "backdropSampling": true,
+      "refraction": true,
+      "highlightMode": "Highlight.Default",
+      "artworkTintSupported": true
     }
   },
   "wcagVerified": [
-    {
-      "fg": "#080C14",
-      "bg": "#FFFFFF",
-      "ratio": 19.57,
-      "level": "AAA"
-    },
-    {
-      "fg": "#080C14",
-      "bg": "#F4F8FF",
-      "ratio": 18.38,
-      "level": "AAA"
-    },
-    {
-      "fg": "#F4F8FF",
-      "bg": "#080C14",
-      "ratio": 18.38,
-      "level": "AAA"
-    },
-    {
-      "fg": "#00D5FF",
-      "bg": "#080C14",
-      "ratio": 11.15,
-      "level": "AAA"
-    },
-    {
-      "fg": "#334155",
-      "bg": "#F4F8FF",
-      "ratio": 9.72,
-      "level": "AAA"
-    },
-    {
-      "fg": "#A8B8D0",
-      "bg": "#080C14",
-      "ratio": 9.72,
-      "level": "AAA"
-    },
-    {
-      "fg": "#FFFFFF",
-      "bg": "#0045D8",
-      "ratio": 7.39,
-      "level": "AAA"
-    },
-    {
-      "fg": "#475569",
-      "bg": "#F4F8FF",
-      "ratio": 7.11,
-      "level": "AAA"
-    },
-    {
-      "fg": "#0045D8",
-      "bg": "#F4F8FF",
-      "ratio": 6.94,
-      "level": "AA"
-    },
-    {
-      "fg": "#8DA2C0",
-      "bg": "#0F172A",
-      "ratio": 6.85,
-      "level": "AA"
-    },
-    {
-      "fg": "#080C14",
-      "bg": "#0095FF",
-      "ratio": 6.28,
-      "level": "AA"
-    },
-    {
-      "fg": "#3888FF",
-      "bg": "#080C14",
-      "ratio": 5.72,
-      "level": "AA"
-    },
-    {
-      "fg": "#FFFFFF",
-      "bg": "#0866FF",
-      "ratio": 4.82,
-      "level": "AA"
-    },
-    {
-      "fg": "#0866FF",
-      "bg": "#F4F8FF",
-      "ratio": 4.53,
-      "level": "AA"
-    }
-  ],
-  "androidRoles": {
-    "light": {
-      "primary": "#0866FF",
-      "secondary": "#334155",
-      "selection": "#D8EAFF",
-      "activeNavigation": "#0045D8",
-      "focus": "#0045D8",
-      "divider": "#D5E0F0",
-      "glassTint": "#F4F8FF",
-      "disabled": "#61080C14"
-    },
-    "dark": {
-      "primary": "#3888FF",
-      "secondary": "#A8B8D0",
-      "selection": "#102D57",
-      "activeNavigation": "#00D5FF",
-      "focus": "#00D5FF",
-      "divider": "#1E293B",
-      "glassTint": "#080C14",
-      "disabled": "#61F4F8FF"
-    },
-    "glass": {
-      "CLEAR": {
-        "opacity": 0.15,
-        "depthDp": 12,
-        "blurDp": 5
-      },
-      "TINTED": {
-        "opacity": 0.45,
-        "depthDp": 18,
-        "blurDp": 10
-      },
-      "FROSTED": {
-        "opacity": 0.65,
-        "depthDp": 20,
-        "blurDp": 18
-      },
-      "FLOATING": {
-        "opacity": 0.76,
-        "depthDp": 24,
-        "blurDp": 14
-      },
-      "INTERACTIVE": {
-        "opacity": 0.58,
-        "depthDp": 16,
-        "blurDp": 9
-      },
-      "ELEVATED": {
-        "opacity": 0.86,
-        "depthDp": 22,
-        "blurDp": 16
-      },
-      "MIDNIGHT": {
-        "opacity": 0.72,
-        "depthDp": 20,
-        "blurDp": 12
-      }
-    }
-  }
+    { "fg": "#080C14", "bg": "#FFFFFF", "ratio": 19.57, "level": "AAA" },
+    { "fg": "#080C14", "bg": "#F4F8FF", "ratio": 18.38, "level": "AAA" },
+    { "fg": "#F4F8FF", "bg": "#080C14", "ratio": 18.38, "level": "AAA" },
+    { "fg": "#F4F8FF", "bg": "#000000", "ratio": 19.65, "level": "AAA" },
+    { "fg": "#00D5FF", "bg": "#080C14", "ratio": 11.15, "level": "AAA" },
+    { "fg": "#00D5FF", "bg": "#000000", "ratio": 11.92, "level": "AAA" },
+    { "fg": "#334155", "bg": "#F4F8FF", "ratio": 9.72, "level": "AAA" },
+    { "fg": "#A8B8D0", "bg": "#080C14", "ratio": 9.72, "level": "AAA" },
+    { "fg": "#FFFFFF", "bg": "#0045D8", "ratio": 7.39, "level": "AAA" },
+    { "fg": "#0045D8", "bg": "#F4F8FF", "ratio": 6.94, "level": "AA" },
+    { "fg": "#3888FF", "bg": "#080C14", "ratio": 5.72, "level": "AA" },
+    { "fg": "#FFFFFF", "bg": "#0866FF", "ratio": 4.82, "level": "AA" },
+    { "fg": "#0866FF", "bg": "#F4F8FF", "ratio": 4.53, "level": "AA" }
+  ]
 }

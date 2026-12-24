@@ -39,8 +39,12 @@ def main(apk):
                                     "-storepass:file", str(key) + ".pass", "-alias", "zura"])
     expected = hashlib.sha256(cert).hexdigest()
     signed = subprocess.check_output([tools/"apksigner", "verify", "--print-certs", apk], text=True)
-    signers = re.findall(r"^Signer #\d+ certificate SHA-256 digest: ([0-9a-fA-F]+)$", signed, re.M)
-    require([s.lower() for s in signers] == [expected], "APK signer differs from local ZURA release key")
+    signers = re.findall(
+        r"^(?:Signer #\d+|V\d+(?:\.\d+)? Signer:) certificate SHA-256 digest: ([0-9a-fA-F]+)$",
+        signed,
+        re.M,
+    )
+    require(bool(signers) and set(s.lower() for s in signers) == {expected}, "APK signer differs from local ZURA release key")
     print(f"ZURA release certificate SHA-256: {expected}")
     badging = subprocess.check_output([tools/"aapt2", "dump", "badging", apk], text=True)
     require("package: name='com.ngoprek.zura'" in badging, "Wrong package")
