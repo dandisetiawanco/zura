@@ -1,10 +1,10 @@
 # ZURA by Ngoprek Digital
 
-Android source checkpoint 95fd1a39 on redesign/liquid-edition, based on NepTune 1.2.0. No APK or screenshots yet. The complete source is the parent repository. The verified binary Git patch reproduces the source checkpoint on upstream 2d57701047b37d2a7603f1c5a23bbcd1db2d270c. Do not apply it again to this checkout.
+Android source checkpoint 4634022f on redesign/liquid-edition, based on NepTune 1.2.0. No APK or screenshots yet. The complete source is the parent repository. The verified binary Git patch reproduces the source checkpoint on upstream 2d57701047b37d2a7603f1c5a23bbcd1db2d270c. Do not apply it again to this checkout.
 
 ## Rebuild
 
-See BUILD_REPORT.md for required access and exact commands. Keep the debug and release signing keys and their matching password files in a private Gradle home outside the repository. Back them up securely. A replacement signing key will not update an existing ZURA installation.
+Run `./scripts/recover-zura.sh` from the project root in macOS Terminal. See BUILD_REPORT.md for required access and details. Keep the debug and release signing keys and their matching password files in a private Gradle home outside the repository. Back them up securely. A replacement signing key will not update an existing ZURA installation.
 
 ## Install only after a successful build and device approval
 
