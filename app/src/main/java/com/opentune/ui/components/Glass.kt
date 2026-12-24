@@ -126,11 +126,9 @@ fun backdropBlurOn(): Boolean = glassRenderer() != GlassRenderer.SOLID
 @Composable
 fun liquidGlassOn(): Boolean = glassRenderer() == GlassRenderer.LENS
 
-private val FROSTED_LIQUID_BLUR = 18.dp
 
 /** Glass with no lens (Android 12, or nothing recorded to bend): the clearest frost, for both styles. */
 private val FROST_BLUR = 20.dp
-private const val FROST_FILM = 0.30f
 private const val FROST_SATURATION = 2.0f
 
 /**
@@ -155,15 +153,19 @@ fun Modifier.glass(
     tint: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     touchResponse: Boolean = true,
     swell: Boolean = true,
+    role: GlassRole = GlassRole.FROSTED,
 ): Modifier {
     val ui by AppSettings.ui.collectAsState()
-    val liquidOn = liquidGlassOn()
+    val renderer = glassRenderer()
+    val liquidOn = renderer == GlassRenderer.LENS && role != GlassRole.ELEVATED
+    val sample = renderer != GlassRenderer.SOLID
     val haze = LocalHazeState.current
     val backdrop = LocalBackdrop.current
     val edge = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
     val dark = MaterialTheme.colorScheme.surface.luminance() <= 0.5f
     // A caller's own see-through tint is a frost's film; an opaque one is laid on thin.
-    val frostFilm = if (tint.alpha < 1f) tint else tint.copy(alpha = FROST_FILM)
+    val faceColor = if (role == GlassRole.MIDNIGHT) com.opentune.ui.theme.ZuraPalette.midnight else tint
+    val frostFilm = faceColor.copy(alpha = role.filmAlpha(tint.alpha, GlassPerformance.dense))
     // On a phone whose frames ran late under Liquid Glass, its two costliest touches are left out.
     val lite = GlassPerformance.lite || GlassPerformance.quality == GlassQuality.BALANCED
     // Liquid Glass answers a finger: it swells a little toward it, settles back with a small
@@ -186,7 +188,7 @@ fun Modifier.glass(
     if (backdrop != null && liquidOn && ui.glassStyle == GlassStyle.WEB) {
         // The web player's Liquid Glass, as the Poster layout's buttons have it, under the
         // caller's own film or the clear one; and the light under a finger, as Frosted has.
-        val film = if (tint.alpha < 1f) tint else webFilm(dark)
+        val film = if (role == GlassRole.CLEAR && !GlassPerformance.dense) webFilm(dark) else frostFilm
         return body.webLens(backdrop, shape, film, dark, lite) { touchLight(touch, press, dark) }
     }
     if (backdrop != null && liquidOn) {
@@ -195,19 +197,19 @@ fun Modifier.glass(
         // bends it and splits the light into a colour fringe; vibrancy so the
         // colours glow through; a bright specular rim and a soft inner shade
         // that give the glass depth.
-        val film = if (tint.alpha < 1f) tint else (if (dark) Color.White.copy(alpha = 0.05f) else Color.White.copy(alpha = 0.2f))
+        val film = frostFilm
         return body.drawBackdrop(
             backdrop = backdrop,
             shape = { shape },
             effects = {
                 vibrancy()
-                blur((if (lite) 10.dp else FROSTED_LIQUID_BLUR).toPx())
+                blur((if (lite) minOf(10, role.blur) else role.blur).dp.toPx())
                 // A wide, deep lens: content bends visibly for the last stretch
                 // before the edge, with the light split into a fringe there. Deep
                 // enough that the glass reads as thick, like BitChord's, but never
                 // past the middle of a short pill, where the top and bottom bands
                 // would meet in a hard line across it.
-                val depth = lensDepth(30.dp.toPx(), size.minDimension)
+                val depth = lensDepth(role.depth.dp.toPx(), size.minDimension)
                 lens(depth, depth * (if (lite) 1.1f else 1.65f), depthEffect = true, chromaticAberration = !lite)
             },
             highlight = { Highlight.Default },
@@ -240,7 +242,7 @@ fun Modifier.glass(
             shape,
         )
     }
-    if (backdrop != null && backdropBlurOn()) {
+    if (backdrop != null && sample) {
         // Frosted: the content behind, blurred and a little saturated, under
         // the film. No lens, so nothing bends, but it is the real
         // content, moving as it scrolls.
@@ -256,11 +258,11 @@ fun Modifier.glass(
         ).border(0.75.dp, edge, shape)
     }
     val base = this.clip(shape)
-    val filled = if (haze == null || !backdropBlurOn()) {
+    val filled = if (haze == null || !sample) {
         // Nothing blurred behind (Lite mode, blur reduced): a see-through tint, meant to sit on
         // frosted glass, is laid over the solid surface instead, so the mini player and the dock
         // have a body rather than letting the page show through them.
-        val face = if (tint.alpha < 1f) lerp(MaterialTheme.colorScheme.surfaceContainerHigh, tint.copy(alpha = 1f), tint.alpha) else tint
+        val face = if (tint.alpha < 1f) lerp(MaterialTheme.colorScheme.surfaceContainerHigh, faceColor.copy(alpha = 1f), frostFilm.alpha) else faceColor
         base.background(face)
     } else {
         base.hazeEffect(
@@ -274,7 +276,7 @@ fun Modifier.glass(
         )
     }
     // The Material look's surfaces are solid tonal fills, with no hairline round them.
-    if (ui.materialLook && (haze == null || !backdropBlurOn())) return filled
+    if (ui.materialLook && (haze == null || !sample)) return filled
     return filled.border(0.75.dp, edge, shape)
 }
 
@@ -401,14 +403,15 @@ private fun lensDepth(wanted: Float, shortSide: Float): Float = minOf(wanted, sh
 @Composable
 fun Modifier.webLiquidGlass(shape: Shape, film: Color): Modifier {
     val backdrop = LocalBackdrop.current
-    if (backdrop == null || !liquidGlassOn()) return this.glass(shape, tint = film, swell = false)
+    if (backdrop == null || !liquidGlassOn()) return this.glass(shape, tint = film, swell = false, role = GlassRole.CLEAR)
     val dark = MaterialTheme.colorScheme.surface.luminance() <= 0.5f
     val lite = GlassPerformance.lite || GlassPerformance.quality == GlassQuality.BALANCED
     androidx.compose.runtime.DisposableEffect(Unit) {
         GlassPerformance.glassShowing++
         onDispose { GlassPerformance.glassShowing-- }
     }
-    return this.webLens(backdrop, shape, film, dark, lite)
+    val opticalFilm = if (GlassPerformance.dense) lerp(film, MaterialTheme.colorScheme.surface, 0.52f) else film
+    return this.webLens(backdrop, shape, opticalFilm, dark, lite)
 }
 
 /** The web player's clear film: barely there on a dark theme, a light one on a light theme. */
@@ -498,7 +501,7 @@ fun GlassIconButton(
         color = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
         // The Poster layout's clear glass, as on its pages' buttons.
-        modifier = modifier.size(size).then(if (posterLayout()) Modifier.posterGlass(CircleShape) else Modifier.glass(CircleShape)),
+        modifier = modifier.size(size).then(if (posterLayout()) Modifier.posterGlass(CircleShape) else Modifier.glass(CircleShape, role = GlassRole.INTERACTIVE)),
     ) {
         // Drawn content of its own (the account's photo) says nothing to a screen reader: the
         // button is named for it, once, in its place.
@@ -529,7 +532,7 @@ pills hug their glass just as tight.
 @Composable
 fun GlassPill(modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     androidx.compose.foundation.layout.Row(
-        modifier.height(48.dp).glass(androidx.compose.foundation.shape.CircleShape).padding(horizontal = 2.dp),
+        modifier.height(48.dp).glass(androidx.compose.foundation.shape.CircleShape, role = GlassRole.FLOATING).padding(horizontal = 2.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         content = content,
     )

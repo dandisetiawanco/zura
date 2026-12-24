@@ -8,6 +8,7 @@ import com.opentune.ui.components.coverMorphCard
 import com.opentune.ui.components.posterGlass
 
 import com.opentune.ui.components.menuClickable
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -216,7 +217,7 @@ fun SearchScreen(
             value = fieldValue,
             onValueChange = { fieldValue = it; vm.onQueryChange(it.text) },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)
-                .then(if (poster) Modifier.posterGlass(CircleShape) else Modifier.glass(CircleShape, MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.83f), touchResponse = false))
+                .then(if (poster) Modifier.posterGlass(CircleShape) else Modifier.glass(CircleShape, MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.83f), touchResponse = false, role = com.opentune.ui.components.GlassRole.ELEVATED))
                 .focusRequester(field)
                 .onFocusChanged { focused = it.isFocused },
             singleLine = true,
@@ -639,21 +640,24 @@ private const val LIVE_SUGGESTIONS = 3
 internal fun SourceBar(selected: SearchSource, onSelect: (SearchSource) -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     androidx.compose.foundation.layout.BoxWithConstraints(
-        modifier.fillMaxWidth().height(48.dp).clip(AppShapes.medium).background(colors.surfaceContainerHigh).padding(4.dp),
+        modifier.fillMaxWidth().height(56.dp).clip(CircleShape).background(colors.surfaceContainerLow).padding(4.dp),
     ) {
         val segment = maxWidth / SearchSource.entries.size
         val at by androidx.compose.animation.core.animateDpAsState(segment * selected.ordinal, spring(dampingRatio = 0.85f, stiffness = 500f), label = "sourcePill")
         // Moved in the layout step: read here, it redrew the whole bar every frame of the slide.
-        Box(Modifier.offset { androidx.compose.ui.unit.IntOffset(at.roundToPx(), 0) }.width(segment).fillMaxHeight().clip(AppShapes.small).background(colors.onSurface))
+        Box(Modifier.offset { androidx.compose.ui.unit.IntOffset(at.roundToPx(), 0) }.width(segment).fillMaxHeight().clip(CircleShape).background(colors.primaryContainer))
         Row(Modifier.fillMaxSize()) {
             SearchSource.entries.forEach { s ->
                 val on = s == selected
-                val text by androidx.compose.animation.animateColorAsState(if (on) colors.surface else colors.onSurfaceVariant, label = "sourceText")
+                val text by androidx.compose.animation.animateColorAsState(if (on) colors.onPrimaryContainer else colors.onSurfaceVariant, label = "sourceText")
                 Box(
                     Modifier.weight(1f).fillMaxHeight().clip(AppShapes.small)
                         // Not focusable, so tapping a tab leaves the keyboard and the bar as they are.
                         .pointerInput(s) { detectTapGestures { onSelect(s) } }
-                        .semantics { role = Role.Tab; this.selected = on; contentDescription = s.label },
+                        .semantics { role = Role.Tab
+                            this.selected = on
+                            contentDescription = s.label
+                            onClick { onSelect(s); true } },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(s.label, style = MaterialTheme.typography.titleSmall, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, color = text)

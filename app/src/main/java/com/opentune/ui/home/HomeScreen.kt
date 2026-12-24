@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.gestures.snapping.SnapPosition
@@ -407,7 +408,12 @@ fun HomeScreen(
                     Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars)
                         .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp),
                 ) {
-                    // The greeting sits right over the name, the buttons beside the pair.
+                    val darkInk = MaterialTheme.colorScheme.surface.luminance() > 0.45f
+                    androidx.compose.foundation.Image(
+                        androidx.compose.ui.res.painterResource(if (darkInk) com.opentune.R.drawable.zura_wordmark_black else com.opentune.R.drawable.zura_wordmark_white),
+                        "ZURA", modifier = Modifier.width(84.dp).height(31.dp),
+                    )
+
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Column(Modifier.weight(1f)) {
@@ -454,6 +460,26 @@ fun HomeScreen(
                     actions.playAll(daylist.songs, 0, false, daylist.title)
                 }
             }
+            // Keep a small way back to recent music, even when Quick picks has no results.
+            if ("quick-picks" in on && recents.isNotEmpty() && !ui.liteMode) {
+                item(key = "recent-covers", contentType = "recent-covers") {
+                    val recentTracks = remember(recents) { recents.distinctBy { it.videoId }.take(10) }
+                    Column {
+                        SectionHeader("Recently played", rule = false, action = {
+                            IconButton(onClick = { historyOpen = true }, modifier = Modifier.size(48.dp)) {
+                                Icon(ImageVector.vectorResource(AppIcons.History), "Listening history", Modifier.size(22.dp))
+                            }
+                        })
+                        LazyRow(contentPadding = PaddingValues(horizontal = 10.dp)) {
+                            itemsIndexed(recentTracks, key = { _, track -> track.videoId }) { _, track ->
+                                ItemCard(track.title, track.artist, track.thumbnailUrl, null,
+                                    onClick = { actions.playSong(track, "Recents") }, explicit = track.isExplicit == true,
+                                    menu = com.opentune.ui.components.CardMenu.ForSong(track))
+                            }
+                        }
+                    }
+                }
+            }
             if ("speed-dial" in on && ui.speedDial && speedDial.size >= SPEED_DIAL_MIN) item(key = "speed-dial") {
                 SpeedDialSection(speedDial,
                     strapline = feed.speedDial?.subtitle?.takeIf { it.isNotBlank() } ?: account?.name?.substringBefore(' ').orEmpty(),
@@ -472,7 +498,7 @@ fun HomeScreen(
                 // A loading row only when there's nothing to show yet: the picks on hand stay up
                 // while Home refreshes behind them (on opening, after a listen, on a pull).
                 if (picks == null && (refreshing || picksPending)) SongRowPlaceholder()
-                else if (picks != null) QuickPicks(picks.copy(title = title, subtitle = ""), onItemClick, historyAction, rule = false)
+                else if (picks != null) QuickPicks(picks.copy(title = title, subtitle = ""), onItemClick, if (recents.isEmpty() || ui.liteMode) historyAction else null, rule = false)
                 else SectionHeader(title, action = historyAction, rule = false)
             }
             order.forEach { id ->

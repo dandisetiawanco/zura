@@ -15,6 +15,14 @@ import androidx.compose.runtime.setValue
 object GlassPerformance {
     var quality by mutableStateOf(GlassQuality.BALANCED)
         private set
+    var dense by mutableStateOf(false)
+        private set
+
+    fun reduceTransparency(value: Boolean) {
+        dense = value
+        prefs?.edit()?.putBoolean("dense", value)?.apply()
+    }
+
     var refraction by mutableStateOf(true)
         private set
 
@@ -45,6 +53,7 @@ object GlassPerformance {
         val p = context.getSharedPreferences("glass", Context.MODE_PRIVATE)
         prefs = p
         quality = GlassQuality.entries.firstOrNull { it.name == p.getString("quality", null) } ?: GlassQuality.BALANCED
+        dense = p.getBoolean("dense", false)
         refraction = p.getBoolean("refraction", true)
         lite = p.getBoolean("lite", false)
         chosen = p.getBoolean("chosen", false)
@@ -89,13 +98,19 @@ object GlassPerformance {
             }
         }
         listener = l
-        runCatching { activity.window.addOnFrameMetricsAvailableListener(l, handler) }
+        runCatching { activity.window.addOnFrameMetricsAvailableListener(l, handler) }.onFailure {
+            listener = null
+            thread = null
+            t.quitSafely()
+        }
     }
 
     fun unwatch(activity: Activity) {
         val l = listener ?: return
         listener = null
         runCatching { activity.window.removeOnFrameMetricsAvailableListener(l) }
+        thread?.quitSafely()
+        thread = null
     }
 
     /** Frames in runs of [size]: each full run says whether more than [share] of it was late. */

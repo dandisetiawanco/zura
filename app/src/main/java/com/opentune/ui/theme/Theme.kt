@@ -100,6 +100,8 @@ fun OpenTuneTheme(
     val base = when {
         expressive -> remember(generated, accentSeed, dark) { expressiveScheme(generated, accentSeed, dark) }
         wallpaper != null -> wallpaper
+        seed == null && settings.seedColor == 0xFF0866FF.toInt() && settings.paletteStyle == PaletteStyleOption.TonalSpot ->
+            remember(generated, dark) { generated.zura(dark) }
         else -> generated
     }
     val scheme = if (dark && settings.pureBlack) base.toPureBlack() else base

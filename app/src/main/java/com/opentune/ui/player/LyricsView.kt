@@ -35,6 +35,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import com.opentune.ui.components.glass
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.DragInteraction
@@ -336,12 +337,14 @@ internal fun SelectionBar(count: Int, onCancel: () -> Unit, onShare: () -> Unit,
 @Composable
 private fun LyricActionButton(icon: ImageVector, description: String, active: Boolean = false, onClick: () -> Unit) {
     Box(
-        Modifier.size(40.dp).clip(CircleShape)
-            .background(if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
+        Modifier.size(48.dp).clip(CircleShape)
+            .glass(CircleShape, if (active) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.92f)
+                else com.opentune.ui.theme.ZuraPalette.midnight.copy(alpha = 0.72f),
+                role = if (active) com.opentune.ui.components.GlassRole.INTERACTIVE else com.opentune.ui.components.GlassRole.MIDNIGHT)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, description, Modifier.size(20.dp), tint = if (active) MaterialTheme.colorScheme.primary else LocalContentColor.current)
+        Icon(icon, description, Modifier.size(22.dp), tint = if (active) MaterialTheme.colorScheme.onPrimaryContainer else Color.White)
     }
 }
 

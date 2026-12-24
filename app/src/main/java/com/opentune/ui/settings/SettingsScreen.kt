@@ -1423,11 +1423,11 @@ private fun settingsSections(
             listOfNotNull(
                 Entry("Theme", "dark light system") {
                     SettingRow("Theme", icon = ImageVector.vectorResource(AppIcons.Palette), below = {
-                        PillSegmented(ThemeMode.entries, theme.mode, { it.label }, { m -> AppSettings.updateTheme { it.copy(mode = m) } })
+                        PillSegmented(ThemeMode.entries, theme.mode, { when (it) { ThemeMode.SYSTEM -> "System"; ThemeMode.LIGHT -> "ZURA Light"; ThemeMode.DARK -> "ZURA Dark" } }, { m -> AppSettings.updateTheme { it.copy(mode = m) } })
                     })
                 },
                 Entry("Color from artwork", "tint album cover") {
-                    ToggleRow("Color from artwork", theme.colorFromArtwork, { v -> AppSettings.updateTheme { it.copy(colorFromArtwork = v) } }, summary = "Tint the app with the playing song's cover", icon = ImageVector.vectorResource(AppIcons.AutoAwesome))
+                    ToggleRow("Adaptive artwork", theme.colorFromArtwork, { v -> AppSettings.updateTheme { it.copy(colorFromArtwork = v) } }, summary = "Tint the app with the playing song's cover", icon = ImageVector.vectorResource(AppIcons.AutoAwesome))
                 },
                 Entry("Mini player takes the cover's colour", "mini player pill tint colour artwork plain") {
                     ToggleRow("Mini player takes the cover's colour", ui.miniPlayerTint, { v -> AppSettings.updateUi { it.copy(miniPlayerTint = v) } }, summary = "Off keeps the small player's glass plain, whatever is playing", icon = ImageVector.vectorResource(AppIcons.AutoAwesome))
@@ -1458,7 +1458,7 @@ private fun settingsSections(
                 Entry("Accent color", "color") {
                     SettingRow("Accent color", icon = ImageVector.vectorResource(AppIcons.Palette), below = {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            SEED_COLORS.forEach { argb ->
+                            (listOf(0xFF0866FF.toInt()) + SEED_COLORS).forEach { argb ->
                                 val selected = theme.seedColor == argb
                                 Box(
                                     Modifier.size(38.dp).clip(CircleShape).background(Color(argb))
@@ -1514,7 +1514,7 @@ private fun settingsSections(
                     )
                 },
                 Entry("Pure black", "oled amoled") {
-                    ToggleRow("Pure black", theme.pureBlack, { v -> AppSettings.updateTheme { it.copy(pureBlack = v) } }, summary = "Black backgrounds with neutral gray cards in dark theme", icon = ImageVector.vectorResource(AppIcons.Wallpaper))
+                    ToggleRow("ZURA AMOLED", theme.pureBlack, { v -> AppSettings.updateTheme { it.copy(pureBlack = v) } }, summary = "Black backgrounds with neutral gray cards in dark theme", icon = ImageVector.vectorResource(AppIcons.Wallpaper))
                 },
                 Entry("Player layout", "player style layout vinyl record lyrics minimal classic screen") {
                     NavRow("Player layout", { playerStyleDialog = true }, summary = ui.playerStyle.summary, icon = ImageVector.vectorResource(AppIcons.Album), value = ui.playerStyle.label)
@@ -1877,6 +1877,8 @@ private fun settingsSections(
                     SettingRow("Glass quality", summary = glass.quality.description, below = {
                         PillSegmented(com.opentune.ui.components.GlassQuality.entries, glass.quality, { it.label }, { glass.select(it) })
                     })
+                    ToggleRow("Reduce transparency", glass.dense, { glass.reduceTransparency(it) },
+                        summary = "Increase contrast over detailed artwork")
                     ToggleRow("Refraction", glass.refraction, { glass.allowRefraction(it) },
                         summary = "Bend light at glass edges on Android 13 and later when blur is enabled",
                         icon = ImageVector.vectorResource(AppIcons.Speed))

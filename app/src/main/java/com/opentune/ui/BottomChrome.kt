@@ -795,7 +795,7 @@ private fun DockPill(
             .fillMaxSize()
             .dockShadow(pill, soft = expressive)
             .lensSource(lensSource)
-            .glass(pill, tint = ink.film ?: MaterialTheme.colorScheme.surfaceContainerHigh)
+            .glass(pill, tint = ink.film ?: MaterialTheme.colorScheme.surfaceContainerHigh, role = com.opentune.ui.components.GlassRole.FLOATING)
             .dockHighlight(pill)
             .clip(pill)
             .pointerInput(c.tabs.size, folded, slot) {
@@ -1217,7 +1217,7 @@ internal fun SearchOrb(selected: Boolean, modifier: Modifier = Modifier, onLongP
             .tipAnchor(recognizeTip)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .dockShadow(CircleShape, soft = com.opentune.ui.theme.expressiveLook())
-            .glass(CircleShape, tint = ink.film ?: MaterialTheme.colorScheme.surfaceContainerHigh)
+            .glass(CircleShape, tint = ink.film ?: MaterialTheme.colorScheme.surfaceContainerHigh, role = com.opentune.ui.components.GlassRole.FLOATING)
             .dockHighlight(CircleShape)
             .padding(DOCK_INSET)
             .clip(CircleShape)
@@ -1262,7 +1262,7 @@ private fun TabOrb(
             .size(MINI_ROW)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .dockShadow(CircleShape, soft = com.opentune.ui.theme.expressiveLook())
-            .glass(CircleShape, tint = ink.film ?: MaterialTheme.colorScheme.surfaceContainerHigh)
+            .glass(CircleShape, tint = ink.film ?: MaterialTheme.colorScheme.surfaceContainerHigh, role = com.opentune.ui.components.GlassRole.FLOATING)
             .dockHighlight(CircleShape)
             .clip(CircleShape)
             .clickable(

@@ -150,7 +150,7 @@ fun SettingRow(
             }
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(com.opentune.ui.theme.tr(title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Normal, color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha), modifier = Modifier.weight(1f, fill = false), maxLines = titleMaxLines, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Text(com.opentune.ui.theme.tr(title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha), modifier = Modifier.weight(1f, fill = false), maxLines = titleMaxLines, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     if (beta) BetaTag(Modifier.padding(start = 8.dp).alpha(alpha))
                 }
                 if (!shownSummary.isNullOrBlank()) {
@@ -233,7 +233,7 @@ fun NavRow(
                 )
             }
             if (value != null) {
-                Text(com.opentune.ui.theme.tr(value), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Normal, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha))
+                Text(com.opentune.ui.theme.tr(value), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha))
             }
             if (busy) {
                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha))
@@ -299,9 +299,9 @@ fun AppSwitch(checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = 
         onCheckedChange = onChange,
         enabled = enabled,
         colors = SwitchDefaults.colors(
-            checkedTrackColor = c.onSurface,
-            checkedThumbColor = c.background,
-            checkedBorderColor = c.onSurface,
+            checkedTrackColor = c.primary,
+            checkedThumbColor = c.onPrimary,
+            checkedBorderColor = c.primary,
             uncheckedTrackColor = c.surfaceContainerHighest,
             uncheckedThumbColor = c.onSurfaceVariant.copy(alpha = 0.6f),
             uncheckedBorderColor = c.surfaceContainerHighest,
@@ -346,11 +346,11 @@ fun <T> PillSegmented(options: List<T>, selected: T, label: (T) -> String, onSel
                     .width(segment)
                     .fillMaxHeight()
                     .clip(inner)
-                    .background(if (expressive) c.secondaryContainer else c.onSurface),
+                    .background(if (expressive) c.secondaryContainer else c.primaryContainer),
             )
             Row(Modifier.fillMaxWidth().fillMaxHeight().selectableGroup(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 options.forEachIndexed { i, option ->
-                    val on = if (expressive) c.onSecondaryContainer else c.background
+                    val on = if (expressive) c.onSecondaryContainer else c.onPrimaryContainer
                     val color by animateColorAsState(if (i == index) on else c.onSurfaceVariant, if (reduced) snap() else spring(), label = "pillText")
                     Box(
                         Modifier.weight(1f).fillMaxHeight().clip(inner)

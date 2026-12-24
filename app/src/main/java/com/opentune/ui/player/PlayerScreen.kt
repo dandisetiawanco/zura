@@ -624,7 +624,11 @@ fun PlayerLayout(
     val dismissPx = with(LocalDensity.current) { 140.dp.toPx() }
     val cardCornerPx = with(LocalDensity.current) { 40.dp.toPx() }
     val backdrop = rememberLayerBackdrop()
-    val samplePlayer = com.opentune.ui.components.backdropBlurOn()
+    val foreground by com.opentune.playback.AppOnScreen.shown.collectAsState()
+    val samplePlayer = foreground && com.opentune.ui.components.backdropBlurOn()
+    val ambientMotion = foreground && state.isPlaying && !state.ui.reduceAnimation && !state.ui.stillBackdrops &&
+        android.animation.ValueAnimator.areAnimatorsEnabled() &&
+        com.opentune.ui.components.GlassPerformance.quality != com.opentune.ui.components.GlassQuality.PERFORMANCE
     val style = state.ui.playerStyle
     val apple = style == PlayerStyle.APPLE_MUSIC
     val amoled = theme.playerBackground == com.opentune.data.settings.PlayerBackground.AMOLED
@@ -1245,7 +1249,7 @@ fun PlayerLayout(
                         theme.playerBackground,
                         current.thumbnailUrl,
                         Modifier.fillMaxSize(),
-                        animate = !state.ui.reduceAnimation && !state.ui.stillBackdrops,
+                        animate = ambientMotion,
                         // While it flies the cover is drawn by the flight, not here as well.
                         // The music video sits in its own box in the cover's place, over the plain backdrop.
                         fullCover = fullStyle,
@@ -1293,7 +1297,7 @@ fun PlayerLayout(
                             scheme.primaryContainer
                         ),
                         playing = state.isPlaying,
-                        animate = !state.ui.reduceAnimation && !state.ui.stillBackdrops,
+                        animate = ambientMotion,
                         modifier = Modifier.fillMaxSize(),
                         field = true,
                     )
@@ -2934,7 +2938,7 @@ private fun RowScope.TitleRow(
 
                 apple -> MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
                 compact -> MaterialTheme.typography.titleLarge
-                else -> MaterialTheme.typography.headlineSmall
+                else -> MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.45).sp)
             },
         )
         // Each artist's name opens their own page; in the player, the whole line opens the song sheet.

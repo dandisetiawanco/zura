@@ -1683,13 +1683,12 @@ fun MiniPlayer(
     val colourFromCover = com.opentune.data.settings.AppSettings.ui.collectAsState().value.miniPlayerTint
     // The Material look's card is one solid tonal surface, like the bar it sits on.
     val expressive = com.opentune.ui.theme.expressiveLook()
-    val tint by animateColorAsState(
-        if (expressive) MaterialTheme.colorScheme.surfaceContainerHigh
-        else ((if (colourFromCover) seed else null) ?: MaterialTheme.colorScheme.surfaceContainerHigh).copy(alpha = 0.38f),
-        tween(600), label = "miniTint",
-    )
-
     val solid = MaterialTheme.colorScheme.surfaceContainerHigh
+    val tint by animateColorAsState(
+        if (expressive) solid
+        else androidx.compose.ui.graphics.lerp(solid, if (colourFromCover) seed ?: solid else solid, 0.19f).copy(alpha = 0.82f),
+        tween(360), label = "miniTint",
+    )
     val replicaFace = androidx.compose.ui.graphics.lerp(solid, tint.copy(alpha = 1f), tint.alpha)
     val landing: Modifier = if (replica) Modifier else with(com.opentune.ui.components.PlayerMorph) { Modifier.miniLanding().hiddenWhilePulled() }
     if (inline) {
@@ -1698,7 +1697,7 @@ fun MiniPlayer(
                 .then(
                     if (replica) Modifier.background(replicaFace)
                     else with(com.opentune.ui.components.PlayerMorph) { Modifier.miniBarLanding(round = true).miniUnderCard() }
-                        .glass(CircleShape, tint, swell = false)
+                        .glass(CircleShape, tint, swell = false, role = com.opentune.ui.components.GlassRole.TINTED)
                         .pullToOpen(round = true, onOpen = onClick)
                         .clickable(onClick = onClick),
                 )
@@ -1738,7 +1737,7 @@ fun MiniPlayer(
                 translationY = offsetY.value
                 alpha = 1f - (offsetY.value / (dismissThreshold * 2.2f)).coerceIn(0f, 0.8f)
             }
-            .glass(shape, tint, swell = false)
+            .glass(shape, tint, swell = false, role = com.opentune.ui.components.GlassRole.TINTED)
             .tipAnchor(miniTip)
             .pullToOpen(round = false, onOpen = onClick)
             .pointerInput(Unit) {

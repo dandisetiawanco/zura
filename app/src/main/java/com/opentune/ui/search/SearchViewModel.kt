@@ -323,12 +323,18 @@ class SearchViewModel(application: android.app.Application) : androidx.lifecycle
     private suspend fun watchLive() {
         _query.map { it.trim() }.distinctUntilChanged().debounce(LIVE_DEBOUNCE_MS).collectLatest { q ->
             if (q.length < 2 || q == _submitted.value) {
-                if (q.isEmpty()) _live.value = emptyList()
+                _live.value = emptyList()
                 return@collectLatest
             }
             val key = "${SearchFilter.ALL}:${q.lowercase()}"
-            val rows = recentSearches[key] ?: runCatching { MusicRepository.search(q, SearchFilter.ALL) }.getOrNull()?.also { recentSearches[key] = it }
-            if (rows != null) _live.value = rows.take(LIVE_ROWS)
+            val rows = recentSearches[key] ?: try {
+                MusicRepository.search(q, SearchFilter.ALL).also { recentSearches[key] = it }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                emptyList()
+            }
+            if (q == _query.value.trim() && q != _submitted.value) _live.value = rows.take(LIVE_ROWS)
         }
     }
 
@@ -339,11 +345,22 @@ class SearchViewModel(application: android.app.Application) : androidx.lifecycle
                 _suggestions.value = emptyList()
                 return@collectLatest
             }
-            _suggestions.value = runCatching { MusicRepository.suggestions(q) }.getOrDefault(_suggestions.value)
+            val matches = try {
+                MusicRepository.suggestions(q)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                emptyList()
+            }
+            if (q == _query.value.trim() && q != _submitted.value) _suggestions.value = matches
         }
     }
 
     fun onQueryChange(value: String) {
+        if (value.trim() != _query.value.trim()) {
+            _suggestions.value = emptyList()
+            _live.value = emptyList()
+        }
         _query.value = value
     }
 

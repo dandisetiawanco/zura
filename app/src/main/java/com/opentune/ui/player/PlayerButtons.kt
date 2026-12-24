@@ -304,7 +304,7 @@ private fun CapsulePlay(isPlaying: Boolean, isBuffering: Boolean, animate: Boole
                 scaleX = s
                 scaleY = s * (1f - 0.05f * sin(PI.toFloat() * stretch.coerceIn(0f, 1f)))
             }
-            .glass(androidx.compose.foundation.shape.CircleShape, scheme.primary.copy(alpha = 0.88f), touchResponse = false)
+            .glass(androidx.compose.foundation.shape.CircleShape, scheme.primary.copy(alpha = 0.94f), touchResponse = false, role = com.opentune.ui.components.GlassRole.INTERACTIVE)
             .drawBehindCompat { size ->
                 val radius = CornerRadius(size.height / 2f)
                 drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.12f), Color.Transparent)), cornerRadius = radius)
