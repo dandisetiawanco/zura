@@ -56,7 +56,11 @@ done
 # What the output depends on: the pinned sources, the NDK and API level, and this script.
 key() {
   local script
-  script="$(sha256sum "$HERE/build-android.sh" | cut -c1-16)"
+  if command -v sha256sum >/dev/null; then
+    script="$(sha256sum "$HERE/build-android.sh" | cut -c1-16)"
+  else
+    script="$(shasum -a 256 "$HERE/build-android.sh" | cut -c1-16)"
+  fi
   echo "td-${TDLIB_COMMIT:0:12}-${OPENSSL_TAG}-${OPENSSL_COMMIT:0:12}-ndk${NDK_VERSION}-api${ANDROID_API}-${script}"
 }
 
@@ -195,7 +199,14 @@ for abi in ${todo[@]+"${todo[@]}"}; do
   rm -rf "$ossl_build"
 done
 
-(cd "$OUT/jniLibs" && find . -name libtdjsonjava.so | sort | xargs sha256sum > "$OUT/SHA256SUMS")
+(
+  cd "$OUT/jniLibs"
+  if command -v sha256sum >/dev/null; then
+    find . -name libtdjsonjava.so | sort | xargs sha256sum
+  else
+    find . -name libtdjsonjava.so | sort | xargs shasum -a 256
+  fi > "$OUT/SHA256SUMS"
+)
 {
   echo "TDLib $TDLIB_REPO $TDLIB_COMMIT"
   echo "OpenSSL $OPENSSL_REPO $OPENSSL_TAG $OPENSSL_COMMIT"

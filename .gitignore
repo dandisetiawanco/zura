@@ -40,3 +40,5 @@ website-reports/
 
 # Design-check hook cache
 .impeccable/
+
+*.keystore.pass

@@ -2,7 +2,6 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
-tools="$ANDROID_HOME/build-tools/37.0.0"
 [[ -f "$ANDROID_HOME/platforms/android-37/android.jar" ]] || { echo "Missing SDK platform 37" >&2; exit 1; }
 for abi in arm64-v8a armeabi-v7a x86_64; do
     [[ -s "third_party/tdlib/out/jniLibs/$abi/libtdjsonjava.so" ]] || {
@@ -27,11 +26,7 @@ provision_key debug androiddebugkey
 provision_key release zura
 ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:assembleRelease --no-daemon --max-workers=2 -PrequireTdlib=true -PunsignedRelease=false -PuniversalOnly=false
 apk=app/build/outputs/apk/release/app-arm64-v8a-release.apk
-"$tools/apksigner" verify "$apk"
-badging=$("$tools/aapt2" dump badging "$apk")
-grep -Fq "package: name='com.ngoprek.zura'" <<<"$badging"
-grep -q "^native-code: 'arm64-v8a' *$" <<<"$badging"
-unzip -Z1 "$apk" | grep -Fx 'lib/arm64-v8a/libtdjsonjava.so'
+python3 scripts/verify-zura.py "$apk"
 mkdir -p deliverables
 if [[ -e deliverables/ZURA-arm64.apk ]]; then
     cmp -s "$apk" deliverables/ZURA-arm64.apk || { echo "Archive the previous ZURA APK before packaging." >&2; exit 1; }
@@ -43,4 +38,6 @@ fi
  for file in zura.patch DESIGN_TOKENS.json; do
      if [[ -f "$file" ]]; then artifacts+=("$file"); fi
  done
- shasum -a 256 "${artifacts[@]}" > SHA256SUMS.txt)
+ shasum -a 256 "${artifacts[@]}" > SHA256SUMS.txt
+ shasum -a 256 -c SHA256SUMS.txt
+ shasum -a 256 ZURA-arm64.apk)
