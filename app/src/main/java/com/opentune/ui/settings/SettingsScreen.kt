@@ -354,7 +354,7 @@ fun SettingsScreen(
                 }
                 item {
                     Text(
-                        com.opentune.i18n.Tr.f("NepTune {0} • GNU GPL v3 • Lyrics from LRCLIB", BuildConfig.VERSION_NAME),
+                        com.opentune.i18n.Tr.f("ZURA {0} · Ngoprek Digital\nBased on NepTune · GPL-3.0 · Lyrics from LRCLIB", BuildConfig.VERSION_NAME),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -537,6 +537,8 @@ private fun settingsSections(
     var serverDialog by remember { mutableStateOf(false) }
     var listenBrainzDialog by remember { mutableStateOf(false) }
     var sponsorBlockDialog by remember { mutableStateOf(false) }
+    var showLicenses by remember { mutableStateOf(false) }
+    if (showLicenses) LicenseReader { showLicenses = false }
     var showWhatsNew by remember { mutableStateOf(false) }
     var supportDialog by remember { mutableStateOf(false) }
     var contributorsOpen by remember { mutableStateOf(false) }
@@ -943,7 +945,7 @@ private fun settingsSections(
             label = { f ->
                 when (f) {
                     null -> "All audio folders · Every song on the phone"
-                    pickRow -> "Choose a folder… · NepTune reads only that folder and its subfolders"
+                    pickRow -> "Choose a folder… · ZURA reads only that folder and its subfolders"
                     pickedRow -> com.opentune.i18n.Tr.f("{0} · The folder you picked", lib.localTreeName ?: com.opentune.i18n.Tr.t("Picked folder"))
                     else -> {
                         val n = folders.firstOrNull { it.first == f }?.second ?: 0
@@ -1033,10 +1035,10 @@ private fun settingsSections(
                     val open = { com.opentune.ui.LinkHandling.openSettings(context) }
                     val icon = ImageVector.vectorResource(AppIcons.Link)
                     when (val on = linksOn) {
-                        null -> NavRow("Open YouTube Music links", open, summary = "Android asks which app opens a link. Choose NepTune, then Always", icon = icon)
+                        null -> NavRow("Open YouTube Music links", open, summary = "Android asks which app opens a link. Choose ZURA, then Always", icon = icon)
                         else -> ToggleRow(
                             "Open YouTube Music links", on, { _ -> open() },
-                            summary = if (on) "YouTube Music links open in NepTune" else "Turn on Open supported links, then add music.youtube.com",
+                            summary = if (on) "YouTube Music links open in ZURA" else "Turn on Open supported links, then add music.youtube.com",
                             icon = icon,
                         )
                     }
@@ -1127,7 +1129,7 @@ private fun settingsSections(
                     NavRow(
                         "Background playback",
                         { runCatching { context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } },
-                        summary = if (ignoring) "Unrestricted: music keeps playing with the screen off" else "Restricted: if playback stops in the background, set NepTune to Unrestricted",
+                        summary = if (ignoring) "Unrestricted: music keeps playing with the screen off" else "Restricted: if playback stops in the background, set ZURA to Unrestricted",
                         icon = ImageVector.vectorResource(AppIcons.BatteryChargingFull),
                     )
                 },
@@ -1493,7 +1495,7 @@ private fun settingsSections(
                         value = com.opentune.ui.theme.AppLanguages.selected(context).label)
                 },
                 Entry("App icon", "launcher icon design glass pearl midnight rose sunset ocean aurora gold neon") {
-                    NavRow("App icon", { appIconDialog = true }, summary = "Choose the NepTune icon on your home screen", icon = ImageVector.vectorResource(AppIcons.Palette))
+                    NavRow("App icon", { appIconDialog = true }, summary = "Choose the ZURA icon on your home screen", icon = ImageVector.vectorResource(AppIcons.Palette))
                 },
                 Entry("Fonts & readability", "font typeface text weight bold thin ttf otf import custom") {
                     NavRow("Fonts & readability", { fontDialog = true }, summary = "Built-in fonts, text weight and your own font file", icon = ImageVector.vectorResource(AppIcons.TextFields), value = theme.font.label)
@@ -2358,8 +2360,8 @@ private fun settingsSections(
                 Entry("Show the welcome again", "welcome onboarding first run start intro pick artists setup") {
                     NavRow("Show the welcome again", { com.opentune.data.Welcome.showAgain() }, summary = "Pick artists, choose a look and sign in, as on the first start", icon = ImageVector.vectorResource(AppIcons.WavingHand))
                 },
-                Entry("Liquid Edition", "updates version") {
-                    SettingRow("NepTune Liquid Edition", summary = "Local build · ${BuildConfig.VERSION_NAME}")
+                Entry("ZURA", "updates version") {
+                    SettingRow("ZURA", summary = "Ngoprek Digital · ${BuildConfig.VERSION_NAME}")
                 },
                 Entry("Count this phone in usage numbers", "anonymous usage statistics analytics counter privacy telemetry") {
                     ToggleRow(
@@ -2382,10 +2384,13 @@ private fun settingsSections(
                         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, com.opentune.ui.components.Support.REPO.toUri())) }
                     }, summary = "Helps other people find NepTune", icon = ImageVector.vectorResource(AppIcons.Star))
                 },
+                Entry("Open source licenses", "copyright credits licenses attribution") {
+                    NavRow("Open source licenses", { showLicenses = true }, summary = "NepTune contributors · GPL-3.0 · Third-party notices", icon = ImageVector.vectorResource(AppIcons.Code))
+                },
                 Entry("Source code", "github open source license gpl") {
                     NavRow("Source code", {
                         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, links.github.toUri())) }
-                    }, summary = links.github.removePrefix("https://").trimEnd('/') + " · GPL v3", icon = ImageVector.vectorResource(AppIcons.Code))
+                    }, summary = "Upstream NepTune · " + links.github.removePrefix("https://").trimEnd('/') + " · GPL v3", icon = ImageVector.vectorResource(AppIcons.Code))
                 },
             ) + followEntries(links, context) + listOf(
                 Entry("justshivv", "github developer creator justshivv") {
@@ -2399,7 +2404,7 @@ private fun settingsSections(
                         scope.launch {
                             val log = LogExport.recent()
                             val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-                                .putExtra(Intent.EXTRA_SUBJECT, com.opentune.i18n.Tr.f("NepTune {0} log", BuildConfig.VERSION_NAME))
+                                .putExtra(Intent.EXTRA_SUBJECT, com.opentune.i18n.Tr.f("ZURA {0} log", BuildConfig.VERSION_NAME))
                                 .putExtra(Intent.EXTRA_TEXT, log)
                             context.startActivity(Intent.createChooser(send, "Share log"))
                         }

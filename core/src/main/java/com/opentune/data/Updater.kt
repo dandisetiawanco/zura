@@ -146,7 +146,7 @@ object Updater {
 
     /** Starts installing [apk]; Android asks the user to confirm. */
     fun install(context: Context, apk: File) {
-        check(context.packageName != "com.opentune.liquid") { "Liquid requires a locally signed build" }
+        check(context.packageName != "com.ngoprek.zura") { "ZURA requires a locally signed build" }
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(context.packageName)

@@ -171,7 +171,7 @@ private fun MarkIndicator(state: PullToRefreshState, refreshing: Boolean, still:
         translate(ox, oy) {
             // Scaled from the corner to fit, then the sway stretches it about its own middle.
             scale(s, s, pivot = Offset.Zero) {
-            scale(1f, sway, pivot = Offset((MARK_LEFT + MARK_RIGHT) / 2f, (MARK_TOP + MARK_BOTTOM) / 2f)) {
+            scale(sway, sway, pivot = Offset((MARK_LEFT + MARK_RIGHT) / 2f, (MARK_TOP + MARK_BOTTOM) / 2f)) {
                 drawPath(mark, faint)
                 // Filled with the accent from the left as the pull goes on.
                 clipRect(right = MARK_LEFT + mw * fill) {
@@ -191,7 +191,7 @@ private fun MarkIndicator(state: PullToRefreshState, refreshing: Boolean, still:
 }
 
 // Where the mark sits in the icon's 108-unit square.
-private const val MARK_LEFT = 27.8f
-private const val MARK_RIGHT = 80.3f
-private const val MARK_TOP = 34.9f
-private const val MARK_BOTTOM = 73.1f
+private const val MARK_LEFT = 33.65f
+private const val MARK_RIGHT = 74.39f
+private const val MARK_TOP = 33.65f
+private const val MARK_BOTTOM = 74.39f

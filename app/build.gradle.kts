@@ -17,7 +17,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.opentune.liquid"
+        applicationId = "com.ngoprek.zura"
         minSdk = 26
         targetSdk = 36
         versionCode = 48
@@ -31,9 +31,9 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    // scripts/build-liquid.sh provisions this development key outside the source tree.
+    // scripts/build-zura.sh provisions this development key outside the source tree.
     signingConfigs.getByName("debug") {
-        val localKey = gradle.gradleUserHomeDir.resolve("neptune-liquid-debug.keystore")
+        val localKey = gradle.gradleUserHomeDir.resolve("zura-debug.keystore")
         storeFile = localKey
         val credential = File(localKey.path + ".pass")
         if (credential.isFile) {

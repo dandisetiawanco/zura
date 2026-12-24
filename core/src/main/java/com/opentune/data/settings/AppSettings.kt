@@ -1300,8 +1300,8 @@ object AppSettings {
         val saved = p.getString(K_STATE, null)?.let { runCatching { json.parseToJsonElement(it) }.getOrNull() }
         val migrated = saved?.let(::migrateGlassStyle)
         val stored = migrated?.let { runCatching { json.decodeFromJsonElement(SettingsState.serializer(), it) }.getOrNull() }
-        val initial = if (stored == null && p.all.isEmpty() && context.packageName == "com.opentune.liquid") {
-            SettingsState(ui = InterfaceSettings(
+        val initial = if (stored == null && p.all.isEmpty() && context.packageName == "com.ngoprek.zura") {
+            SettingsState(theme = ThemeSettings(seedColor = 0xFF0866FF.toInt(), pureBlack = false), ui = InterfaceSettings(
                 dockMotion = DockMotion.CAPSULE,
                 controlStyle = ControlStyle.CAPSULE,
                 glassStyle = GlassStyle.LIQUID,

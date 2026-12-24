@@ -74,7 +74,7 @@ object ShareCard {
                     draw(cover, song.title, song.artist, positionMs, duration, avatar = photo, subtitle = song.albumName, liked = liked)
                 }
             }.onFailure { Log.w(TAG, "couldn't make the share card", it) }.getOrNull()
-            sendImage(context, bitmap, "NepTune-${song.videoId}.png", "${song.title} · ${song.artist}\n$link", song.title)
+            sendImage(context, bitmap, "ZURA-${song.videoId}.png", "${song.title} · ${song.artist}\n$link", song.title)
         }
     }
     /**
@@ -133,7 +133,7 @@ object ShareCard {
             uri
         } else {
             @Suppress("DEPRECATION")
-            val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "NepTune").apply { mkdirs() }
+            val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "ZURA").apply { mkdirs() }
             val file = File(dir, fileName)
             file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
             @Suppress("DEPRECATION")
@@ -150,7 +150,7 @@ object ShareCard {
         put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
         put(MediaStore.Images.Media.MIME_TYPE, "image/png")
         if (sdk >= Build.VERSION_CODES.Q) {
-            put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/NepTune")
+            put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/ZURA")
             put(MediaStore.Images.Media.IS_PENDING, 1)
         }
     }
@@ -248,7 +248,7 @@ object ShareCard {
         val pad = u * 0.012f
         val namePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = white; textSize = u * 0.037f; typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD) }
         val subPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = soft; textSize = u * 0.033f }
-        val sub = subtitle?.takeIf { it.isNotBlank() } ?: "NepTune"
+        val sub = subtitle?.takeIf { it.isNotBlank() } ?: "ZURA"
         val textMax = u * 0.36f
         val name = TextUtils.ellipsize(artist, namePaint, textMax, TextUtils.TruncateAt.END).toString()
         val subLine = TextUtils.ellipsize(sub, subPaint, textMax, TextUtils.TruncateAt.END).toString()
@@ -350,12 +350,12 @@ object ShareCard {
         c.restore()
     }
 
-    private const val BRAND = "NepTune"
+    private const val BRAND = "ZURA"
     // Where the mark sits in the icon's 108-unit square.
-    private const val MARK_LEFT = 27.8f
-    private const val MARK_RIGHT = 80.3f
-    private const val MARK_TOP = 34.9f
-    private const val MARK_BOTTOM = 73.1f
+    private const val MARK_LEFT = 33.65f
+    private const val MARK_RIGHT = 74.39f
+    private const val MARK_TOP = 33.65f
+    private const val MARK_BOTTOM = 74.39f
     private const val MARK_ASPECT = (MARK_RIGHT - MARK_LEFT) / (MARK_BOTTOM - MARK_TOP)
 
     /**

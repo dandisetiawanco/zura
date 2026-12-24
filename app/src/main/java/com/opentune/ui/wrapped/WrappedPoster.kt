@@ -17,8 +17,8 @@ import com.opentune.ui.share.ShareCard
 object WrappedPoster {
     /** Hands [picture] to the phone's share sheet, with a line naming the [title]'s Wrapped. */
     suspend fun share(context: Context, picture: Bitmap?, title: String, summary: Boolean) {
-        val text = if (summary) Tr.f("My {0} Wrapped on NepTune", title) else null
-        ShareCard.sendImage(context, picture, "NepTune-Wrapped.png", text, "Wrapped")
+        val text = if (summary) Tr.f("My {0} Wrapped on ZURA", title) else null
+        ShareCard.sendImage(context, picture, "ZURA-Wrapped.png", text, "Wrapped")
     }
 }
 

@@ -94,11 +94,11 @@ internal fun NameRow(label: String, modifier: Modifier = Modifier, size: TextUni
         val mark = remember { markPath() }
         Canvas(Modifier.size(width = 20.dp * k, height = 15.dp * k)) {
             // The mark's own box in the icon's 108-unit square: 27.8 to 80.3 across, 34.9 to 73.1 down.
-            val m = this.size.height / (73.1f - 34.9f)
-            translate(-27.8f * m, -34.9f * m) { scale(m, m, Offset.Zero) { drawPath(mark, Color.White) } }
+            val m = this.size.height / (74.39f - 33.65f)
+            translate(-33.65f * m, -33.65f * m) { scale(m, m, Offset.Zero) { drawPath(mark, Color.White) } }
         }
         Spacer(Modifier.width(6.dp * k))
-        Text("NepTune", style = type(size, FontWeight.SemiBold))
+        Text("ZURA", style = type(size, FontWeight.SemiBold))
     }
 }
 

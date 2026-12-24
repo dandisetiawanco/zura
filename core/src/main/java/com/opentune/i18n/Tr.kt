@@ -43,7 +43,16 @@ object Tr {
     }
 
     /** [english] in the current language. */
-    fun t(english: String): String = if (table.isEmpty()) english else table[english] ?: english
+    fun t(english: String): String {
+        val translations = table
+        if (translations.isEmpty()) return english
+        translations[english]?.let { return it }
+        // Preserve the upstream language packs. Substitute only a matched UI template.
+        if ("ZURA" in english) {
+            translations[english.replace("ZURA", "NepTune")]?.let { return it.replace("NepTune", "ZURA") }
+        }
+        return english
+    }
 
     /** [template] in the current language, with `{0}`, `{1}`… replaced by [args] in order. */
     fun f(template: String, vararg args: Any?): String = fill(t(template), args)

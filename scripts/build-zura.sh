@@ -9,7 +9,7 @@ tools="$ANDROID_HOME/build-tools/37.0.0"
     exit 1
 }
 export GRADLE_USER_HOME="${GRADLE_USER_HOME:-$HOME/.gradle}"
-key="$GRADLE_USER_HOME/neptune-liquid-debug.keystore"
+key="$GRADLE_USER_HOME/zura-debug.keystore"
 if [[ ! -e "$key" ]]; then
     (umask 077
      mkdir -p "$GRADLE_USER_HOME"
@@ -22,9 +22,9 @@ fi
 apk=app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
 "$tools/apksigner" verify "$apk"
 badging=$("$tools/aapt2" dump badging "$apk")
-grep -q "^package: name='com.opentune.liquid'" <<<"$badging"
+grep -q "^package: name='com.ngoprek.zura'" <<<"$badging"
 grep -q "^native-code: 'arm64-v8a' *$" <<<"$badging"
 unzip -Z1 "$apk" | grep -Fx 'lib/arm64-v8a/libtdjsonjava.so'
 mkdir -p deliverables
-cp "$apk" deliverables/NepTune-Liquid-arm64.apk
-(cd deliverables && shasum -a 256 NepTune-Liquid-arm64.apk > SHA256SUMS.txt)
+cp "$apk" deliverables/ZURA-arm64.apk
+(cd deliverables && shasum -a 256 ZURA-arm64.apk > SHA256SUMS.txt)

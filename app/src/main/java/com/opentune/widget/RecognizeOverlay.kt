@@ -215,7 +215,7 @@ object RecognizeOverlay {
             handler.postAtTime({ startMic() }, RETRY, android.os.SystemClock.uptimeMillis() + RETRY_MS)
         } else {
             handler.removeCallbacks(timeout)
-            _card.value = Card.Failed(Tr.t("Android didn't let NepTune listen over this app"), openApp = true)
+            _card.value = Card.Failed(Tr.t("Android didn't let ZURA listen over this app"), openApp = true)
             scheduleClose()
         }
     }
@@ -444,7 +444,7 @@ object RecognizeOverlay {
             flags = flags or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
             this.width = width
             height = WindowManager.LayoutParams.WRAP_CONTENT
-            title = "NepTune: What's this song?"
+            title = "ZURA: What's this song?"
         }
 
     // The in-app hint offering "Display over other apps".

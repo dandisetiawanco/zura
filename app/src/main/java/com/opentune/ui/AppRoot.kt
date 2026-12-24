@@ -210,7 +210,7 @@ fun AppRoot(vm: PlayerViewModel) {
             // never compete with the first frames and the entry motion.
             kotlinx.coroutines.delay(3_000)
             while (true) {
-                if (appContext.packageName != "com.opentune.liquid" && update == null && com.opentune.data.settings.AppSettings.ui.value.checkForUpdates) {
+                if (appContext.packageName != "com.ngoprek.zura" && update == null && com.opentune.data.settings.AppSettings.ui.value.checkForUpdates) {
                     update = com.opentune.data.UpdateCheck.checkIfDue(appContext)
                 }
                 com.opentune.data.config.RemoteConfig.refresh()
