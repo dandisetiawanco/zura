@@ -226,7 +226,12 @@ fun PlayerBackdrop(
             when (style) {
                 PlayerBackground.AMOLED -> Unit
                 PlayerBackground.ECHO_GLOW -> EchoGlowBackground(animate && playing, Modifier.matchParentSize(), { tones.now().lights }, { tones.now().base })
-                PlayerBackground.BLUR -> CoverBlur(artworkUrl, animate && playing, Modifier.matchParentSize(), tones::now)
+                PlayerBackground.BLUR -> {
+                    if (!ui.reduceBlur && !com.opentune.ui.components.GlassPerformance.lite) {
+                        CoverBlur(artworkUrl, false, Modifier.matchParentSize(), tones::now)
+                    }
+                    if (!fullCover) Box(Modifier.matchParentSize().opticalBlue())
+                }
                 PlayerBackground.MESH -> MeshGradient(artworkUrl, animate, Modifier.matchParentSize())
                 PlayerBackground.GRADIENT -> {
                     // The cover's main colour at the top, its second colour coming in from a corner,
@@ -1686,7 +1691,7 @@ fun MiniPlayer(
     val solid = MaterialTheme.colorScheme.surfaceContainerHigh
     val tint by animateColorAsState(
         if (expressive) solid
-        else androidx.compose.ui.graphics.lerp(solid, if (colourFromCover) seed ?: solid else solid, 0.19f).copy(alpha = 0.82f),
+        else androidx.compose.ui.graphics.lerp(solid, if (colourFromCover) seed ?: solid else solid, 0.14f).copy(alpha = 0.66f),
         tween(360), label = "miniTint",
     )
     val replicaFace = androidx.compose.ui.graphics.lerp(solid, tint.copy(alpha = 1f), tint.alpha)
@@ -1697,7 +1702,7 @@ fun MiniPlayer(
                 .then(
                     if (replica) Modifier.background(replicaFace)
                     else with(com.opentune.ui.components.PlayerMorph) { Modifier.miniBarLanding(round = true).miniUnderCard() }
-                        .glass(CircleShape, tint, swell = false, role = com.opentune.ui.components.GlassRole.TINTED)
+                        .glass(CircleShape, tint, swell = false, role = com.opentune.ui.components.GlassRole.CRYSTAL)
                         .pullToOpen(round = true, onOpen = onClick)
                         .clickable(onClick = onClick),
                 )
@@ -1737,7 +1742,7 @@ fun MiniPlayer(
                 translationY = offsetY.value
                 alpha = 1f - (offsetY.value / (dismissThreshold * 2.2f)).coerceIn(0f, 0.8f)
             }
-            .glass(shape, tint, swell = false, role = com.opentune.ui.components.GlassRole.TINTED, artworkTint = seed.takeIf { colourFromCover })
+            .glass(shape, tint, swell = false, role = com.opentune.ui.components.GlassRole.CRYSTAL, artworkTint = seed.takeIf { colourFromCover })
             .tipAnchor(miniTip)
             .pullToOpen(round = false, onOpen = onClick)
             .pointerInput(Unit) {
@@ -2414,4 +2419,40 @@ private fun Color.ensureLuminousForDarkBackground(minLuminance: Float = 0.38f): 
 private fun wavePhase(seconds: Float, periodSeconds: Float): Float {
     val cycles = seconds / periodSeconds
     return (cycles - kotlin.math.floor(cycles)) * (2 * PI).toFloat()
+}
+
+/** Elliptical caustics live in the sampled plane, below artwork and controls. */
+private fun Modifier.opticalBlue() = drawWithCache {
+    val palette = com.opentune.ui.theme.ZuraPalette
+    val w = size.width
+    val h = size.height
+    val field = Brush.verticalGradient(
+        0f to palette.ocean.copy(alpha = 0.86f),
+        0.38f to palette.primaryBlue.copy(alpha = 0.56f),
+        0.67f to palette.deepBlue.copy(alpha = 0.72f),
+        1f to palette.midnight.copy(alpha = 0.96f),
+    )
+    val arc = Brush.radialGradient(
+        0f to Color.Transparent,
+        0.74f to palette.azure.copy(alpha = 0.08f),
+        0.94f to palette.cyan.copy(alpha = 0.23f),
+        0.986f to palette.ice.copy(alpha = 0.48f),
+        0.991f to Color.White.copy(alpha = 0.75f),
+        1f to palette.azure.copy(alpha = 0f),
+        center = androidx.compose.ui.geometry.Offset(-0.32f * w, 0.17f * h),
+        radius = maxOf(w * 1.27f, 1f),
+    )
+    val cove = Brush.radialGradient(
+        0f to palette.blue.copy(alpha = 0.84f),
+        0.78f to palette.azure.copy(alpha = 0.32f),
+        0.96f to palette.cyan.copy(alpha = 0.13f),
+        1f to Color.Transparent,
+        center = androidx.compose.ui.geometry.Offset(w * 1.25f, h * 0.84f),
+        radius = maxOf(w * 0.73f, 1f),
+    )
+    onDrawBehind {
+        drawRect(field)
+        drawRect(arc)
+        drawRect(cove)
+    }
 }

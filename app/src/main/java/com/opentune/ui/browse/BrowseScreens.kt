@@ -1143,7 +1143,7 @@ internal fun ListSearchField(query: String, onQuery: (String) -> Unit, onClear: 
     Row(
         modifier.fillMaxWidth().height(SEARCH_FIELD_HEIGHT)
             .glass(androidx.compose.foundation.shape.CircleShape, colors.surfaceContainerHigh.copy(alpha = 0.88f),
-                touchResponse = false, role = com.opentune.ui.components.GlassRole.ELEVATED)
+                touchResponse = false, role = com.opentune.ui.components.GlassRole.PORCELAIN)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1485,7 +1485,7 @@ fun CollectionScreen(
                     com.opentune.ui.library.TopNavBar(title, barSolid, onBack) {
                         // Search, order and more in one glass pill.
                         Row(
-                            Modifier.height(48.dp).then(if (barSolid) Modifier else Modifier.glass(androidx.compose.foundation.shape.CircleShape, role = com.opentune.ui.components.GlassRole.FLOATING)).padding(horizontal = 4.dp),
+                            Modifier.height(48.dp).then(if (barSolid) Modifier else Modifier.glass(androidx.compose.foundation.shape.CircleShape, role = com.opentune.ui.components.GlassRole.ICE)).padding(horizontal = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             androidx.compose.material3.IconButton(onClick = { if (searching) search.close() else search.open = true }) {

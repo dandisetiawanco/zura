@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useAppearance } from '@/state/appearance';
+
 
 /**
  * Liquid Glass for the web: what's behind a floating pill is bent at its rim
@@ -151,7 +151,18 @@ function release(key: string) {
 export function useLiquidGlass<T extends HTMLElement>(bezel = 22, depth = 22): (node: T | null) => void {
   // A callback ref, so an element that comes and goes (the mini player) gets its lens each time.
   const [node, setNode] = useState<T | null>(null);
-  const enabled = useAppearance((s) => s.liquidGlass);
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    const reduce = window.matchMedia('(prefers-reduced-transparency: reduce)');
+    const update = () => setEnabled(!reduce.matches && !document.hidden);
+    update();
+    reduce.addEventListener('change', update);
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      reduce.removeEventListener('change', update);
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, []);
   useEffect(() => {
     if (!node || !enabled || !liquidGlassSupported()) return;
     let held: string | null = null;

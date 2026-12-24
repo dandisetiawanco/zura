@@ -1,3 +1,5 @@
+> Historical Android baseline at `09e2d932`. Results below predate the Optical Blue changes.
+
 # ZURA 2.0 Verification & Quality Assurance Report
 
 Every item below distinguishes strictly between **Implemented**, **Compiled**, **Tested**, **Visually verified**, **Device verified**, and **Blocked**. Zero metrics, screenshots, or hardware tests were fabricated.

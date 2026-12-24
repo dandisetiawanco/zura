@@ -426,7 +426,7 @@ fun HomeScreen(
                         )
                         com.opentune.ui.components.TabPillSlot(tabPill, onOpenSettings, buttons = if (onRecognize != null) 1 else 0)
                     }
-                    Column(Modifier.fillMaxWidth().padding(top = 10.dp, end = 4.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(top = 18.dp, end = 4.dp)) {
                         if (com.opentune.ui.components.posterLayout()) {
                             // The Poster layout: the greeting in spaced capitals over the name, heavy and large.
                             if (firstName != null) com.opentune.ui.components.PosterCaps(com.opentune.ui.theme.tr(greeting), style = MaterialTheme.typography.labelLarge,

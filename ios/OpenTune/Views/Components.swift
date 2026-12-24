@@ -3,7 +3,9 @@ import SwiftUI
 
 enum Theme {
     /** The app's one colour, used sparingly: button titles, credits, the selected tab, what's playing. */
-    static let accent = Color(red: 1.0, green: 0.353, blue: 0.396)
+    static let accent = Color(red: 8 / 255, green: 102 / 255, blue: 1)
+    static let ocean = Color(red: 0, green: 26 / 255, blue: 77 / 255)
+    static let ice = Color(red: 185 / 255, green: 232 / 255, blue: 1)
     static let background = Color(uiColor: .systemBackground)
     /** Where a cover or a block of text will be, before it loads. */
     static let card = Color(uiColor: .tertiarySystemFill)

@@ -199,7 +199,7 @@ fun LocalMusicScreen(contentPadding: PaddingValues, actions: SongActions, onBack
                             // search, sort or act on: with none (no permission yet, still
                             // reading, or an empty library) they would do nothing.
                             if (songs != null && all.isNotEmpty()) {
-                                Row(Modifier.height(48.dp).then(if (topSolid) Modifier else Modifier.glass(androidx.compose.foundation.shape.CircleShape, role = com.opentune.ui.components.GlassRole.FLOATING)).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Row(Modifier.height(48.dp).then(if (topSolid) Modifier else Modifier.glass(androidx.compose.foundation.shape.CircleShape, role = com.opentune.ui.components.GlassRole.ICE)).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                                     IconButton(onClick = { if (searching) search.close() else search.open = true }) {
                                         Icon(if (searching) ImageVector.vectorResource(AppIcons.Close) else ImageVector.vectorResource(AppIcons.Search), "Search this list")
                                     }

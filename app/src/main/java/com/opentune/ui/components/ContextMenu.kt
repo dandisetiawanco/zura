@@ -142,7 +142,7 @@ fun ContextMenu(
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         // The screen behind frosted by the app itself; the window's blur only where that can't be done.
-        val noFrost = ui.reduceBlur || GlassPerformance.quality == GlassQuality.PERFORMANCE
+        val noFrost = ui.reduceBlur || GlassPerformance.lite
         var frost by remember(noFrost) { mutableStateOf(if (noFrost) Frost.FAILED else Frost.PENDING) }
         FrostBehind(enabled = !noFrost, standIn = frost != Frost.FAILED)
         if (frost != Frost.FAILED) {

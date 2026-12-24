@@ -184,9 +184,7 @@ class WelcomeScreenTest {
         val shadow = shadowOf(compose.activity)
         while (shadow.nextStartedActivity != null) Unit
 
-        tap("Ultra")
-        assertEquals(com.opentune.ui.components.GlassQuality.ULTRA, com.opentune.ui.components.GlassPerformance.quality)
-        com.opentune.ui.components.GlassPerformance.select(com.opentune.ui.components.GlassQuality.BALANCED)
+        compose.onNodeWithText("Ultra").assertDoesNotExist()
 
         tap("Open-source attribution (GPL-3.0)")
         val github = shadow.nextStartedActivity

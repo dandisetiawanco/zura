@@ -62,18 +62,9 @@ internal fun PosterCaps(
     )
 }
 
-/**
- * The Poster layout's glass, as Settings › Glass style asks. Liquid Glass (the default) is the
- * web player's ([webLiquidGlass]): the page behind bent at the rim and only lightly blurred,
- * under a clear film (a light one on a light theme). Frosted is the app's own [glass], as the
- * Classic layout has it.
- */
 @Composable
 internal fun Modifier.posterGlass(shape: androidx.compose.ui.graphics.Shape): Modifier {
-    val style = com.opentune.data.settings.AppSettings.ui.collectAsState().value.glassStyle
-    if (style != com.opentune.data.settings.GlassStyle.WEB) return this.glass(shape).clip(shape)
-    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    return this.webLiquidGlass(shape, webFilm(dark)).clip(shape)
+    return glass(shape, role = GlassRole.CRYSTAL).clip(shape)
 }
 
 /** The Poster layout's Play: a wide glass pill with the word in it (or an accent one, as Settings › Page buttons asks). */

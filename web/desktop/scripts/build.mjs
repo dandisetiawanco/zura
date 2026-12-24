@@ -20,7 +20,7 @@ const withApp = !process.argv.includes('--no-app');
 
 // The public key the app checks its updates with (docs/desktop-updates.md); a build made
 // before it's committed carries none, and offers the release page instead of installing.
-const updateKeyFile = resolve(web, '..', 'keys', 'desktop-update-ed25519.pem');
+const updateKeyFile = resolve(web, '..', 'keys', 'zura-update-ed25519.pem');
 const updateKey = existsSync(updateKeyFile) ? readFileSync(updateKeyFile, 'utf8').trim() : '';
 
 const external = ['electron', ...builtinModules, ...builtinModules.map((m) => `node:${m}`)];

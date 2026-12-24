@@ -93,7 +93,6 @@ import com.opentune.data.settings.ControlStyle
 import com.opentune.data.settings.CoverChange
 import com.opentune.data.settings.DockLens
 import com.opentune.data.settings.DockMotion
-import com.opentune.data.settings.GlassStyle
 import com.opentune.data.settings.LyricsAlign
 import com.opentune.data.settings.LyricsAnimation
 import com.opentune.data.settings.PageTransition
@@ -122,7 +121,6 @@ import com.opentune.ui.components.SettingRow
 import com.opentune.ui.components.SheetButton
 import com.opentune.ui.components.SheetTone
 import com.opentune.ui.components.ToggleRow
-import com.opentune.ui.components.liquidGlassSupported
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -562,8 +560,6 @@ private fun settingsSections(
     var lyricsAnimationDialog by remember { mutableStateOf(false) }
     var dockMotionDialog by remember { mutableStateOf(false) }
     var dockLensDialog by remember { mutableStateOf(false) }
-    var glassStyleDialog by remember { mutableStateOf(false) }
-    var sheetStyleDialog by remember { mutableStateOf(false) }
     var pageLayoutDialog by remember { mutableStateOf(false) }
     var choiceMenusDialog by remember { mutableStateOf(false) }
     var artistShadeDialog by remember { mutableStateOf(false) }
@@ -698,12 +694,6 @@ private fun settingsSections(
                 val (newUi, newPb) = com.opentune.data.settings.performanceApplied(AppSettings.ui.value, AppSettings.playback.value, profile)
                 AppSettings.updateUi { newUi }
                 AppSettings.updatePlayback { newPb }
-                // The glass's costlier layers go with Battery saver, and come back with High performance.
-                when (profile) {
-                    com.opentune.data.settings.PerformanceProfile.BATTERY_SAVER -> com.opentune.ui.components.GlassPerformance.choose(true)
-                    com.opentune.data.settings.PerformanceProfile.PERFORMANCE -> com.opentune.ui.components.GlassPerformance.choose(false)
-                    else -> Unit
-                }
             },
             onDismiss = { profileDialog = false },
         )
@@ -841,26 +831,6 @@ private fun settingsSections(
             label = { "${it.label} · ${it.summary}" },
             onSelect = { l -> AppSettings.updateUi { it.copy(pageLayout = l) } },
             onDismiss = { pageLayoutDialog = false },
-        )
-    }
-    if (sheetStyleDialog) {
-        ChoiceSheet(
-            title = "Sheet style",
-            options = com.opentune.data.settings.SheetStyle.entries,
-            selected = ui.sheetStyle,
-            label = { "${it.label} · ${it.summary}" },
-            onSelect = { s -> AppSettings.updateUi { it.copy(sheetStyle = s) } },
-            onDismiss = { sheetStyleDialog = false },
-        )
-    }
-    if (glassStyleDialog) {
-        ChoiceSheet(
-            title = "Glass style",
-            options = GlassStyle.entries,
-            selected = ui.glassStyle,
-            label = { "${it.label} · ${it.summary}" },
-            onSelect = { g -> AppSettings.updateUi { it.copy(glassStyle = g) } },
-            onDismiss = { glassStyleDialog = false },
         )
     }
     if (pageTransitionDialog) {
@@ -1500,37 +1470,8 @@ private fun settingsSections(
                 Entry("Fonts & readability", "font typeface text weight bold thin ttf otf import custom") {
                     NavRow("Fonts & readability", { fontDialog = true }, summary = "Built-in fonts, text weight and your own font file", icon = ImageVector.vectorResource(AppIcons.TextFields), value = theme.font.label)
                 },
-                Entry("Material look", "material you material design expressive m3 flat google pixel android 16 rounded colourful colorful no glass no blur performance slow phone low end battery simple") {
-                    ToggleRow(
-                        "Material look",
-                        ui.materialLook,
-                        { v -> AppSettings.updateAll { com.opentune.data.settings.materialLookApplied(it, v) } },
-                        summary = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            "Material 3 Expressive: rounder shapes, springy motion and solid surfaces in your wallpaper's colours, with no glass or blur. Turning it off brings back your look"
-                        } else {
-                            "Material 3 Expressive: rounder shapes, springy motion and solid, colourful surfaces, with no glass or blur. Turning it off brings back your look"
-                        },
-                        icon = ImageVector.vectorResource(AppIcons.Palette),
-                    )
-                },
                 Entry("Pure black", "oled amoled") {
                     ToggleRow("ZURA AMOLED", theme.pureBlack, { v -> AppSettings.updateTheme { it.copy(pureBlack = v) } }, summary = "True black background with midnight-blue surfaces in dark theme", icon = ImageVector.vectorResource(AppIcons.Wallpaper))
-                },
-                Entry("ZURA player preset", "artwork ambient controls glass gradient") {
-                    NavRow("ZURA player preset", {
-                        AppSettings.updateAll { previous ->
-                            previous.copy(
-                                theme = previous.theme.copy(playerBackground = PlayerBackground.BLUR),
-                                ui = previous.ui.copy(
-                                    playerStyle = PlayerStyle.CLASSIC, controlStyle = ControlStyle.CAPSULE,
-                                    seekbarColor = com.opentune.data.settings.SeekbarColor.GRADIENT,
-                                    miniPlayerTint = true, likeCoverColor = true,
-                                ),
-                            )
-                        }
-                        message = "ZURA player preset applied"
-                    }, summary = "Apply Classic with ambient artwork, capsule controls, gradient seek and cover tints",
-                        icon = ImageVector.vectorResource(AppIcons.GraphicEq))
                 },
                 Entry("Player layout", "player style layout vinyl record lyrics minimal classic screen") {
                     NavRow("Player layout", { playerStyleDialog = true }, summary = ui.playerStyle.summary, icon = ImageVector.vectorResource(AppIcons.Album), value = ui.playerStyle.label)
@@ -1823,18 +1764,8 @@ private fun settingsSections(
                 Entry("Lite three-dot menu", "song menu page animation performance low end") {
                     ToggleRow("Lite three-dot menu", ui.liteThreeDotMenu, { v -> AppSettings.updateUi { it.copy(liteThreeDotMenu = v) } }, summary = "Opens the song menu as a plain page, lighter on slow phones", icon = ImageVector.vectorResource(AppIcons.Speed))
                 },
-                Entry("Glass style", "glass liquid glass refraction apple lens web frosted blur theme material poster classic") {
-                    // Both styles are Liquid Glass, in both page layouts (glass, posterGlass): without a
-                    // lens (before Android 13) they're the same frost, and with blur reduced the same fill.
-                    NavRow("Glass style", { glassStyleDialog = true }, summary = ui.glassStyle.summary, icon = ImageVector.vectorResource(AppIcons.BlurOn), value = ui.glassStyle.label,
-                        enabled = liquidGlassSupported && !ui.reduceBlur,
-                        disabledReason = if (ui.reduceBlur) "Solid fills while Reduce dynamic blur is on" else "Needs Android 13 or newer; frosted glass is used instead")
-                },
                 Entry("Choice menus", "popup sheet screen page list select choose menu dialog") {
                     NavRow("Choice menus", { choiceMenusDialog = true }, summary = ui.choiceMenus.summary, icon = ImageVector.vectorResource(AppIcons.Tune), value = ui.choiceMenus.label)
-                },
-                Entry("Frosted top edge", "status bar blur fade top scroll glass") {
-                    ToggleRow("Frosted top edge", ui.frostedTopEdge, { v -> AppSettings.updateUi { it.copy(frostedTopEdge = v) } }, summary = "Pages blur and fade as they scroll under the status bar", icon = ImageVector.vectorResource(AppIcons.Gradient))
                 },
                 Entry("Solid system bars", "status bar navigation bar transparent edge to edge solid background") {
                     ToggleRow("Solid system bars", ui.solidSystemBars, { v -> AppSettings.updateUi { it.copy(solidSystemBars = v) } }, summary = "Gives the system bars the page's solid background", icon = ImageVector.vectorResource(AppIcons.Smartphone))
@@ -1873,11 +1804,8 @@ private fun settingsSections(
                         icon = ImageVector.vectorResource(AppIcons.TabletAndroid),
                     )
                 },
-                Entry("Reduce dynamic blur", "glass frosted performance") {
-                    ToggleRow("Reduce dynamic blur", ui.reduceBlur, { v -> AppSettings.updateUi { it.copy(reduceBlur = v) } }, summary = "Swaps frosted glass for solid fills across the app", icon = ImageVector.vectorResource(AppIcons.BlurOff))
-                },
-                Entry("Sheet style", "sheets blur theme dynamic frosted bottom sheet") {
-                    NavRow("Sheet style", { sheetStyleDialog = true }, summary = ui.sheetStyle.summary, icon = ImageVector.vectorResource(AppIcons.BlurOn), value = ui.sheetStyle.label)
+                Entry("Reduce transparency", "glass frosted performance") {
+                    ToggleRow("Reduce transparency", ui.reduceBlur, { v -> AppSettings.updateUi { it.copy(reduceBlur = v) } }, summary = "Swaps frosted glass for solid fills across the app", icon = ImageVector.vectorResource(AppIcons.BlurOff))
                 },
                 Entry("Lite mode", "performance tv old phone lag smooth light simple fast low end") {
                     ToggleRow(
@@ -1887,17 +1815,6 @@ private fun settingsSections(
                         summary = "Turns off glass, blur and animations for slower phones",
                         icon = ImageVector.vectorResource(AppIcons.Speed),
                     )
-                },
-                Entry("Glass quality", "glass performance balanced ultra refraction blur") {
-                    val glass = com.opentune.ui.components.GlassPerformance
-                    SettingRow("Glass quality", summary = glass.quality.description, below = {
-                        PillSegmented(com.opentune.ui.components.GlassQuality.entries, glass.quality, { it.label }, { glass.select(it) })
-                    })
-                    ToggleRow("Reduce transparency", glass.dense, { glass.reduceTransparency(it) },
-                        summary = "Increase contrast over detailed artwork")
-                    ToggleRow("Refraction", glass.refraction, { glass.allowRefraction(it) },
-                        summary = "Bend light at glass edges on Android 13 and later when blur is enabled",
-                        icon = ImageVector.vectorResource(AppIcons.Speed))
                 },
                 Entry("Haptic feedback", "vibration haptics strength tap buzz intensity") {
                     val haptics = com.opentune.ui.components.rememberHaptics()

@@ -36,9 +36,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.runtime.collectAsState
 import com.opentune.data.settings.AppSettings
-import com.opentune.data.settings.GlassStyle
 import com.opentune.ui.components.LocalBackdrop
-import com.opentune.ui.components.lensSource
 import com.opentune.ui.components.raisedLens
 import com.opentune.ui.components.liquidGlassOn
 import androidx.compose.ui.semantics.Role
@@ -794,8 +792,7 @@ private fun DockPill(
         Modifier
             .fillMaxSize()
             .dockShadow(pill, soft = expressive)
-            .lensSource(lensSource)
-            .glass(pill, tint = ink.film ?: MaterialTheme.colorScheme.surfaceContainerHigh, role = com.opentune.ui.components.GlassRole.FLOATING)
+            .glass(pill, tint = ink.film ?: MaterialTheme.colorScheme.surfaceContainerHigh, role = com.opentune.ui.components.GlassRole.ICE)
             .dockHighlight(pill)
             .clip(pill)
             .pointerInput(c.tabs.size, folded, slot) {
@@ -1217,7 +1214,7 @@ internal fun SearchOrb(selected: Boolean, modifier: Modifier = Modifier, onLongP
             .tipAnchor(recognizeTip)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .dockShadow(CircleShape, soft = com.opentune.ui.theme.expressiveLook())
-            .glass(CircleShape, tint = ink.film ?: MaterialTheme.colorScheme.surfaceContainerHigh, role = com.opentune.ui.components.GlassRole.FLOATING)
+            .glass(CircleShape, tint = ink.film ?: MaterialTheme.colorScheme.surfaceContainerHigh, role = com.opentune.ui.components.GlassRole.ICE)
             .dockHighlight(CircleShape)
             .padding(DOCK_INSET)
             .clip(CircleShape)
@@ -1262,7 +1259,7 @@ private fun TabOrb(
             .size(MINI_ROW)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .dockShadow(CircleShape, soft = com.opentune.ui.theme.expressiveLook())
-            .glass(CircleShape, tint = ink.film ?: MaterialTheme.colorScheme.surfaceContainerHigh, role = com.opentune.ui.components.GlassRole.FLOATING)
+            .glass(CircleShape, tint = ink.film ?: MaterialTheme.colorScheme.surfaceContainerHigh, role = com.opentune.ui.components.GlassRole.ICE)
             .dockHighlight(CircleShape)
             .clip(CircleShape)
             .clickable(
@@ -1322,10 +1319,7 @@ internal fun dockInk(): DockInk {
         rimTop = Color.Transparent, rimBottom = Color.Transparent,
         film = scheme.surfaceContainerHigh, shade = null,
     )
-    // The two Liquid Glass styles: the web player's (Liquid Glass) and Apple's frosted one (Frosted).
-    val web = ui.glassStyle == GlassStyle.WEB
-    val liquid =
-        LocalBackdrop.current != null && liquidGlassOn() && (web || ui.glassStyle == GlassStyle.LIQUID)
+    val liquid = LocalBackdrop.current != null && liquidGlassOn()
     if (!liquid) {
         val active = zura.navActive
         val off = zura.navInactive
@@ -1350,7 +1344,7 @@ internal fun dockInk(): DockInk {
         lensBottom = zura.navActiveContainer.copy(alpha = if (dark) 0.78f else 0.84f),
         rimTop = zura.glassSpecularTop.copy(alpha = if (dark) 0.34f else 0.55f),
         rimBottom = zura.glassSpecularBottom.copy(alpha = if (dark) 0.16f else 0.10f),
-        film = zura.glassSurface.copy(alpha = if (web || !dark) 0.82f else 0.74f),
+        film = zura.glassSurface.copy(alpha = if (dark) 0.63f else 0.74f),
         shade = null,
     )
 }

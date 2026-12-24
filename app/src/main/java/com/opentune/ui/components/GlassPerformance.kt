@@ -11,63 +11,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-/** Balanced drops refraction after sustained late frames. Explicit quality choices take priority. */
+/** The pressure signal is session-local so a hot device can recover. */
 object GlassPerformance {
-    var quality by mutableStateOf(GlassQuality.BALANCED)
-        private set
-    var dense by mutableStateOf(false)
-        private set
-
-    fun reduceTransparency(value: Boolean) {
-        dense = value
-        prefs?.edit()?.putBoolean("dense", value)?.apply()
-    }
-
-    var refraction by mutableStateOf(true)
-        private set
-
-    fun allowRefraction(enabled: Boolean) {
-        refraction = enabled
-        prefs?.edit()?.putBoolean("refraction", enabled)?.apply()
-    }
-
-    fun select(value: GlassQuality) {
-        quality = value
-        chosen = value != GlassQuality.BALANCED
-        lite = value == GlassQuality.PERFORMANCE
-        prefs?.edit()?.putString("quality", value.name)?.putBoolean("lite", lite)?.putBoolean("chosen", chosen)?.apply()
-    }
-
-    /** The lens has been disabled by policy or sustained slow frames. */
-    var lite by mutableStateOf(false)
-        private set
-
-    /** Whether [lite] was set by hand in Settings, after which frame times no longer change it. */
-    private var chosen = false
-    private var prefs: android.content.SharedPreferences? = null
-
-    /** Something drawing Liquid Glass is on screen; only then do slow frames count against it. */
+    private var constrained by mutableStateOf(false)
+    private var slow by mutableStateOf(false)
+    val lite get() = constrained || slow
     @Volatile var glassShowing = 0
 
+    private var powerObserver: android.content.BroadcastReceiver? = null
+    private var stopThermal: (() -> Unit)? = null
+
     fun init(context: Context) {
-        val p = context.getSharedPreferences("glass", Context.MODE_PRIVATE)
-        prefs = p
-        quality = GlassQuality.entries.firstOrNull { it.name == p.getString("quality", null) } ?: GlassQuality.BALANCED
-        dense = p.getBoolean("dense", false)
-        refraction = p.getBoolean("refraction", true)
-        lite = p.getBoolean("lite", false)
-        chosen = p.getBoolean("chosen", false)
-    }
-
-    /** From Settings: [on] is kept whatever the frame times say. */
-    fun choose(on: Boolean) {
-        select(if (on) GlassQuality.PERFORMANCE else GlassQuality.ULTRA)
-    }
-
-    private fun becomeLite() {
-        if (lite || chosen) return
-        lite = true
-        prefs?.edit()?.putBoolean("lite", true)?.apply()
+        val power = context.getSystemService(android.os.PowerManager::class.java)
+        constrained = power.isPowerSaveMode || context.getSystemService(android.app.ActivityManager::class.java).isLowRamDevice
     }
 
     private var thread: HandlerThread? = null
@@ -75,7 +31,23 @@ object GlassPerformance {
 
     /** Starts watching [activity]'s frames; stop with [unwatch]. */
     fun watch(activity: Activity) {
-        if (lite || chosen || listener != null) return
+        if (powerObserver != null) return
+        val power = activity.getSystemService(android.os.PowerManager::class.java)
+        fun refresh() {
+            init(activity)
+            if (Build.VERSION.SDK_INT >= 29 && power.currentThermalStatus >= android.os.PowerManager.THERMAL_STATUS_MODERATE) {
+                constrained = true
+            }
+        }
+        refresh()
+        powerObserver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: android.content.Intent) = refresh()
+        }.also { activity.registerReceiver(it, android.content.IntentFilter(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)) }
+        if (Build.VERSION.SDK_INT >= 29) {
+            val observer = android.os.PowerManager.OnThermalStatusChangedListener { refresh() }
+            power.addThermalStatusListener(observer)
+            stopThermal = { power.removeThermalStatusListener(observer) }
+        }
         val t = thread ?: HandlerThread("glass-frames").also { it.start(); thread = it }
         val handler = Handler(t.looper)
         @Suppress("DEPRECATION")
@@ -94,8 +66,7 @@ object GlassPerformance {
             val verdict = window.add(metrics.getMetric(FrameMetrics.TOTAL_DURATION) > lateNs) ?: return@OnFrameMetricsAvailableListener
             badWindows = if (verdict) badWindows + 1 else 0
             if (badWindows >= WINDOWS) activity.runOnUiThread {
-                becomeLite()
-                unwatch(activity)
+                slow = true
             }
         }
         listener = l
@@ -107,6 +78,11 @@ object GlassPerformance {
     }
 
     fun unwatch(activity: Activity) {
+        powerObserver?.let { activity.unregisterReceiver(it) }
+        powerObserver = null
+        stopThermal?.invoke()
+        stopThermal = null
+        slow = false
         val l = listener ?: return
         listener = null
         runCatching { activity.window.removeOnFrameMetricsAvailableListener(l) }

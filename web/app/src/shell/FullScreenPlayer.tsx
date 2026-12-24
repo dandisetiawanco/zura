@@ -317,10 +317,10 @@ export function FullScreenPlayer({ closing = false, onClosed }: { closing?: bool
       style={theater && playing && idle ? { cursor: 'none' } : undefined}
     >
       {appearance.playerBackground === 'mesh'
-        ? <MeshBackdrop artworkUrl={nowPlaying.artworkUrl} playing={playing && appearance.motion} />
+        ? <MeshBackdrop artworkUrl={nowPlaying.artworkUrl} playing={false} />
         : <div className={`ot-player-backdrop ot-${appearance.playerBackground}`} style={{ '--cover-color': coverColor?.background ?? '#463231' } as React.CSSProperties} aria-hidden="true" />}
       <div className="ot-playing-from" data-morph-fade>
-        {remote ? <>Playing on<br /><strong>{remote.name || 'another device'}</strong></> : <>Playing from<br /><strong>NepTune</strong></>}
+        {remote ? <>Playing on<br /><strong>{remote.name || 'another device'}</strong></> : <>Playing from<br /><strong>ZURA</strong></>}
       </div>
       {theater && (
         <div className="absolute inset-0 animate-fade-in bg-black">

@@ -6,7 +6,7 @@ import { queryClient } from '@/lib/queryClient';
 import { homeSections } from './homeSections';
 import { Fragment, useEffect, useRef } from 'react';
 import { Shelves, ShelfView, TrackShelf } from '@/components/music/ShelfView';
-import { openBanners, showsPlaylists, useHomeDismissals } from '@/state/homeDismissals';
+import { showsPlaylists, useHomeDismissals } from '@/state/homeDismissals';
 import { LoadError, LoadMoreError, NeedsExtension } from '@/components/music/States';
 import { useHome, useLibrary, useYouTubeReady } from '@/data/music/queries';
 import type { Track } from '@/data/music/types';
@@ -32,9 +32,7 @@ function useRecentlyPlayed(): Track[] {
 /** YouTube Music's home feed, as Apple's Home: shelf after shelf, more as you scroll. */
 export default function HomePage() {
   const runtime = useRemoteConfig(s => s.config.data);
-  const closedBanners = useHomeDismissals(s => s.banners);
   const closedPlaylists = useHomeDismissals(s => s.playlists);
-  const dismissBanner = useHomeDismissals(s => s.dismissBanner);
   const dismissPlaylists = useHomeDismissals(s => s.dismissPlaylists);
   const { missing } = useYouTubeReady();
   const home = useHome();
@@ -65,18 +63,11 @@ export default function HomePage() {
       void queryClient.invalidateQueries({ queryKey: ['music', 'library'] });
     }}><RefreshCw size={20} className={home.isFetching ? 'animate-spin' : ''} /></button>
   </div></header>;
-  // From the control dashboard, each closable here (and kept closed in this browser), as on the phone.
-  const banners = openBanners(runtime.banners, closedBanners).map(b => (
-    <section className="ot-banner" key={b.id} aria-label={b.title}>
-      <button className="ot-banner-close" aria-label={`Dismiss ${b.title}`} onClick={() => dismissBanner(b.id)}><X size={16} strokeWidth={2.4} /></button>
-      <h2>{b.title}</h2><p>{b.body}</p><div><a href={b.url} target="_blank" rel="noreferrer">{b.action} ↗</a></div>
-    </section>
-  ));
   const featuredIds = runtime.playlists.map(p => p.id);
   if (missing) {
     return (
       <>
-        {heading}{banners}
+        {heading}
         <NeedsExtension />
       </>
     );
@@ -85,12 +76,12 @@ export default function HomePage() {
   if (home.isError && !home.data) {
     return (
       <>
-        {heading}{banners}
+        {heading}
         <LoadError error={home.error} onRetry={() => void home.refetch()} />
       </>
     );
   }
-  if (!home.data) return <>{heading}{banners}<HomeSkeleton heading={false} /></>;
+  if (!home.data) return <>{heading}<HomeSkeleton heading={false} /></>;
 
   // YouTube's feed can carry its own, older Recently Played; the history wins, as on the phone.
   const shelves = home.data.pages
@@ -101,7 +92,7 @@ export default function HomePage() {
     <div className="ot-home">
       {/* The accent glow behind the top of the page (Settings › Appearance; dark mode only). */}
       <div className="ot-home-glow" aria-hidden="true"><i /><i /><i /></div>
-      {heading}{banners}
+      {heading}
       {runtime.sections.filter(s => s.enabled).map(section => {
         const title = (fallback: string) => section.title || fallback;
         switch (section.id) {
@@ -113,7 +104,7 @@ export default function HomePage() {
           // Closed until a playlist is added that wasn't there when it was closed.
           case 'featured-playlists': return showsPlaylists(featuredIds, closedPlaylists) && <ShelfView key={section.id} shelf={{
             title: title('From the community'), strapline: null, layout: 'square', seeAll: null,
-            items: runtime.playlists.map(p => ({ kind: 'playlist', id: p.browseId, title: p.title, subtitle: 'NepTune picks', artists: [], album: null, thumbnail: p.artwork || null, wide: false, durationSec: null, explicit: false })),
+            items: runtime.playlists.map(p => ({ kind: 'playlist', id: p.browseId, title: p.title, subtitle: 'ZURA picks', artists: [], album: null, thumbnail: p.artwork || null, wide: false, durationSec: null, explicit: false })),
           }} action={<button className="ot-circle-button ot-shelf-close" aria-label="Dismiss featured playlists" onClick={() => dismissPlaylists(featuredIds)}><X size={16} strokeWidth={2.4} /></button>} />;
           case 'recommendations': return <Fragment key={section.id}>{section.title && <h2 className="mx-5 type-title-2-emphasized">{section.title}</h2>}<Shelves shelves={arranged.shelves} /></Fragment>;
           // These shelves are native-only until their web counterparts are implemented.

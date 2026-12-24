@@ -340,7 +340,7 @@ private fun LyricActionButton(icon: ImageVector, description: String, active: Bo
         Modifier.size(48.dp).clip(CircleShape)
             .glass(CircleShape, if (active) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.92f)
                 else com.opentune.ui.theme.ZuraPalette.midnight.copy(alpha = 0.72f),
-                role = if (active) com.opentune.ui.components.GlassRole.INTERACTIVE else com.opentune.ui.components.GlassRole.MIDNIGHT)
+                role = if (active) com.opentune.ui.components.GlassRole.AZURE else com.opentune.ui.components.GlassRole.MIDNIGHT)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -979,7 +979,7 @@ private class LineMotion(
 )
 
 private fun motionOf(animation: LyricsAnimation) = when (animation) {
-    LyricsAnimation.FLUID -> LineMotion(1f, 0.955f, 0.8f, glow = false, inactiveAlpha = 0.76f)
+    LyricsAnimation.FLUID -> LineMotion(1f, 0.975f, 0.35f, glow = false, inactiveAlpha = 0.62f)
     LyricsAnimation.KARAOKE -> LineMotion(1f, 1f, 0f, glow = true, inactiveAlpha = 0.55f)
     // The active line stays at 1.0; the others shrink more, so it still reads as zoomed
     // without scaling the current line past its box, which chopped long lines.

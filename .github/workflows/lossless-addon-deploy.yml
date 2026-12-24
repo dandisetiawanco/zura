@@ -1,11 +1,7 @@
 name: Deploy lossless add-on
 on:
-  push:
-    branches: [main, feat/first-party-lossless-addon]
-    paths:
-      - 'services/lossless-addon/**'
-      - '.github/workflows/lossless-addon-deploy.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
 concurrency:

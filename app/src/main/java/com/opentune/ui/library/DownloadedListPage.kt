@@ -244,7 +244,7 @@ fun DownloadedListScreen(
                     val barSolid = searching || pastHero || returning || rows.isEmpty()
                     TopNavBar(title, barSolid, onBack) {
                         if (saved != null && rows.isNotEmpty()) Row(
-                            Modifier.height(48.dp).then(if (barSolid) Modifier else Modifier.glass(CircleShape, role = com.opentune.ui.components.GlassRole.FLOATING)).padding(horizontal = 4.dp),
+                            Modifier.height(48.dp).then(if (barSolid) Modifier else Modifier.glass(CircleShape, role = com.opentune.ui.components.GlassRole.ICE)).padding(horizontal = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             IconButton(onClick = { if (searching) search.close() else search.open = true }) {

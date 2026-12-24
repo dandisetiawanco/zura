@@ -217,7 +217,7 @@ fun SearchScreen(
             value = fieldValue,
             onValueChange = { fieldValue = it; vm.onQueryChange(it.text) },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)
-                .then(if (poster) Modifier.posterGlass(CircleShape) else Modifier.glass(CircleShape, MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.83f), touchResponse = false, role = com.opentune.ui.components.GlassRole.ELEVATED))
+                .then(if (poster) Modifier.posterGlass(CircleShape) else Modifier.glass(CircleShape, MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f), touchResponse = false, role = com.opentune.ui.components.GlassRole.ICE))
                 .focusRequester(field)
                 .onFocusChanged { focused = it.isFocused },
             singleLine = true,

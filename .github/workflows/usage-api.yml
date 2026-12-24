@@ -1,9 +1,7 @@
 name: Usage API
 on:
-  push:
-    branches: [main]
-    paths: ["usage-api/**", "scripts/prepare-usage-assets.py", ".github/workflows/usage-api.yml"]
   workflow_dispatch:
+
 permissions:
   contents: read
 concurrency:

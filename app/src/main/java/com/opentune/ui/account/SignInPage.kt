@@ -112,7 +112,7 @@ internal fun SignInPage(
                 )
                 Row(
                     Modifier.weight(1f).height(48.dp)
-                        .glass(CircleShape, scheme.surfaceContainerHigh.copy(alpha = 0.96f), touchResponse = false, role = com.opentune.ui.components.GlassRole.ELEVATED)
+                        .glass(CircleShape, scheme.surfaceContainerHigh.copy(alpha = 0.96f), touchResponse = false, role = com.opentune.ui.components.GlassRole.PORCELAIN)
                         .then(if (loading) Modifier.borderLoader(brand) else Modifier)
                         .padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,

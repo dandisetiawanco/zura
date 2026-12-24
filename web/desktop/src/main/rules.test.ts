@@ -10,7 +10,7 @@ import { ruleFor } from './netRules.ts';
 import { resolveInside, serve } from './serve.ts';
 import { parseCookie } from './youtube.ts';
 
-test('network rules: InnerTube, media and scripts as YouTube; NepTune services; the rest untouched', () => {
+test('network rules: InnerTube, media and scripts as YouTube; ZURA services; the rest untouched', () => {
   assert.deepEqual(ruleFor('https://music.youtube.com/youtubei/v1/browse'), { origin: 'https://music.youtube.com', xOrigin: true });
   assert.deepEqual(ruleFor('https://www.youtube.com/youtubei/v1/player'), { origin: 'https://www.youtube.com', xOrigin: true });
   assert.equal(ruleFor('https://www.youtube.com/s/player/abc/base.js'), 'cors-only');
@@ -131,7 +131,7 @@ test('discord: the activity, its timestamps and buttons', () => {
   assert.equal(custom.details, 'Song [2.00x]');
   assert.equal(custom.timestamps.start, now - 15_000);
   assert.equal(custom.buttons[0].label, 'Hear Song');
-  assert.deepEqual(custom.buttons[1], { label: 'Visit NepTune', url: 'https://example.com/me' });
+  assert.deepEqual(custom.buttons[1], { label: 'Visit ZURA', url: 'https://example.com/me' });
 });
 
 test('discord: lines fit Discord’s limits, covers stay https', () => {

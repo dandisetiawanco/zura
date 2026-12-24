@@ -6,13 +6,13 @@ import type { DiscordNowPlaying, DiscordPresenceOptions, DiscordState } from '@o
 import { JsonStore } from './store.ts';
 
 /**
- * "Listening to NepTune" on the listener's Discord profile, through the Discord app running
+ * "Listening to ZURA" on the listener's Discord profile, through the Discord app running
  * on this computer (its local RPC socket), the way Discord means apps to do it. No account
  * token is involved, and it works only while the Discord app is open. As the Compose app
  * (desktop/.../DiscordPresence.kt).
  *
  * Discord heads the card with the registered name of the application whose id the handshake
- * gives, so it has to be NepTune's own: the build's (DISCORD_APP_ID) or one pasted in
+ * gives, so it has to be ZURA's own: the build's (DISCORD_APP_ID) or one pasted in
  * Settings. With neither, nothing is shown rather than a card carrying another app's name.
  */
 
@@ -73,7 +73,7 @@ export function activityOf(track: DiscordNowPlaying, options: DiscordPresenceOpt
   if (options.button2Visible) {
     // A web address given as the second button's text is where the button goes.
     const text = options.button2Text.trim();
-    buttons.push({ label: label(resolve(text, track), 'Visit NepTune'), url: isLink(text) && text.length <= 512 ? text : SITE });
+    buttons.push({ label: label(resolve(text, track), 'Visit ZURA'), url: isLink(text) && text.length <= 512 ? text : SITE });
   }
   const image = cover(track.artworkUrl);
   return {

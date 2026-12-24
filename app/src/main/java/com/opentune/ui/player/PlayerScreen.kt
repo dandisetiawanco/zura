@@ -628,7 +628,7 @@ fun PlayerLayout(
     val samplePlayer = foreground && com.opentune.ui.components.backdropBlurOn()
     val ambientMotion = foreground && state.isPlaying && !state.ui.reduceAnimation && !state.ui.stillBackdrops &&
         android.animation.ValueAnimator.areAnimatorsEnabled() &&
-        com.opentune.ui.components.GlassPerformance.quality != com.opentune.ui.components.GlassQuality.PERFORMANCE
+        !com.opentune.ui.components.GlassPerformance.lite
     val style = state.ui.playerStyle
     val apple = style == PlayerStyle.APPLE_MUSIC
     val amoled = theme.playerBackground == com.opentune.data.settings.PlayerBackground.AMOLED
@@ -2188,7 +2188,16 @@ fun PlayerLayout(
                                         )
                                     ) { it / 2 } + fadeOut(tween(360)),
                                 ) {
-                                    Column {
+                                    Column(
+                                        if (style == PlayerStyle.CLASSIC && !landscape && !amoled && pane == Pane.COVER)
+                                            Modifier.glass(
+                                                RoundedCornerShape(32.dp),
+                                                com.opentune.ui.theme.ZuraPalette.ocean.copy(alpha = 0.44f),
+                                                touchResponse = false,
+                                                role = com.opentune.ui.components.GlassRole.CRYSTAL,
+                                            ).padding(horizontal = 8.dp)
+                                        else Modifier,
+                                    ) {
                                         SeekBar(
                                             position,
                                             buffered,

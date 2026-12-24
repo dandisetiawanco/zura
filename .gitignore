@@ -42,3 +42,8 @@ website-reports/
 .impeccable/
 
 *.keystore.pass
+
+# Local release candidates and simulator captures
+/deliverables/optical/
+/web/desktop/release/
+/ios/screens/

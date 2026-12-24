@@ -33,17 +33,17 @@ Implemented via `@Immutable ZuraSemanticColors` exposed through `LocalZuraColors
 |---|---|---|
 | Primary Blue | `#0866FF` | Primary CTA, light-mode accents, active indicators |
 | Electric Blue | `#0095FF` | Interactive emphasis, quick-access icons, secondary accent |
-| Optical Cyan | `#00D5FF` | Dark/AMOLED active navigation lens, luminous specular tint |
+| Optical Cyan | `#00CFFF` | Dark/AMOLED active navigation lens, luminous specular tint |
 | Deep Cobalt | `#0045D8` | Light-mode active navigation lens and high-contrast interactive text |
 | Glacier Canvas | `#F4F8FF` | Light mode background |
 | Midnight Canvas | `#080C14` | Dark mode background |
 | True Black AMOLED | `#000000` | AMOLED canvas with elevated midnight-blue containers (`#090E18`, `#0E1524`, `#152035`) |
 
-### Supported Themes (All Verified)
+### Supported Themes
 
 1. **System:** Follows Android night mode.
 2. **ZURA Light (`#F4F8FF`):** Crisp dark ink (`#080C14`, 18.38:1 AAA), pure white `#FFFFFF` cards, Cobalt `#0045D8` active dock lens, dark status-bar icons.
-3. **ZURA Dark (`#080C14`):** Glacier primary text (`#F4F8FF`, 18.38:1 AAA), `#0F172A` / `#162033` midnight surfaces, Optical Cyan `#00D5FF` active dock lens (11.15:1 AAA).
+3. **ZURA Dark (`#080C14`):** Glacier primary text (`#F4F8FF`, 18.38:1 AAA), `#0F172A` / `#162033` midnight surfaces, Optical Cyan `#00CFFF` active dock lens (11.15:1 AAA).
 4. **ZURA AMOLED (`#000000`):** Pure black canvas for OLED power savings paired with subtle midnight-blue elevation steps so glass and cards stay legible without grey haze.
 5. **Adaptive Artwork:** Optional Material Kolor seed quantization from playing album cover (off by default in ZURA to preserve brand identity; toggleable in Welcome and Settings > Appearance).
 
@@ -51,23 +51,13 @@ All primary, secondary, muted, active navigation, error, and CTA foreground/back
 
 ---
 
-## Optical Liquid Glass Architecture (`Glass.kt` & `GlassPerformance.kt`)
+## ZURA Optical Blue
 
-ZURA consolidates glass rendering into one hardware-aware pipeline supporting Android 13+ backdrop refraction (`backdrop:2.0.1`), Android 12+ blur (`haze:1.7.3`), and graceful translucent fallbacks on Android 8–11 or software canvases:
+The Android renderer samples one recorded background. Crystal uses the widest lens on the player and mini player. Ice softens navigation and search. Azure emphasizes actions, Porcelain keeps dense controls readable and Midnight anchors immersive surfaces.
 
-| Mode | Rendering Behavior | Recommended Use |
-|---|---|---|
-| **Performance** | Disables expensive backdrop blur/refraction and ambient backdrop animation loops; uses high-contrast optical translucent surfaces (`>= 0.85` opacity). | Maximum battery life and zero GPU blur cost |
-| **Balanced** *(Default)* | Real backdrop sampling with controlled blur, subtle specular rim bevels, optional `artworkTint`, and `Highlight.Plain` (safe on software canvases and fast on 120 Hz displays). | Daily flagship use on POCO X6 5G |
-| **Ultra** | Full optical refraction, enhanced specular `Highlight.Default` AGSL rim lighting, and full-depth glass sampling on supported API 33+ hardware. | High-headroom devices when maximum visual depth is desired |
+Android 13 and later can refract an accelerated backdrop. Android 12 uses blur. Older devices, software canvases, low-memory devices, power saver, elevated thermal load and reduced transparency use opaque fills with directional edges. Three consecutive 90-frame windows above 25% late frames suspend sampling for the session. The dock never records its icons into its lens.
 
-### Rendering Safeguards
-- Single shared backdrop layer per screen (`GlassPage`), with zero nested blur layers.
-- Frame-pacing monitor (`GlassPerformance.kt`) uses a 10 ms minimum late-frame threshold tuned for 120 Hz panels (`8.33 ms` vsync).
-- Automatic fallback to `Highlight.Plain` on Balanced mode prevents AGSL `RuntimeShader` crashes on software canvases.
-- Dedicated **Settings > Liquid Glass** page exposes Quality mode, Reduce transparency, Refraction, Glass style, and Reduce dynamic blur.
-
----
+The default backdrop combines low-resolution cover color with static blue radial gradients. Video, full-cover artwork and the black player keep their own drawing paths.
 
 ## Typography (`Type.kt` & `AppFont.OUTFIT`)
 
@@ -80,7 +70,7 @@ ZURA consolidates glass rendering into one hardware-aware pipeline supporting An
 ## Screen-by-Screen Architecture
 
 - **Home (`HomeScreen.kt`):** Row 1 pairs the `ZURA` wordmark directly across from the floating glass `TabPillBar` (48dp alignment); Row 2 renders the single-line contextual greeting (`Good morning` / `Good afternoon` / `Good evening` / `Late night`), followed by quick-access pills (`Liked`, `Downloads`, `Recents`, `Radio`), Speed dial / Continue Listening hero / 2-column recently played mosaic, and Quick picks. Empty and offline states render actionable `HomeStateCard` CTAs (`Search music`, `Open Downloads`, `Try again`).
-- **Floating Navigation & Mini Player (`BottomChrome.kt`, `PlayerParts.kt`):** Cohesive optical glass bottom system with `dockInk()` (Cobalt `#0045D8` light / Optical Cyan `#00D5FF` dark active lens), rounded-square `12dp` artwork, subtle `artworkTint`, and zero-recomposition bottom-edge `Canvas` progress hairline.
+- **Floating Navigation & Mini Player (`BottomChrome.kt`, `PlayerParts.kt`):** Cohesive optical glass bottom system with `dockInk()` (Cobalt `#0045D8` light / Optical Cyan `#00CFFF` dark active lens), rounded-square `12dp` artwork, subtle `artworkTint`, and zero-recomposition bottom-edge `Canvas` progress hairline.
 - **Full Now Playing (`PlayerScreen.kt`):** Prominent rounded-square album artwork with responsive vertical height adaptation (`roomy = windowHeight >= 720.dp` yields redundant volume/inline-lyric extras on compact 640dp screens while keeping full controls on tall 870–970dp screens like POCO X6 5G), adaptive artwork backdrop, wavy seek bar, quality badge, and morphing bottom glass pill (`Lyrics`, `Sleep / Output / Comments`, `Queue`).
 - **Immersive Lyrics (`LyricsView.kt`):** Real word-level sync only when timing data exists (never fabricated), manual scroll override, and floating Midnight optical glass `Back to live` (`44dp`) return pill.
 - **Search (`SearchScreen.kt`, `SearchViewModel.kt`):** Glass search bar with debounced suggestions, source-gated live results, in-flight job cancellation, and `AtomicLong` generation guards eliminating stale search flashes.

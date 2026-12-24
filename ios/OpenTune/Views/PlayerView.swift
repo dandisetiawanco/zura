@@ -650,7 +650,7 @@ final class AVRoutePickerViewWrapper: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         picker.tintColor = UIColor.white.withAlphaComponent(0.7)
-        picker.activeTintColor = UIColor(red: 1, green: 0.353, blue: 0.396, alpha: 1)
+        picker.activeTintColor = UIColor(Theme.accent)
         picker.prioritizesVideoDevices = false
         addSubview(picker)
     }

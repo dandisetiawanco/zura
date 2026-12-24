@@ -1,55 +1,55 @@
-/* OpenTune's shared visual language: warm tonal surfaces, artwork accents,
+/* OpenTune's shared visual language: optical blue surfaces, artwork accents,
    generous rounded artwork, solid full-player controls and a glass mini-player. */
 @layer base {
   :root {
-    --ot-seed: #e53935;
-    --ot-accent-choice: #e53935;
+    --ot-seed: #0866ff;
+    --ot-accent-choice: #0866ff;
     --radius-artwork-small: 12px;
-    --radius-artwork-medium: 20px;
-    --radius-artwork-large: 28px;
+    --radius-artwork-medium: 15px;
+    --radius-artwork-large: 22px;
     --radius-nav-item: 22px;
     --radius-track-row: 14px;
     --header-emphasized: 800 clamp(30px, 4vw, 44px) / 1.1 var(--font-family);
     --title-2-emphasized: 700 22px / 28px var(--font-family);
     --body-reduced: 400 15px / 22px var(--font-family);
-    --player-pill-height: 68px;
+    --player-pill-height: 62px;
     /* The full player and audio details stand on dark in either mode: a pale key color, as dark mode's. */
-    --ot-key-on-dark: color-mix(in srgb, var(--ot-seed) 32%, #ffe0d5);
+    --ot-key-on-dark: color-mix(in srgb, var(--ot-seed) 32%, #b9e8ff);
   }
   :root[data-appearance='light'] {
     color-scheme: light;
-    --pageBG: color-mix(in srgb, var(--ot-seed) 3%, #fffaf6);
-    --pageBG-rgb: 255, 250, 246;
-    --systemPrimary: #201a19;
-    --systemSecondary: #655854;
-    --systemTertiary: #776764;
-    --systemQuaternary: #38241d24;
-    --systemQuinary: #38241d0b;
-    --keyColor: color-mix(in srgb, var(--ot-seed) 65%, #44211b);
-    --keyColor-rgb: 120, 57, 50;
-    --glassMaterialBackground: #fffaf6bf;
-    --glassMaterialShadowColor: #44211b20;
+    --pageBG: color-mix(in srgb, var(--ot-seed) 3%, #ffffff);
+    --pageBG-rgb: 244, 248, 255;
+    --systemPrimary: #080c14;
+    --systemSecondary: #334155;
+    --systemTertiary: #52627a;
+    --systemQuaternary: #001a4d24;
+    --systemQuinary: #001a4d0b;
+    --keyColor: color-mix(in srgb, var(--ot-seed) 65%, #0045d8);
+    --keyColor-rgb: 8, 102, 255;
+    --glassMaterialBackground: #ffffffbf;
+    --glassMaterialShadowColor: #0045d820;
     --glassMaterialInnerStroke: #fff;
     --glassMaterialInnerStrokeAlpha: .5;
-    --systemStandardThinMaterialSover: #fffaf6bc;
-    --systemStandardThickMaterialSover: #fffaf6ed;
-    --systemHeaderMaterialSover: #fffaf6eb;
+    --systemStandardThinMaterialSover: #ffffffbc;
+    --systemStandardThickMaterialSover: #ffffffed;
+    --systemHeaderMaterialSover: #ffffffeb;
     --navSidebarSelectedState: color-mix(in srgb, var(--ot-seed) 14%, transparent);
-    --tracklistHoverColor: #38241d0c;
-    --shelfBG: #38241d08;
-    --opaqueShelfBG: #f0e8e3;
-    --footerBg: #f0e8e3;
-    --genericJoeColor: #e8ded8;
-    --labelDivider: #38241d1f;
-    --vibrantDivider: #38241d30;
-    --searchBarBorderColor: #38241d28;
-    --segmentedControlBG: #38241d12;
-    --segmentedControlSelectedBG: #fffaf6;
-    --button-pill-color: #fffaf6;
-    --button-pill-background-color: #30201c;
-    --containerInnerStroke: #38241d;
+    --tracklistHoverColor: #001a4d0c;
+    --shelfBG: #001a4d08;
+    --opaqueShelfBG: #e9f0fc;
+    --footerBg: #e9f0fc;
+    --genericJoeColor: #d8eaff;
+    --labelDivider: #001a4d1f;
+    --vibrantDivider: #001a4d30;
+    --searchBarBorderColor: #001a4d28;
+    --segmentedControlBG: #001a4d12;
+    --segmentedControlSelectedBG: #ffffff;
+    --button-pill-color: #ffffff;
+    --button-pill-background-color: #0045d8;
+    --containerInnerStroke: #001a4d;
     --containerInnerStrokeAlpha: .12;
-    --skeleton-fill: #38241d10;
+    --skeleton-fill: #001a4d10;
     --skeleton-shimmer: #ffffff88;
     --systemRed: #ff3b30;
     --systemGreen: #28cd41;
@@ -65,35 +65,35 @@
   }
   :root[data-appearance='dark'] {
     color-scheme: dark;
-    --pageBG: color-mix(in srgb, var(--ot-seed) 4%, #11100f);
-    --pageBG-rgb: 17, 16, 15;
-    --systemPrimary: #f6ede9;
-    --systemSecondary: #c9bdb7;
-    --systemTertiary: #a99891;
+    --pageBG: color-mix(in srgb, var(--ot-seed) 4%, #080c14);
+    --pageBG-rgb: 8, 12, 20;
+    --systemPrimary: #ffffff;
+    --systemSecondary: #b9d2ee;
+    --systemTertiary: #9fb2cc;
     --systemQuaternary: #ffffff24;
     --systemQuinary: #ffffff0d;
-    --keyColor: color-mix(in srgb, var(--ot-seed) 32%, #ffe0d5);
-    --keyColor-rgb: 255, 183, 165;
-    --glassMaterialBackground: #272322ae;
+    --keyColor: color-mix(in srgb, var(--ot-seed) 32%, #b9e8ff);
+    --keyColor-rgb: 185, 232, 255;
+    --glassMaterialBackground: #001a4dae;
     --glassMaterialShadowColor: #00000060;
     --glassMaterialInnerStroke: #fff;
     --glassMaterialInnerStrokeAlpha: .22;
-    --systemStandardThinMaterialSover: #201c1aaf;
-    --systemStandardThickMaterialSover: #201c1aed;
-    --systemHeaderMaterialSover: #171412eb;
+    --systemStandardThinMaterialSover: #001940af;
+    --systemStandardThickMaterialSover: #001940ed;
+    --systemHeaderMaterialSover: #080c14eb;
     --navSidebarSelectedState: color-mix(in srgb, var(--keyColor) 17%, transparent);
     --tracklistHoverColor: #ffffff0f;
     --shelfBG: #ffffff08;
-    --opaqueShelfBG: #211d1b;
-    --footerBg: #211d1b;
-    --genericJoeColor: #302927;
+    --opaqueShelfBG: #101d34;
+    --footerBg: #101d34;
+    --genericJoeColor: #142644;
     --labelDivider: #ffffff1c;
     --vibrantDivider: #ffffff30;
     --searchBarBorderColor: #ffffff28;
     --segmentedControlBG: #ffffff16;
-    --segmentedControlSelectedBG: #51433d;
-    --button-pill-color: #211511;
-    --button-pill-background-color: #f6ede9;
+    --segmentedControlSelectedBG: #0045d8;
+    --button-pill-color: #080c14;
+    --button-pill-background-color: #ffffff;
     --containerInnerStroke: #fff;
     --containerInnerStrokeAlpha: .2;
     --skeleton-fill: #ffffff12;
@@ -135,7 +135,7 @@
 .ot-circle-button:disabled { opacity: .5; }
 .ot-quick-title { display: flex; align-items: center; justify-content: space-between; margin: 0 var(--body-gutter); }
 .ot-quick-title h2 { font: var(--title-2-emphasized); }
-.ot-quick-title + section { margin-top: 8px; }
+.ot-quick-title + section { padding-top: 10px; }
 .ot-quick-title + section > div:first-child { display: none; }
 .ot-home-links { display: flex; gap: 10px; flex-wrap: wrap; margin: 20px var(--body-gutter) 0; }
 .ot-home-links a { display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px; background: var(--systemQuinary); border-radius: 24px; font-weight: 600; transition: background-color .15s; }
@@ -158,11 +158,11 @@
 .ot-quality[data-lossless='true'] { color: #fff3ed; }
 .ot-quality[data-lossless='true'] span { background: linear-gradient(110deg, #ffffff88 25%, #fff 45%, #ffffff88 65%); background-size: 250% 100%; background-clip: text; color: transparent; animation: ot-beam 5s linear infinite; }
 @keyframes ot-beam { to { background-position: -250% 0; } }
-.ot-audio-details { position: fixed; inset: auto max(20px, calc((100vw - 560px)/2)) 24px; z-index: 10005; background: #292321; color: #f6ede9; border: 1px solid #ffffff28; border-radius: 28px; padding: 0; margin: 0; width: auto; max-height: min(80dvh, calc(100dvh - 48px)); overflow: hidden; }
+.ot-audio-details { position: fixed; inset: auto max(20px, calc((100vw - 560px)/2)) 24px; z-index: 10005; background: #292321; color: #ffffff; border: 1px solid #ffffff28; border-radius: 28px; padding: 0; margin: 0; width: auto; max-height: min(80dvh, calc(100dvh - 48px)); overflow: hidden; }
 .ot-audio-details[open] { display: flex; flex-direction: column; }
 .ot-audio-details header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 22px 22px 6px 28px; }
 .ot-audio-details h2 { font-size: 25px; font-weight: 700; }
-.ot-audio-details .ot-audio-close { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #ffffff14; color: #f6ede9; }
+.ot-audio-details .ot-audio-close { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #ffffff14; color: #ffffff; }
 .ot-audio-details .ot-audio-close:hover { background: #ffffff24; }
 .ot-audio-details .ot-audio-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 28px; }
 .ot-audio-details p { margin: 14px 0; overflow-wrap: anywhere; }
@@ -460,11 +460,11 @@
    blur smooths it, and a thin tint leaves the bent colours showing. A bright rim catches the light at
    the top left and a softer one at the bottom right. Elsewhere the frosted glass above stays. */
 .glass-pill[data-liquid]::before, .ot-arrow[data-liquid] {
-  -webkit-backdrop-filter: var(--liquid-filter) blur(5px) saturate(1.8) brightness(1.04);
-  backdrop-filter: var(--liquid-filter) blur(5px) saturate(1.8) brightness(1.04);
+  -webkit-backdrop-filter: var(--liquid-filter) blur(6px) saturate(1.28);
+  backdrop-filter: var(--liquid-filter) blur(6px) saturate(1.28);
 }
 .glass-pill[data-liquid]::before {
-  background-color: color-mix(in srgb, var(--glassMaterialBackground) 52%, transparent);
+  background-color: color-mix(in srgb, var(--glassMaterialBackground) 78%, transparent);
   background-image: linear-gradient(180deg, rgb(255 255 255 / .1), transparent 45%);
 }
 .ot-arrow[data-liquid] { background: color-mix(in srgb, var(--glassMaterialBackground) 45%, transparent); }
@@ -613,4 +613,24 @@ html[data-title-bar] :is([role='menu'], [role='dialog'], [role='alertdialog'], [
 .ot-titlebar[data-focused='false'] .ot-lights:not(:hover) .ot-light {
   background: color-mix(in srgb, var(--systemPrimary) 20%, transparent);
   box-shadow: none;
+}
+
+/* Optical light stays under the transport and never filters the controls. */
+.ot-side {
+  background: linear-gradient(155deg, #0095ff1f, transparent 42%), var(--glassMaterialBackground);
+  box-shadow: inset -1px 0 #b9e8ff40;
+  backdrop-filter: saturate(145%) blur(14px);
+}
+.ot-side [aria-current='page'] svg { color: white; }
+.ot-side [aria-current='page'] { background: #0866ff; color: white; }
+.glass-pill[data-liquid]::after {
+  box-shadow: inset 0 1px 1px #ffffffdb, inset 0 -1px 2px #b9e8ff70, 0 6px 18px #001a4d24;
+}
+[data-full-screen] > [aria-hidden='true']:first-child::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 86% 98% at 0 10%, transparent 84%, #00cfff36 97%, #ffffff5c 98%, transparent 99%),
+              linear-gradient(145deg, #0866ff80, #0045d836 46%, #001a4da8);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .ot-side, .glass-pill[data-liquid]::before { background: var(--opaqueShelfBG); backdrop-filter: none; }
 }

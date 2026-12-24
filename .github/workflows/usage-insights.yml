@@ -3,9 +3,7 @@ name: Usage API query report
 # Cloudflare's analytics, and the activity tables' highest rowid (two rows read).
 on:
   workflow_dispatch:
-  push:
-    branches: [fix/crossfade-automix]
-    paths: [".github/workflows/usage-insights.yml"]
+
 permissions:
   contents: read
 jobs:

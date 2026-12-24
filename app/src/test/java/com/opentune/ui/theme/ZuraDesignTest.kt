@@ -4,7 +4,6 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import com.opentune.ui.components.GlassQuality
 import com.opentune.ui.components.GlassRenderer
 import com.opentune.ui.components.renderer
 import org.junit.Assert.assertEquals
@@ -47,13 +46,12 @@ class ZuraDesignTest {
     }
 
     @Test fun glassRendererGracefullyDegradesAcrossDevicesAndModes() {
-        assertEquals(GlassRenderer.SOLID, GlassQuality.PERFORMANCE.renderer(api = 35, accelerated = true, reduceBlur = false, refraction = true))
-        assertEquals(GlassRenderer.SOLID, GlassQuality.BALANCED.renderer(api = 35, accelerated = false, reduceBlur = false, refraction = true))
-        assertEquals(GlassRenderer.SOLID, GlassQuality.ULTRA.renderer(api = 35, accelerated = true, reduceBlur = true, refraction = true))
-        assertEquals(GlassRenderer.SOLID, GlassQuality.BALANCED.renderer(api = 30, accelerated = true, reduceBlur = false, refraction = true))
-        assertEquals(GlassRenderer.FROST, GlassQuality.BALANCED.renderer(api = 31, accelerated = true, reduceBlur = false, refraction = true))
-        assertEquals(GlassRenderer.FROST, GlassQuality.ULTRA.renderer(api = 35, accelerated = true, reduceBlur = false, refraction = false))
-        assertEquals(GlassRenderer.LENS, GlassQuality.BALANCED.renderer(api = 35, accelerated = true, reduceBlur = false, refraction = true))
-        assertEquals(GlassRenderer.LENS, GlassQuality.ULTRA.renderer(api = 35, accelerated = true, reduceBlur = false, refraction = true))
+        assertEquals(GlassRenderer.SOLID, renderer(api = 35, accelerated = false, reduceBlur = false, refraction = true))
+        assertEquals(GlassRenderer.SOLID, renderer(api = 35, accelerated = true, reduceBlur = true, refraction = true))
+        assertEquals(GlassRenderer.SOLID, renderer(api = 30, accelerated = true, reduceBlur = false, refraction = true))
+        assertEquals(GlassRenderer.FROST, renderer(api = 31, accelerated = true, reduceBlur = false, refraction = true))
+        assertEquals(GlassRenderer.FROST, renderer(api = 35, accelerated = true, reduceBlur = false, refraction = false))
+        assertEquals(GlassRenderer.LENS, renderer(api = 35, accelerated = true, reduceBlur = false, refraction = true))
+        assertEquals(GlassRenderer.LENS, renderer(api = 35, accelerated = true, reduceBlur = false, refraction = true))
     }
 }

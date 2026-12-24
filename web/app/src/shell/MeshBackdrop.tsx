@@ -10,8 +10,8 @@ const backdrop =
 
 const FRAME_MS = 1000 / 30;
 const FADE_MS = 1200;
-/** Before the artwork is read, and when it can't be: a neutral dark grey. */
-const FALLBACK: Rgb[] = Array.from({ length: GRID * GRID }, () => [52, 52, 56]);
+/** Before the artwork is read, and when it can't be: deep ocean. */
+const FALLBACK: Rgb[] = Array.from({ length: GRID * GRID }, () => [0, 26, 77]);
 
 const reducedMotion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
 function useReducedMotion(): boolean {

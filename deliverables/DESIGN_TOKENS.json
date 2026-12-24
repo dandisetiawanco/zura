@@ -13,11 +13,13 @@
     "primary": {
       "zuraBlue": "#0866FF",
       "electricBlue": "#0095FF",
-      "opticalCyan": "#00D5FF",
+      "opticalCyan": "#00CFFF",
       "deepBlue": "#0045D8",
       "lightSurface": "#F4F8FF",
       "darkSurface": "#080C14",
-      "amoledSurface": "#000000"
+      "amoledSurface": "#000000",
+      "iceGlass": "#B9E8FF",
+      "deepOcean": "#001A4D"
     },
     "neutrals": {
       "white": "#FFFFFF",
@@ -64,7 +66,7 @@
       "textSecondary": "#A8B8D0",
       "textMuted": "#8DA2C0",
       "accentPrimary": "#3888FF",
-      "activeNavigation": "#00D5FF",
+      "activeNavigation": "#00CFFF",
       "glassTint": "#080C14"
     },
     "amoled": {
@@ -77,45 +79,100 @@
       "textSecondary": "#A8B8D0",
       "textMuted": "#8DA2C0",
       "accentPrimary": "#3888FF",
-      "activeNavigation": "#00D5FF",
+      "activeNavigation": "#00CFFF",
       "glassTint": "#090E18"
     }
   },
-  "glassQualityModes": {
-    "PERFORMANCE": {
-      "backdropSampling": false,
-      "refraction": false,
-      "ambientBackdropAnimation": false,
-      "minOpacity": 0.85
-    },
-    "BALANCED": {
-      "default": true,
-      "backdropSampling": true,
-      "refraction": true,
-      "highlightMode": "Highlight.Plain",
-      "artworkTintSupported": true,
-      "frameBudgetLateThresholdMs": 10
-    },
-    "ULTRA": {
-      "backdropSampling": true,
-      "refraction": true,
-      "highlightMode": "Highlight.Default",
-      "artworkTintSupported": true
-    }
-  },
   "wcagVerified": [
-    { "fg": "#080C14", "bg": "#FFFFFF", "ratio": 19.57, "level": "AAA" },
-    { "fg": "#080C14", "bg": "#F4F8FF", "ratio": 18.38, "level": "AAA" },
-    { "fg": "#F4F8FF", "bg": "#080C14", "ratio": 18.38, "level": "AAA" },
-    { "fg": "#F4F8FF", "bg": "#000000", "ratio": 19.65, "level": "AAA" },
-    { "fg": "#00D5FF", "bg": "#080C14", "ratio": 11.15, "level": "AAA" },
-    { "fg": "#00D5FF", "bg": "#000000", "ratio": 11.92, "level": "AAA" },
-    { "fg": "#334155", "bg": "#F4F8FF", "ratio": 9.72, "level": "AAA" },
-    { "fg": "#A8B8D0", "bg": "#080C14", "ratio": 9.72, "level": "AAA" },
-    { "fg": "#FFFFFF", "bg": "#0045D8", "ratio": 7.39, "level": "AAA" },
-    { "fg": "#0045D8", "bg": "#F4F8FF", "ratio": 6.94, "level": "AA" },
-    { "fg": "#3888FF", "bg": "#080C14", "ratio": 5.72, "level": "AA" },
-    { "fg": "#FFFFFF", "bg": "#0866FF", "ratio": 4.82, "level": "AA" },
-    { "fg": "#0866FF", "bg": "#F4F8FF", "ratio": 4.53, "level": "AA" }
-  ]
+    {
+      "fg": "#080C14",
+      "bg": "#FFFFFF",
+      "ratio": 19.57,
+      "level": "AAA"
+    },
+    {
+      "fg": "#080C14",
+      "bg": "#F4F8FF",
+      "ratio": 18.38,
+      "level": "AAA"
+    },
+    {
+      "fg": "#F4F8FF",
+      "bg": "#080C14",
+      "ratio": 18.38,
+      "level": "AAA"
+    },
+    {
+      "fg": "#F4F8FF",
+      "bg": "#000000",
+      "ratio": 19.72,
+      "level": "AAA"
+    },
+    {
+      "fg": "#00CFFF",
+      "bg": "#080C14",
+      "ratio": 10.6,
+      "level": "AAA"
+    },
+    {
+      "fg": "#00CFFF",
+      "bg": "#000000",
+      "ratio": 11.37,
+      "level": "AAA"
+    },
+    {
+      "fg": "#334155",
+      "bg": "#F4F8FF",
+      "ratio": 9.72,
+      "level": "AAA"
+    },
+    {
+      "fg": "#A8B8D0",
+      "bg": "#080C14",
+      "ratio": 9.72,
+      "level": "AAA"
+    },
+    {
+      "fg": "#FFFFFF",
+      "bg": "#0045D8",
+      "ratio": 7.39,
+      "level": "AAA"
+    },
+    {
+      "fg": "#0045D8",
+      "bg": "#F4F8FF",
+      "ratio": 6.94,
+      "level": "AA"
+    },
+    {
+      "fg": "#3888FF",
+      "bg": "#080C14",
+      "ratio": 5.72,
+      "level": "AA"
+    },
+    {
+      "fg": "#FFFFFF",
+      "bg": "#0866FF",
+      "ratio": 4.82,
+      "level": "AA"
+    },
+    {
+      "fg": "#0866FF",
+      "bg": "#F4F8FF",
+      "ratio": 4.53,
+      "level": "AA"
+    }
+  ],
+  "opticalMaterial": {
+    "automatic": true,
+    "roles": [
+      "Crystal",
+      "Ice",
+      "Azure",
+      "Porcelain",
+      "Midnight"
+    ],
+    "minLensApi": 33,
+    "minBlurApi": 31
+  }
 }

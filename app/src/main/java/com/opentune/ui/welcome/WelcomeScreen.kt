@@ -100,7 +100,6 @@ import com.opentune.data.model.Song
 import com.opentune.data.model.artworkAt
 import com.opentune.data.releases.NewReleases
 import com.opentune.data.settings.AppSettings
-import com.opentune.data.settings.GlassStyle
 import com.opentune.data.settings.ThemeMode
 import com.opentune.ui.BottomChrome
 import com.opentune.ui.ChromeTab
@@ -777,22 +776,6 @@ private fun LookStep(picks: List<ExploreFeed.Artist>) {
                 AppSettings.updateTheme { it.copy(colorFromArtwork = !it.colorFromArtwork) }
             }
         }
-        Label("Glass")
-        FlowRow(
-            Modifier.padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            GlassStyle.entries.forEach { g ->
-                ChoicePill(g.label, g == ui.glassStyle) { AppSettings.updateUi { it.copy(glassStyle = g) } }
-            }
-        }
-        Text(
-            ui.glassStyle.summary,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp),
-        )
         Spacer(Modifier.height(bottomInset() + 16.dp))
     }
 }

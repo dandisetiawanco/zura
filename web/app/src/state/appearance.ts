@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 export const ACCENTS = [
-  ['Red', '#e53935'], ['Amber', '#ff6f00'], ['Yellow', '#fdd835'], ['Green', '#43a047'],
+  ['Optical Blue', '#0866ff'], ['Red', '#e53935'], ['Amber', '#ff6f00'], ['Yellow', '#fdd835'], ['Green', '#43a047'],
   ['Teal', '#00897b'], ['Sky', '#039be5'], ['Indigo', '#3949ab'], ['Purple', '#8e24aa'],
   ['Pink', '#d81b60'], ['Brown', '#6d4c41'],
 ] as const;
@@ -14,16 +14,14 @@ export interface Appearance {
   playerBackground: 'mesh' | 'gradient' | 'echo';
   playerStyle: typeof PLAYER_STYLES[number];
   motion: boolean;
-  /** The floating pills bend what's behind them (Chromium only; frosted elsewhere). */
-  liquidGlass: boolean;
   /** A soft glow of the accent colour behind the top of Home, in dark mode. */
   homeGlow: boolean;
   /** Artist, album and playlist pages: the artwork's own colour, or always a dark or light shade of it. */
   pageTone: 'auto' | 'dark' | 'light';
 }
 export const DEFAULT_APPEARANCE: Appearance = {
-  mode: 'system', accent: '#e53935', pureBlack: true, artworkColors: true,
-  playerBackground: 'mesh', playerStyle: 'classic', motion: true, liquidGlass: true, homeGlow: false, pageTone: 'auto',
+  mode: 'system', accent: '#0866ff', pureBlack: true, artworkColors: true,
+  playerBackground: 'mesh', playerStyle: 'classic', motion: true, homeGlow: false, pageTone: 'auto',
 };
 export function appearanceOf(value: unknown): Appearance {
   const v = (value && typeof value === 'object' ? value : {}) as Partial<Appearance>;
@@ -35,7 +33,6 @@ export function appearanceOf(value: unknown): Appearance {
     playerBackground: ['mesh', 'gradient', 'echo'].includes(v.playerBackground ?? '') ? v.playerBackground! : 'mesh',
     playerStyle: PLAYER_STYLES.includes(v.playerStyle!) ? v.playerStyle! : 'classic',
     motion: typeof v.motion === 'boolean' ? v.motion : true,
-    liquidGlass: typeof v.liquidGlass === 'boolean' ? v.liquidGlass : true,
     homeGlow: typeof v.homeGlow === 'boolean' ? v.homeGlow : false,
     pageTone: ['auto', 'dark', 'light'].includes(v.pageTone ?? '') ? v.pageTone! : 'auto',
   };

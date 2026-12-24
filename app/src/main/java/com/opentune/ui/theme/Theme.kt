@@ -158,7 +158,10 @@ fun PlayerTheme(seed: Color?, settings: ThemeSettings, neutral: Boolean = false,
         background = Color(0xFF202023), surface = Color(0xFF202023), onSurface = Color.White,
         onBackground = Color.White, onSurfaceVariant = Color(0xFFCACACE),
         surfaceContainer = Color(0xFF2B2B2E), surfaceContainerHigh = Color(0xFF36363A),
-    ) else scheme
+    ) else scheme.copy(
+        primary = Color.White, onPrimary = ZuraPalette.ocean,
+        onSurface = Color.White, onSurfaceVariant = ZuraPalette.glacier.copy(alpha = 0.82f),
+    )
     val playerZura = remember(amoled, playerScheme.primary) {
         if (amoled) zuraAmoledColors(playerScheme.primary) else zuraDarkColors(playerScheme.primary)
     }
@@ -334,8 +337,8 @@ val AppTypography = Typography(
 val LyricsTextStyle = TextStyle(
     fontFamily = Outfit,
     fontSize = 34.sp,
-    lineHeight = 44.sp,
-    fontWeight = FontWeight.ExtraBold,
+    lineHeight = 46.sp,
+    fontWeight = FontWeight.Bold,
     letterSpacing = (-0.6).sp,
 )
 

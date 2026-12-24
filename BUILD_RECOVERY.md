@@ -1,3 +1,5 @@
+> Historical Android baseline at `09e2d932`. Results below predate the Optical Blue changes.
+
 # ZURA 2.0 Build Recovery & Toolchain Guide
 
 ## Summary

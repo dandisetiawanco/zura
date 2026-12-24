@@ -45,8 +45,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.opentune.BuildConfig
 import com.opentune.R
-import com.opentune.ui.components.GlassPerformance
-import com.opentune.ui.components.GlassQuality
 import com.opentune.ui.components.Support
 import com.opentune.ui.theme.AppIcons
 import com.opentune.ui.theme.Icon
@@ -73,21 +71,19 @@ internal object CommunityLinks {
 }
 
 /**
- * ZURA's final onboarding step: pick an optical glass quality tier and review
- * ZURA's local-first identity with clear GPL-3.0 upstream attribution.
+ * ZURA identity and upstream attribution.
  */
 @Composable
 internal fun CommunityStep(reduceMotion: Boolean) {
     val context = LocalContext.current
     val zura = LocalZuraColors.current
-    val currentQuality = GlassPerformance.quality
     var unopenable by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.height(topInset()))
         Column(Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
             StepTitle(
                 "Ready for ZURA",
-                "Choose how optical glass renders on this phone. You can fine-tune every setting later in Appearance and Motion.",
+                "Music, beautifully reimagined.",
             )
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 // Brand identity card.
@@ -118,68 +114,6 @@ internal fun CommunityStep(reduceMotion: Boolean) {
                             style = MaterialTheme.typography.bodySmall,
                             color = zura.textSecondary,
                         )
-                    }
-                }
-
-                // Optical glass quality selector.
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        "Optical glass quality",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = zura.textSecondary,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-                    )
-                    GlassQuality.entries.forEach { tier ->
-                        val active = currentQuality == tier
-                        val shape = RoundedCornerShape(16.dp)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .tile(shape, reduceMotion) { GlassPerformance.select(tier) }
-                                .background(if (active) zura.selectionFill else zura.surfaceElevated, shape)
-                                .border(
-                                    width = if (active) 1.5.dp else 1.dp,
-                                    color = if (active) zura.selectionBorder else zura.divider,
-                                    shape = shape,
-                                )
-                                .semantics(mergeDescendants = true) {
-                                    role = Role.RadioButton
-                                    selected = active
-                                }
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text(
-                                        tier.label,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = zura.textPrimary,
-                                    )
-                                    if (tier == GlassQuality.BALANCED) {
-                                        Text(
-                                            "Recommended",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = zura.navActive,
-                                            fontWeight = FontWeight.SemiBold,
-                                        )
-                                    }
-                                }
-                                Text(
-                                    tier.description,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = zura.textSecondary,
-                                    modifier = Modifier.padding(top = 2.dp),
-                                )
-                            }
-                            Icon(
-                                ImageVector.vectorResource(if (active) AppIcons.CheckCircle else AppIcons.RadioButtonUnchecked),
-                                null,
-                                Modifier.size(22.dp),
-                                tint = if (active) zura.actionPrimary else zura.textMuted,
-                            )
-                        }
                     }
                 }
 

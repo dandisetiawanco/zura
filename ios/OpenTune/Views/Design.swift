@@ -14,10 +14,9 @@ enum ArtworkPalette {
     private static let cache = NSCache<NSString, PaletteBox>()
     private final class PaletteBox { let colors: [Color]; init(_ c: [Color]) { colors = c } }
 
-    /** The fallback while a cover loads, or when it can't be read: the app's own dark rose. */
+    /** The fallback while a cover loads, or when it can't be read: Optical Blue. */
     static let fallback: [Color] = [
-        Color(red: 0.32, green: 0.10, blue: 0.16), Color(red: 0.18, green: 0.08, blue: 0.20),
-        Color(red: 0.12, green: 0.06, blue: 0.12), Color(red: 0.26, green: 0.08, blue: 0.12),
+        Theme.accent, Theme.ocean, Theme.ocean, Theme.accent,
     ]
 
     static func colors(for url: String?) async -> [Color] {
@@ -89,6 +88,12 @@ struct CoverBackdrop: View {
                 LinearGradient(colors: colors.isEmpty ? ArtworkPalette.fallback : colors, startPoint: .topLeading, endPoint: .bottomTrailing)
                     .opacity(0.65)
             }
+            RadialGradient(stops: [
+                .init(color: Theme.accent.opacity(0.12), location: 0),
+                .init(color: Theme.accent.opacity(0.48), location: 0.9),
+                .init(color: Theme.ice.opacity(0.36), location: 0.989),
+                .init(color: .clear, location: 1)
+            ], center: .topLeading, startRadius: 0, endRadius: 510)
             LinearGradient(stops: [.init(color: .black.opacity(0.05), location: 0), .init(color: .black.opacity(0.2), location: 0.5),
                                    .init(color: .black.opacity(0.5), location: 1)], startPoint: .top, endPoint: .bottom)
         }
@@ -182,7 +187,7 @@ extension View {
                 if let tint { shape.fill(tint) }
             }
         }
-        .overlay(shape.stroke(Color.primary.opacity(0.08), lineWidth: 0.5))
+        .overlay(shape.stroke(LinearGradient(colors: [.white.opacity(0.94), .clear, Theme.ice.opacity(0.55)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.8))
     }
 }
 
@@ -190,7 +195,7 @@ extension View {
 @available(iOS 26.0, *)
 private func liquidGlass(_ tint: Color?, _ interactive: Bool) -> Glass {
     var glass = Glass.regular
-    if let tint { glass = glass.tint(tint) }
+    glass = glass.tint(tint ?? Theme.accent.opacity(0.10))
     if interactive { glass = glass.interactive() }
     return glass
 }

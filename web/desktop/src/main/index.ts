@@ -31,7 +31,7 @@ import { Vault } from './vault.ts';
 import { YouTubeSession } from './youtube.ts';
 
 /**
- * NepTune for Windows, macOS and Linux, on Electron: the web player (web/app) in a window of
+ * ZURA for Windows, macOS and Linux, on Electron: the web player (web/app) in a window of
  * its own, with what the browser extension does for it done here in the main process
  * (bridge.ts). The page runs sandboxed and isolated, with no Node; it reaches this process
  * only through the preload's bridge, and only from the app's own origin.
@@ -41,7 +41,7 @@ protocol.registerSchemesAsPrivileged([
   { scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true, codeCache: true } },
 ]);
 
-app.setName('NepTune');
+app.setName('ZURA');
 
 const RENDERER = join(__dirname, '..', 'renderer');
 const PRELOAD = join(__dirname, '..', 'preload', 'index.cjs');
@@ -146,8 +146,8 @@ if (!app.requestSingleInstanceLock()) {
           buttons: ['Allow', 'Not now'],
           defaultId: 0,
           cancelId: 1,
-          message: 'Let NepTune reach these audio add-on hosts?',
-          detail: `${hosts.join('\n')}\n\nNepTune sends them only what an add-on lookup needs: no cookies and no account.`,
+          message: 'Let ZURA reach these audio add-on hosts?',
+          detail: `${hosts.join('\n')}\n\nZURA sends them only what an add-on lookup needs: no cookies and no account.`,
         };
         const { response } = window ? await dialog.showMessageBox(window, options) : await dialog.showMessageBox(options);
         return response === 0;
@@ -184,11 +184,11 @@ if (!app.requestSingleInstanceLock()) {
     if (kind === 'run') {
       spawn(file, [], { detached: true, stdio: 'ignore' }).unref();
       setTimeout(() => app.quit(), 800);
-      return 'The installer is open. NepTune closes so it can finish.';
+      return 'The installer is open. ZURA closes so it can finish.';
     }
     if (kind === 'replace-appimage') {
       const target = process.env.APPIMAGE;
-      if (!target) throw new Error('NepTune isn’t running from an AppImage.');
+      if (!target) throw new Error('ZURA isn’t running from an AppImage.');
       // Copied beside the old one first, so the last step is a rename on the same disk.
       const next = `${target}.update`;
       try {
@@ -198,7 +198,7 @@ if (!app.requestSingleInstanceLock()) {
       } catch {
         await rm(next, { force: true }).catch(() => undefined);
         shell.showItemInFolder(file);
-        return `NepTune can’t write to ${dirname(target)}. The checked AppImage is in the folder that opened: put it in place of the old one.`;
+        return `ZURA can’t write to ${dirname(target)}. The checked AppImage is in the folder that opened: put it in place of the old one.`;
       }
       app.relaunch({ execPath: target, args: process.argv.slice(1) });
       app.exit(0);
@@ -210,8 +210,8 @@ if (!app.requestSingleInstanceLock()) {
       return `The installer didn’t open (${problem}). It’s in the folder that opened.`;
     }
     return process.platform === 'darwin'
-      ? 'Drag NepTune into Applications, replacing the old one, then open it again.'
-      : 'Finish in the installer that opened, then open NepTune again.';
+      ? 'Drag ZURA into Applications, replacing the old one, then open it again.'
+      : 'Finish in the installer that opened, then open ZURA again.';
   }
 
   function createWindow(session: Session, data: string): BrowserWindow {
@@ -232,7 +232,7 @@ if (!app.requestSingleInstanceLock()) {
       minWidth: 380,
       minHeight: 560,
       show: false,
-      title: 'NepTune',
+      title: 'ZURA',
       backgroundColor: '#000000',
       icon: ICON,
       autoHideMenuBar: true,
@@ -327,17 +327,17 @@ if (!app.requestSingleInstanceLock()) {
     try {
       const icon = nativeImage.createFromPath(ICON).resize({ width: 18, height: 18 });
       const t = new Tray(icon);
-      t.setToolTip('NepTune');
+      t.setToolTip('ZURA');
       const command = (name: 'play-pause' | 'next' | 'previous') => () => window?.webContents.send('desktop:command', name);
       t.setContextMenu(
         Menu.buildFromTemplate([
-          { label: 'Show NepTune', click: showWindow },
+          { label: 'Show ZURA', click: showWindow },
           { type: 'separator' },
           { label: 'Play/Pause', click: command('play-pause') },
           { label: 'Next', click: command('next') },
           { label: 'Previous', click: command('previous') },
           { type: 'separator' },
-          { label: 'Quit NepTune', click: () => app.quit() },
+          { label: 'Quit ZURA', click: () => app.quit() },
         ]),
       );
       t.on('click', showWindow);

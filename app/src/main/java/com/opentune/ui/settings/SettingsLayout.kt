@@ -92,7 +92,8 @@ internal val SETTINGS_CATEGORIES = listOf(
     SettingsCategory(
         "look", "Appearance", "Theme, AMOLED, colour, page layout, language and icon", AppIcons.Palette,
         listOf(
-            "Theme" to listOf("Theme", "Material look", "Pure black", "Fonts & readability"),
+            "Theme" to listOf("Theme", "Pure black", "Fonts & readability"),
+            "Contrast" to listOf("Reduce transparency", "Solid system bars"),
             "Colour" to listOf("Color from artwork", "Material You", "Accent color", "Palette style", "Mini player takes the cover's colour"),
             "Pages" to listOf(
                 "Page layout", "Page buttons", "Full-screen playlist covers", "Playlist page background", "Liked Music cover",
@@ -102,16 +103,9 @@ internal val SETTINGS_CATEGORIES = listOf(
         ),
     ),
     SettingsCategory(
-        "glass", "Liquid Glass", "Optical quality, refraction, glass style, transparency and blur", AppIcons.BlurOn,
-        listOf(
-            "Optical glass" to listOf("Glass quality", "Glass style", "Reduce dynamic blur"),
-            "Surfaces and bars" to listOf("Frosted top edge", "Solid system bars", "Sheet style"),
-        ),
-    ),
-    SettingsCategory(
         "player", "Player", "Layout, background, cover art, Canvas, seek bar and what it shows", AppIcons.Album,
         listOf(
-            "Layout" to listOf("ZURA player preset", "Player layout", "Player background", "Player buttons", "Player beside the page"),
+            "Layout" to listOf("Player layout", "Player background", "Player buttons", "Player beside the page"),
             "Cover art" to listOf("Full-screen cover art", "Match background to cover", "Cover corners", "Glow under the cover", "Song change", "Album covers"),
             "Animated covers and Canvas" to listOf("Animated covers", "Moving cover art", "Animated covers on Wi-Fi only", "Moving covers on Home"),
             "Seek bar" to listOf("Wavy seek bar", "Seek bar waveform", "Lyric preview while seeking", "Seek bar thickness", "Seek bar handle", "Seek bar colour", "Seek bar time", "Song part marks"),
@@ -180,7 +174,7 @@ internal val SETTINGS_CATEGORIES = listOf(
 internal val SETTINGS_HOME = listOf(
     "You" to listOf("account", "history"),
     "Listening" to listOf("audio", "playback", "lyrics"),
-    "Look and feel" to listOf("look", "glass", "player", "motion"),
+    "Look and feel" to listOf("look", "player", "motion"),
     "Your music" to listOf("library", "data"),
     "App" to listOf("updates", "about"),
 )
