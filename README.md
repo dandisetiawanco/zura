@@ -49,8 +49,9 @@ Always verify downloaded installers against [`SHA256SUMS.txt`](https://github.co
 | **Android** | ARMv7 (`armeabi-v7a`) | **Available** | [ZURA-4.0.0-armeabi-v7a-release.apk](https://github.com/dandisetiawanco/zura/releases/download/v4.0.0/ZURA-4.0.0-armeabi-v7a-release.apk) |
 | **Android** | `x86_64` | **Available** | [ZURA-4.0.0-x86_64-release.apk](https://github.com/dandisetiawanco/zura/releases/download/v4.0.0/ZURA-4.0.0-x86_64-release.apk) |
 | **macOS** | Intel (`x86_64`) | **Available** *(ad-hoc signed)* | [ZURA-4.0.0-macos-intel.dmg](https://github.com/dandisetiawanco/zura/releases/download/v4.0.0/ZURA-4.0.0-macos-intel.dmg) |
-| **macOS** | Apple Silicon (`arm64`) | **Available** *(ad-hoc signed, ARM64 build)* | [ZURA-4.0.0-macos-arm64.dmg](https://github.com/dandisetiawanco/zura/releases/download/v4.0.0/ZURA-4.0.0-macos-arm64.dmg) |
-| **Windows** | `x64` / `arm64` | **Coming soon** *(built via Windows CI workflow)* | See [Releases](https://github.com/dandisetiawanco/zura/releases/tag/v4.0.0) once Windows CI attaches |
+| **macOS** | Apple Silicon (`arm64`) | **Available** *(ad-hoc signed, Apple Silicon runner build)* | [ZURA-4.0.0-macos-arm64.dmg](https://github.com/dandisetiawanco/zura/releases/download/v4.0.0/ZURA-4.0.0-macos-arm64.dmg) |
+| **Windows** | `x64` (Windows 10 / 11) | **Available** *(unsigned NSIS installer)* | [ZURA-4.0.0-windows-x64.exe](https://github.com/dandisetiawanco/zura/releases/download/v4.0.0/ZURA-4.0.0-windows-x64.exe) |
+| **Windows** | `arm64` (Windows 10 / 11 ARM) | **Available** *(unsigned NSIS installer)* | [ZURA-4.0.0-windows-arm64.exe](https://github.com/dandisetiawanco/zura/releases/download/v4.0.0/ZURA-4.0.0-windows-arm64.exe) |
 | **iOS / iPadOS** | Native SwiftUI (`arm64` / Simulator) | **Pending Apple signing** *(source & simulator validated)* | Build from `ios/` in Xcode (TestFlight pending Apple Developer signing) |
 
 ---
@@ -78,8 +79,9 @@ Always verify downloaded installers against [`SHA256SUMS.txt`](https://github.co
 3. **First-launch note:** Community builds without an Apple Developer ID certificate are ad-hoc signed and not Apple-notarized. On first launch, right-click **ZURA.app** in Applications and choose **Open** (or approve under **System Settings -> Privacy & Security**). Do not disable Gatekeeper or SIP.
 
 ### Windows 10 / 11
-1. Download the verified `ZURA-4.0.0-windows-x64.exe` (or `ZURA-4.0.0-windows-arm64.exe`) installer from [Releases](https://github.com/dandisetiawanco/zura/releases/latest) once published by the Windows CI workflow.
+1. Download `ZURA-4.0.0-windows-x64.exe` (standard 64-bit PCs) or `ZURA-4.0.0-windows-arm64.exe` (Windows on ARM) from [Releases](https://github.com/dandisetiawanco/zura/releases/latest).
 2. Verify its SHA-256 checksum against `SHA256SUMS.txt` and run the NSIS installer.
+3. **First-launch note:** Community Windows builds are currently unsigned; Windows SmartScreen may show an unknown-publisher prompt until you click **More info -> Run anyway**.
 
 ### iOS / iPadOS (Source Build)
 Signed IPA and TestFlight distribution require Apple Developer Program signing credentials and provisioning profiles. To run locally from source:

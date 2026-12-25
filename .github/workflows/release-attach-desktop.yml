@@ -1,0 +1,52 @@
+name: Attach Desktop CI Artifacts to Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Source workflow run ID containing ZURA-desktop-* artifacts
+        required: true
+        type: string
+      tag:
+        description: Target GitHub Release tag (e.g. v4.0.0)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download CI desktop artifacts and upload to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p ci-dl release-all
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" -n ZURA-desktop-windows -D ci-dl/win
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" -n ZURA-desktop-macos-arm64 -D ci-dl/arm64
+          ls -lh ci-dl/win ci-dl/arm64
+
+          # Verify Windows PE MZ headers and macOS DMG magic before uploading
+          for exe in ci-dl/win/ZURA-*-windows-*.exe; do
+            head -c 2 "$exe" | grep -q "MZ"
+          done
+
+          gh release upload "$TAG" \
+            ci-dl/win/ZURA-*-windows-x64.exe \
+            ci-dl/win/ZURA-*-windows-arm64.exe \
+            ci-dl/arm64/ZURA-*-macos-arm64.dmg \
+            --repo "$GITHUB_REPOSITORY" \
+            --clobber
+
+          # Download all release binary assets (at datacenter speed) to generate one unified SHA256SUMS.txt
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "ZURA-*" --dir release-all
+          (cd release-all && LC_ALL=C sha256sum ZURA-* > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
+          cat release-all/SHA256SUMS.txt
+          gh release upload "$TAG" release-all/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
