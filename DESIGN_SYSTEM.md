@@ -47,7 +47,7 @@ Implemented via `@Immutable ZuraSemanticColors` exposed through `LocalZuraColors
 4. **ZURA AMOLED (`#000000`):** Pure black canvas for OLED power savings paired with subtle midnight-blue elevation steps so glass and cards stay legible without grey haze.
 5. **Adaptive Artwork:** Optional Material Kolor seed quantization from playing album cover (off by default in ZURA to preserve brand identity; toggleable in Welcome and Settings > Appearance).
 
-All primary, secondary, muted, active navigation, error, and CTA foreground/background pairs are unit-tested for WCAG AA/AAA compliance in `app/src/test/java/com/opentune/ui/theme/ZuraDesignTest.kt`. Machine-readable tokens are exported in [deliverables/DESIGN_TOKENS.json](deliverables/DESIGN_TOKENS.json).
+All primary, secondary, muted, active navigation, error, and CTA foreground/background pairs are unit-tested for WCAG AA/AAA compliance in `app/src/test/java/com/ngoprek/zura/ui/theme/ZuraDesignTest.kt`. Machine-readable tokens are exported in [deliverables/DESIGN_TOKENS.json](deliverables/DESIGN_TOKENS.json).
 
 ---
 
