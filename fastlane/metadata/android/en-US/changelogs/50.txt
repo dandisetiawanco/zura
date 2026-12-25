@@ -1,0 +1,7 @@
+ZURA 2.0.0: Signature Optical V2
+
+- Redesigned Now Playing with a unified sculptural optical glass player surface, clean horizontal white seekbar, and Shuffle, Previous, Play/Pause, Next, Repeat controls.
+- Introduced Pure Lyrics: a calm, distraction-free full-screen lyrics view with compact header and contextual menu for translation, sharing, and timing sync.
+- Redesigned Home with a compact ZURA wordmark header, unified quick-access rail, asymmetric optical-navy listening spotlight, and mixed-hierarchy Recently Played.
+- Upgraded typography with static Outfit weights (Regular, Medium, SemiBold, Bold) and enforced the controlled ZURA Optical Blue palette across Light, Dark, and AMOLED modes.
+- Removed comments from the visible interface and preserved full playback, streaming, downloads, Telegram, and automatic optical glass performance.

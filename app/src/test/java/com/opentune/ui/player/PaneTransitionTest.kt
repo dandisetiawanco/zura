@@ -108,7 +108,7 @@ class PaneTransitionTest {
         assertTrue("Cover must move during the transition instead of appearing in the corner later", middle.width < start.width * .95f)
         compose.mainClock.advanceTimeBy(600)
         compose.onNodeWithTag("pane-cover-flight").assertDoesNotExist()
-        compose.onNodeWithContentDescription(pane).performClick()
+        compose.onNodeWithContentDescription(if (pane == "Lyrics") "Back" else pane).performClick()
         compose.mainClock.advanceTimeByFrame()
         val returning = compose.onNodeWithTag("pane-cover-flight").fetchSemanticsNode().boundsInRoot
         compose.mainClock.advanceTimeBy(96)

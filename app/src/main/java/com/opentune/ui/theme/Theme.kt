@@ -20,8 +20,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import com.opentune.R
-import androidx.compose.ui.text.ExperimentalTextApi
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -57,9 +55,10 @@ val LocalArtworkSeed = compositionLocalOf<Color?> { null }
  */
 @Composable
 fun songAccents(): Pair<Color, Color> {
-    val seed = LocalArtworkSeed.current
+    val themeSettings by com.opentune.data.settings.AppSettings.theme.collectAsState()
+    val seed = LocalArtworkSeed.current?.takeIf { themeSettings.colorFromArtwork }
     val theme = MaterialTheme.colorScheme
-    if (seed == null) return theme.primary to theme.tertiary
+    if (seed == null) return ZuraPalette.signatureBlue to ZuraPalette.crystalCyan
     val scheme = rememberDynamicColorScheme(
         seedColor = seed,
         isDark = theme.background.red + theme.background.green + theme.background.blue < 1.5f,
@@ -143,30 +142,45 @@ fun OpenTuneTheme(
 @Composable
 fun PlayerTheme(seed: Color?, settings: ThemeSettings, neutral: Boolean = false, active: Boolean = true, content: @Composable () -> Unit) {
     val expressive = expressiveLook()
-    val scheme = rememberDynamicColorScheme(
-        seedColor = seed ?: Color(settings.seedColor),
-        isDark = true,
-        isAmoled = settings.pureBlack,
-        // The Material look keeps the cover's own colour in the buttons over near-neutral
-        // backgrounds (Content), where Vibrant shifts the hue and tints the whole player.
-        style = if (expressive) PaletteStyle.Content else PaletteStyle.Vibrant,
-    )
     val amoled = settings.playerBackground == com.opentune.data.settings.PlayerBackground.AMOLED
-    // Keep artwork-derived background tones even when the layout uses white controls.
+    val optical = settings.playerBackground == com.opentune.data.settings.PlayerBackground.OPTICAL
+    val useArtworkPalette = settings.colorFromArtwork && !optical && seed != null
+    val scheme = if (useArtworkPalette) {
+        rememberDynamicColorScheme(
+            seedColor = seed!!,
+            isDark = true,
+            isAmoled = settings.pureBlack,
+            style = if (expressive) PaletteStyle.Content else PaletteStyle.Vibrant,
+        )
+    } else {
+        androidx.compose.material3.darkColorScheme().zura(dark = true)
+    }
     val playerScheme = if (neutral) scheme.copy(
         primary = Color.White, onPrimary = Color.Black, secondary = Color.White, tertiary = Color.White,
         background = Color(0xFF202023), surface = Color(0xFF202023), onSurface = Color.White,
         onBackground = Color.White, onSurfaceVariant = Color(0xFFCACACE),
         surfaceContainer = Color(0xFF2B2B2E), surfaceContainerHigh = Color(0xFF36363A),
     ) else scheme.copy(
-        primary = Color.White, onPrimary = ZuraPalette.ocean,
-        onSurface = Color.White, onSurfaceVariant = ZuraPalette.glacier.copy(alpha = 0.82f),
+        primary = Color.White,
+        onPrimary = ZuraPalette.opticalNavy,
+        primaryContainer = if (useArtworkPalette) scheme.primaryContainer else Color(0xFF0A3A8C),
+        onPrimaryContainer = Color.White,
+        secondary = if (useArtworkPalette) scheme.secondary else ZuraPalette.iceBlue,
+        tertiary = if (useArtworkPalette) scheme.tertiary else ZuraPalette.crystalCyan,
+        background = if (amoled) Color.Black else ZuraPalette.opticalNavy,
+        surface = if (amoled) Color.Black else ZuraPalette.midnightBlue,
+        onSurface = Color.White,
+        onBackground = Color.White,
+        onSurfaceVariant = ZuraPalette.iceBlue.copy(alpha = 0.84f),
+        surfaceContainer = Color(0xFF0A1F4A),
+        surfaceContainerHigh = Color(0xFF0E2A5C),
+        surfaceContainerHighest = Color(0xFF153875),
     )
     val playerZura = remember(amoled) {
-        if (amoled) zuraAmoledColors(ZuraPalette.primaryBlue) else zuraDarkColors(ZuraPalette.primaryBlue)
+        if (amoled) zuraAmoledColors(ZuraPalette.signatureBlue) else zuraDarkColors(ZuraPalette.signatureBlue)
     }
     MaterialTheme(
-        colorScheme = if (!active) MaterialTheme.colorScheme else if (amoled) rememberSteadyScheme(playerScheme.toPureBlack()) else playerScheme.animated(),
+        colorScheme = if (!active) MaterialTheme.colorScheme else if (amoled) rememberSteadyScheme(playerScheme.zuraAmoled().copy(primary = Color.White, onPrimary = Color.Black)) else playerScheme.animated(),
         motionScheme = motionFor(expressive),
         typography = rememberAppTypography(settings),
         shapes = shapesFor(expressive),
@@ -298,48 +312,55 @@ internal fun ColorScheme.sameColorsAs(other: ColorScheme): Boolean = this === ot
         onTertiaryFixedVariant == other.onTertiaryFixedVariant
     )
 
-private val baseType = Typography()
-
 /**
- * Outfit, OpenTune's typeface: a geometric sans with round, open letters
- * (SIL Open Font License; see third_party/outfit). One variable font file,
- * instanced at the weights the app uses.
+ * Outfit, ZURA's contemporary geometric sans-serif (SIL Open Font License 1.1; see third_party/outfit).
+ * Bundled as dedicated static TrueType weight files (400/500/600/700) so OEM font engines
+ * (such as Xiaomi HyperOS) never fall back to a variable font's weight-100 thin master.
  */
-@OptIn(ExperimentalTextApi::class)
 val Outfit = FontFamily(
-    listOf(300, 400, 500, 600, 700, 800).map { w ->
-        Font(R.font.outfit_variable, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
-    },
+    Font(R.font.outfit_regular, FontWeight.Light),
+    Font(R.font.outfit_regular, FontWeight.Normal),
+    Font(R.font.outfit_medium, FontWeight.Medium),
+    Font(R.font.outfit_semibold, FontWeight.SemiBold),
+    Font(R.font.outfit_bold, FontWeight.Bold),
+    Font(R.font.outfit_bold, FontWeight.ExtraBold),
 )
-
-private fun TextStyle.outfit(weight: FontWeight? = null, spacing: Float? = null) =
-    copy(fontFamily = Outfit, fontWeight = weight ?: fontWeight, letterSpacing = spacing?.sp ?: letterSpacing)
 
 val AppTypography = Typography(
-    displayLarge = baseType.displayLarge.outfit(FontWeight.Bold, -0.5f),
-    displayMedium = baseType.displayMedium.outfit(FontWeight.Bold, -0.5f),
-    displaySmall = baseType.displaySmall.outfit(FontWeight.Bold, -0.5f),
-    headlineLarge = baseType.headlineLarge.outfit(FontWeight.Bold, -0.5f),
-    headlineMedium = baseType.headlineMedium.outfit(FontWeight.Bold, -0.25f),
-    headlineSmall = baseType.headlineSmall.outfit(FontWeight.SemiBold, -0.25f),
-    titleLarge = baseType.titleLarge.outfit(FontWeight.SemiBold, -0.1f),
-    titleMedium = baseType.titleMedium.outfit(FontWeight.SemiBold),
-    titleSmall = baseType.titleSmall.outfit(FontWeight.SemiBold),
-    bodyLarge = baseType.bodyLarge.outfit(),
-    bodyMedium = baseType.bodyMedium.outfit(),
-    bodySmall = baseType.bodySmall.outfit(),
-    labelLarge = baseType.labelLarge.outfit(FontWeight.Medium),
-    labelMedium = baseType.labelMedium.outfit(FontWeight.Medium),
-    labelSmall = baseType.labelSmall.outfit(FontWeight.Medium),
+    displayLarge = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.SemiBold, fontSize = 38.sp, lineHeight = 44.sp, letterSpacing = (-0.6).sp),
+    displayMedium = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.SemiBold, fontSize = 36.sp, lineHeight = 42.sp, letterSpacing = (-0.5).sp),
+    displaySmall = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.SemiBold, fontSize = 34.sp, lineHeight = 40.sp, letterSpacing = (-0.5).sp),
+    headlineLarge = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.SemiBold, fontSize = 32.sp, lineHeight = 38.sp, letterSpacing = (-0.45).sp),
+    headlineMedium = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.SemiBold, fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = (-0.35).sp),
+    headlineSmall = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 30.sp, letterSpacing = (-0.25).sp),
+    titleLarge = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = (-0.2).sp),
+    titleMedium = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.Medium, fontSize = 17.sp, lineHeight = 23.sp, letterSpacing = (-0.1).sp),
+    titleSmall = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 20.sp, letterSpacing = 0.sp),
+    bodyLarge = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 22.sp, letterSpacing = 0.sp),
+    bodyMedium = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 21.sp, letterSpacing = 0.sp),
+    bodySmall = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.Normal, fontSize = 13.5.sp, lineHeight = 18.sp, letterSpacing = 0.sp),
+    labelLarge = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 19.sp, letterSpacing = 0.sp),
+    labelMedium = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 17.sp, letterSpacing = 0.sp),
+    labelSmall = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.1.sp),
 )
 
-/** Large, heavy lyric lines, read at a glance from arm's length. */
+/** Explicit ZURA Optical semantic type roles shared across flagship surfaces. */
+object ZuraTypography {
+    val heroHeading = AppTypography.displaySmall
+    val sectionHeading = AppTypography.headlineSmall
+    val trackTitle = AppTypography.titleMedium
+    val playerTitle = AppTypography.headlineMedium
+    val artistName = AppTypography.bodyMedium
+    val metadata = AppTypography.labelMedium
+}
+
+/** Expressive, highly legible active lyric line (30–36sp, SemiBold). */
 val LyricsTextStyle = TextStyle(
     fontFamily = Outfit,
-    fontSize = 30.sp,
-    lineHeight = 38.sp,
-    fontWeight = FontWeight.Bold,
-    letterSpacing = (-0.5).sp,
+    fontSize = 32.sp,
+    lineHeight = 42.sp,
+    fontWeight = FontWeight.SemiBold,
+    letterSpacing = (-0.45).sp,
 )
 
 /** Figures of one width, for numbers that change while they're on screen (times, percentages), so they don't jiggle. */
@@ -348,7 +369,7 @@ val TextStyle.tabular: TextStyle get() = copy(fontFeatureSettings = "tnum")
 @Composable
 fun rememberSeedSwatches(colors: List<Int>): List<Color> = remember(colors) { colors.map { Color(it) } }
 
-/** System sans avoids thin OEM/variable-font rendering; imported files fall back safely if removed. */
+/** Static Outfit avoids thin OEM variable-font rendering; imported files fall back safely if removed. */
 @Composable
 internal fun rememberAppFont(settings: ThemeSettings): FontFamily {
     val context = LocalContext.current
@@ -361,7 +382,7 @@ internal fun rememberAppFont(settings: ThemeSettings): FontFamily {
             com.opentune.data.settings.AppFont.CUSTOM -> runCatching {
                 val file = requireNotNull(ImportedFonts.file(context, settings.customFontId))
                 FontFamily(requireNotNull(android.graphics.Typeface.Builder(file).build()))
-            }.getOrDefault(FontFamily.SansSerif)
+            }.getOrDefault(Outfit)
         }
     }
 }

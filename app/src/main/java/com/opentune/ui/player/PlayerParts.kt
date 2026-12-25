@@ -207,6 +207,8 @@ fun PlayerBackdrop(
     fullCoverArt: Boolean = true,
     /** How much of the full cover shows, read while drawing: it fades as the video's box grows out of it. */
     fullCoverAlpha: () -> Float = { 1f },
+    /** Calm deep optical environment when Pure Lyrics is showing. */
+    lyricsMode: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val ui by com.opentune.data.settings.AppSettings.ui.collectAsState()
@@ -227,9 +229,12 @@ fun PlayerBackdrop(
             when (style) {
                 PlayerBackground.AMOLED -> Unit
                 PlayerBackground.OPTICAL -> com.opentune.ui.components.OpticalEnvironment(
-                    variant = if (zura.isAmoled) com.opentune.ui.components.OpticalVariant.AMOLED
-                    else com.opentune.ui.components.OpticalVariant.PLAYER,
-                    ambient = { tones.now().second },
+                    variant = when {
+                        zura.isAmoled -> com.opentune.ui.components.OpticalVariant.AMOLED
+                        lyricsMode -> com.opentune.ui.components.OpticalVariant.LYRICS
+                        else -> com.opentune.ui.components.OpticalVariant.PLAYER
+                    },
+                    ambient = { null },
                     modifier = Modifier.matchParentSize(),
                 )
                 PlayerBackground.ECHO_GLOW -> EchoGlowBackground(animate && playing, Modifier.matchParentSize(), { tones.now().lights }, { tones.now().base })
@@ -1108,6 +1113,8 @@ fun SeekBar(
     showTimes: Boolean = true,
     /** Called with true while the bar is being scrubbed, false when the finger lifts. */
     onScrubbing: ((Boolean) -> Unit)? = null,
+    /** Flagship ZURA Optical clean white horizontal progress track (reference image 4). */
+    opticalClean: Boolean = false,
 ) {
     var dragFraction by remember(durationMs) { mutableStateOf<Float?>(null) }
     // Where the finger let go (or tapped), held until the player has got there: the seek takes
@@ -1137,25 +1144,32 @@ fun SeekBar(
     val phaseState = if (wavy && playing) rememberWavePhase() else null
     val amplitude by animateFloatAsState(if (wavy && playing && dragFraction == null) 1f else 0f, tween(400), label = "amp")
     val look = AppSettings.ui.collectAsState().value
-    val base = look.seekbarThickness.dp.dp
-    val trackHeight by animateDpAsState(if (dragFraction != null) base * 2 else base, animationSpec = spring(dampingRatio = 0.78f, stiffness = 480f), label = "track")
+    val base = if (opticalClean) 4.5.dp else look.seekbarThickness.dp.dp
+    val trackHeight by animateDpAsState(if (dragFraction != null) (if (opticalClean) 7.dp else base * 2) else base, animationSpec = spring(dampingRatio = 0.78f, stiffness = 480f), label = "track")
     // The dot rides the track; the line stands across it; "While dragging" only shows while held.
-    val thumbShown = when (look.seekbarThumb) {
+    val thumbShown = if (opticalClean) true else when (look.seekbarThumb) {
         com.opentune.data.settings.SeekbarThumb.DOT, com.opentune.data.settings.SeekbarThumb.LINE -> dragFraction == null
         com.opentune.data.settings.SeekbarThumb.TOUCH -> dragFraction != null
         com.opentune.data.settings.SeekbarThumb.NONE -> false
     }
-    val thumbRadius by animateDpAsState(if (thumbShown) maxOf(7.dp, base * 0.9f + 3.dp) else 0.dp, label = "thumb")
-    val lineThumb = look.seekbarThumb == com.opentune.data.settings.SeekbarThumb.LINE
-    val active = when (look.seekbarColor) {
+    val thumbRadius by animateDpAsState(
+        when {
+            !thumbShown -> 0.dp
+            opticalClean -> if (dragFraction != null) 8.5.dp else 6.5.dp
+            else -> maxOf(7.dp, base * 0.9f + 3.dp)
+        },
+        label = "thumb",
+    )
+    val lineThumb = !opticalClean && look.seekbarThumb == com.opentune.data.settings.SeekbarThumb.LINE
+    val active = if (opticalClean) Color.White else when (look.seekbarColor) {
         com.opentune.data.settings.SeekbarColor.PLAIN -> MaterialTheme.colorScheme.onSurface
         else -> MaterialTheme.colorScheme.primary
     }
     val gradientEnd = MaterialTheme.colorScheme.tertiary
-    val gradient = look.seekbarColor == com.opentune.data.settings.SeekbarColor.GRADIENT
-    val shownMarks = if (look.seekbarMarks) marks else emptyList()
-    val inactive = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.23f)
-    val bufferedColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
+    val gradient = !opticalClean && look.seekbarColor == com.opentune.data.settings.SeekbarColor.GRADIENT
+    val shownMarks = if (!opticalClean && look.seekbarMarks) marks else emptyList()
+    val inactive = if (opticalClean) Color.White.copy(alpha = 0.28f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.23f)
+    val bufferedColor = if (opticalClean) Color.White.copy(alpha = 0.36f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
     val markDot = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
 
     val seekHaptics = com.opentune.ui.components.rememberHaptics()
@@ -1572,8 +1586,12 @@ fun SeekBar(
         val elapsedSeconds by remember(durationMs) {
             derivedStateOf { (((dragFraction ?: heldFraction)?.times(durationMs)?.toLong() ?: position()) / 1000) }
         }
-        if (showTimes && look.seekbarTime != com.opentune.data.settings.SeekbarTime.HIDDEN) {
-            val timeStyle = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
+        if (showTimes && (opticalClean || look.seekbarTime != com.opentune.data.settings.SeekbarTime.HIDDEN)) {
+            val timeStyle = MaterialTheme.typography.labelMedium.copy(
+                fontFeatureSettings = "tnum",
+                fontWeight = if (opticalClean) FontWeight.Medium else MaterialTheme.typography.labelMedium.fontWeight,
+            )
+            val timeColor = if (opticalClean) Color.White.copy(alpha = 0.90f) else MaterialTheme.colorScheme.onSurfaceVariant
             val measurer = androidx.compose.ui.text.rememberTextMeasurer()
             val density = LocalDensity.current
             // Reserve identical, stable side columns using the whole track's length.
@@ -1582,9 +1600,9 @@ fun SeekBar(
                 val sample = if (durationMs > 0) "-" + formatTime(durationMs) else "--:--"
                 with(density) { (measurer.measure(sample, timeStyle).size.width + 8.dp.roundToPx()).toDp() }
             }
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(top = if (opticalClean) 2.dp else 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(if (loading) "--:--" else formatTime(elapsedSeconds * 1000), modifier = Modifier.width(timeWidth),
-                    style = timeStyle, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    style = timeStyle, color = timeColor, maxLines = 1)
                 // Keep this button below the seek target, including its minimum touch bounds.
                 quality?.let { Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { it() } }
                 Text(
@@ -1596,7 +1614,7 @@ fun SeekBar(
                     modifier = Modifier.width(timeWidth),
                     style = timeStyle,
                     textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = timeColor,
                     maxLines = 1,
                 )
             }
@@ -1694,8 +1712,9 @@ fun MiniPlayer(
     val colourFromCover = com.opentune.data.settings.AppSettings.ui.collectAsState().value.miniPlayerTint
     // The Material look's card is one solid tonal surface, like the bar it sits on.
     val expressive = com.opentune.ui.theme.expressiveLook()
+    val zura = com.opentune.ui.theme.LocalZuraColors.current
     val solid = MaterialTheme.colorScheme.surfaceContainerHigh
-    val tint = if (expressive) solid else Color.Unspecified
+    val tint = if (expressive) solid else zura.glassSurfaceDense.copy(alpha = if (zura.isDark) 0.78f else 0.90f)
     val replicaFace = if (expressive) solid else androidx.compose.ui.graphics.lerp(solid, if (colourFromCover) seed ?: solid else solid, 0.14f)
     val landing: Modifier = if (replica) Modifier else with(com.opentune.ui.components.PlayerMorph) { Modifier.miniLanding().hiddenWhilePulled() }
     if (inline) {

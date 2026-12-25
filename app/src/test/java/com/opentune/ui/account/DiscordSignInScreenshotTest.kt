@@ -7,6 +7,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import com.opentune.data.settings.AppSettings
 import com.opentune.data.settings.ThemeMode
 import com.opentune.data.settings.ThemeSettings
 import com.opentune.ui.theme.OpenTuneTheme
@@ -26,6 +28,7 @@ class DiscordSignInScreenshotTest {
     @get:Rule val compose = createAndroidComposeRule<androidx.activity.ComponentActivity>()
 
     @Test fun form() {
+        AppSettings.init(ApplicationProvider.getApplicationContext<android.app.Application>())
         compose.setContent {
             OpenTuneTheme(ThemeSettings(mode = ThemeMode.DARK, dynamicColor = false)) {
                 DiscordLoginScreen(onDone = {})
@@ -38,6 +41,7 @@ class DiscordSignInScreenshotTest {
         org.junit.Assert.assertEquals(page.height - 64f * compose.activity.resources.displayMetrics.density, browser.height, 1f)
         compose.onNodeWithContentDescription("Sign-in help").performClick()
         compose.mainClock.advanceTimeBy(1000)
+        compose.waitForIdle()
         compose.onNodeWithText("Use ZURA's form").assertIsDisplayed().performClick()
         compose.mainClock.advanceTimeBy(1000)
         compose.waitForIdle()

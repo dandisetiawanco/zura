@@ -13,25 +13,32 @@ import androidx.compose.ui.graphics.Color
  * and crisp white typography/highlights.
  */
 object ZuraPalette {
-    val primaryBlue = Color(0xFF0866FF)
-    val electricBlue = Color(0xFF0095FF)
-    val opticalCyan = Color(0xFF00CFFF)
-    val ice = Color(0xFFB9E8FF)
-    val ocean = Color(0xFF001A4D)
-    val deepBlue = Color(0xFF0045D8)
-    val porcelain = Color(0xFFF4F8FF)
+    val signatureBlue = Color(0xFF0866FF)
+    val electricBlue = Color(0xFF007BFF)
+    val deepCobalt = Color(0xFF0045D8)
+    val opticalNavy = Color(0xFF001A4D)
+    val midnightBlue = Color(0xFF071C3D)
+    val crystalCyan = Color(0xFF00CFFF)
+    val iceBlue = Color(0xFFB9E8FF)
     val pureWhite = Color(0xFFFFFFFF)
-    val glacierSurface = porcelain
-    val midnightSurface = Color(0xFF080C14)
+    val porcelain = Color(0xFFF7F9FC)
+    val nearBlack = Color(0xFF080C14)
     val amoledSurface = Color(0xFF000000)
 
-    // Backwards-compatible aliases used across ZURA components.
-    val blue = primaryBlue
+    // Semantic aliases preserved for ZURA components and shared multiplatform tokens.
+    val primaryBlue = signatureBlue
+    val opticalCyan = crystalCyan
+    val ice = iceBlue
+    val ocean = opticalNavy
+    val deepBlue = deepCobalt
+    val glacierSurface = porcelain
+    val midnightSurface = nearBlack
+    val blue = signatureBlue
     val azure = electricBlue
-    val cyan = opticalCyan
-    val cobalt = deepBlue
+    val cyan = crystalCyan
+    val cobalt = deepCobalt
     val glacier = porcelain
-    val midnight = midnightSurface
+    val midnight = nearBlack
 
     val success = Color(0xFF0E9F6E)
     val successDark = Color(0xFF34D399)
@@ -88,88 +95,88 @@ data class ZuraSemanticColors(
     val divider: Color,
 )
 
-fun zuraLightColors(accent: Color = ZuraPalette.primaryBlue): ZuraSemanticColors = ZuraSemanticColors(
+fun zuraLightColors(accent: Color = ZuraPalette.signatureBlue): ZuraSemanticColors = ZuraSemanticColors(
     isDark = false,
     isAmoled = false,
     canvas = ZuraPalette.porcelain,
     surfaceElevated = ZuraPalette.pureWhite,
     surfaceCard = ZuraPalette.pureWhite,
-    surfaceSubtle = Color(0xFFE9F1FF),
+    surfaceSubtle = Color(0xFFECF2FA),
     actionPrimary = accent,
     onActionPrimary = ZuraPalette.pureWhite,
-    actionSecondary = Color(0xFFDCEBFF),
-    onActionSecondary = ZuraPalette.deepBlue,
-    accentText = ZuraPalette.deepBlue,
-    textPrimary = ZuraPalette.midnightSurface,
-    textSecondary = Color(0xFF2E3D55),
-    textMuted = Color(0xFF4E617D),
-    glassSurface = Color(0x75FFFFFF),
-    glassSurfaceDense = Color(0xE6FFFFFF),
-    glassBorder = Color(0x1A080C14),
+    actionSecondary = Color(0xFFE1EDFF),
+    onActionSecondary = ZuraPalette.deepCobalt,
+    accentText = ZuraPalette.deepCobalt,
+    textPrimary = ZuraPalette.nearBlack,
+    textSecondary = Color(0xFF2D3C54),
+    textMuted = Color(0xFF4F607A),
+    glassSurface = Color(0xCCFFFFFF),
+    glassSurfaceDense = Color(0xEBFFFFFF),
+    glassBorder = Color(0x1C080C14),
     glassSpecularTop = ZuraPalette.pureWhite,
-    glassSpecularBottom = Color(0x99FFFFFF),
-    glassFilmCrystal = Color(0x29FFFFFF),
-    glassFilmIce = Color(0x75FFFFFF),
-    glassFilmAzure = Color(0x850866FF),
-    glassFilmMidnight = Color(0x80080C14),
-    glassFilmPorcelain = Color(0xE6FFFFFF),
-    opticalShadow = ZuraPalette.deepBlue.copy(alpha = 0.14f),
-    navActive = ZuraPalette.primaryBlue,
+    glassSpecularBottom = Color(0xB3FFFFFF),
+    glassFilmCrystal = Color(0x52FFFFFF),
+    glassFilmIce = Color(0xB8F7F9FC),
+    glassFilmAzure = Color(0x8A0866FF),
+    glassFilmMidnight = Color(0xA6071C3D),
+    glassFilmPorcelain = Color(0xEBFFFFFF),
+    opticalShadow = ZuraPalette.opticalNavy.copy(alpha = 0.14f),
+    navActive = ZuraPalette.signatureBlue,
     navActiveContainer = Color(0x1F0866FF),
-    navInactive = Color(0xFF43556F),
-    selectionFill = Color(0x1F0866FF),
-    selectionBorder = ZuraPalette.primaryBlue,
+    navInactive = Color(0xFF3B4D68),
+    selectionFill = Color(0x1A0866FF),
+    selectionBorder = ZuraPalette.signatureBlue,
     progressTrack = Color(0x24080C14),
     progressFill = accent,
-    progressAccent = ZuraPalette.primaryBlue,
+    progressAccent = ZuraPalette.signatureBlue,
     success = ZuraPalette.success,
     warning = ZuraPalette.warning,
     error = ZuraPalette.error,
-    disabledContainer = Color(0xFFE2EBF8),
-    disabledContent = Color(0xFF64748B),
-    divider = Color(0xFFD3E1F5),
+    disabledContainer = Color(0xFFE4ECF7),
+    disabledContent = Color(0xFF5D708C),
+    divider = Color(0xFFD6E2F2),
 )
 
-fun zuraDarkColors(accent: Color = ZuraPalette.primaryBlue): ZuraSemanticColors = ZuraSemanticColors(
+fun zuraDarkColors(accent: Color = ZuraPalette.signatureBlue): ZuraSemanticColors = ZuraSemanticColors(
     isDark = true,
     isAmoled = false,
-    canvas = ZuraPalette.midnightSurface,
-    surfaceElevated = Color(0xFF0E1A2E),
-    surfaceCard = Color(0xFF0B1424),
-    surfaceSubtle = Color(0xFF13223B),
+    canvas = ZuraPalette.nearBlack,
+    surfaceElevated = Color(0xFF0D1B33),
+    surfaceCard = Color(0xFF0A1426),
+    surfaceSubtle = ZuraPalette.midnightBlue,
     actionPrimary = accent,
     onActionPrimary = ZuraPalette.pureWhite,
-    actionSecondary = Color(0xFF0A3A8C),
+    actionSecondary = Color(0xFF0B3782),
     onActionSecondary = ZuraPalette.pureWhite,
-    accentText = Color(0xFF5AAEFF),
+    accentText = Color(0xFF66B5FF),
     textPrimary = ZuraPalette.pureWhite,
-    textSecondary = Color(0xFFB3C7E6),
-    textMuted = Color(0xFF829BC2),
-    glassSurface = Color(0x610E2A5C),
-    glassSurfaceDense = Color(0xE00E1A2E),
-    glassBorder = Color(0x2EB9E8FF),
+    textSecondary = Color(0xFFBACCE6),
+    textMuted = Color(0xFF8AA2C7),
+    glassSurface = Color(0x7A071C3D),
+    glassSurfaceDense = Color(0xE60A162B),
+    glassBorder = Color(0x36B9E8FF),
     glassSpecularTop = ZuraPalette.pureWhite,
-    glassSpecularBottom = ZuraPalette.ice,
-    glassFilmCrystal = Color(0x420A1F4A),
-    glassFilmIce = Color(0x610E2A5C),
-    glassFilmAzure = Color(0x700866FF),
-    glassFilmMidnight = Color(0x8F080C14),
-    glassFilmPorcelain = Color(0xE00E1A2E),
-    opticalShadow = ZuraPalette.ocean.copy(alpha = 0.40f),
+    glassSpecularBottom = ZuraPalette.iceBlue,
+    glassFilmCrystal = Color(0x47001A4D),
+    glassFilmIce = Color(0x7A071C3D),
+    glassFilmAzure = Color(0x780866FF),
+    glassFilmMidnight = Color(0x9E080C14),
+    glassFilmPorcelain = Color(0xE60A162B),
+    opticalShadow = ZuraPalette.opticalNavy.copy(alpha = 0.46f),
     navActive = ZuraPalette.pureWhite,
-    navActiveContainer = Color(0xFF0A3A8C),
-    navInactive = Color(0xFF9EB7DA),
+    navActiveContainer = Color(0xFF0B3782),
+    navInactive = Color(0xFFA6BEDF),
     selectionFill = Color(0x330866FF),
-    selectionBorder = ZuraPalette.opticalCyan,
-    progressTrack = Color(0x38FFFFFF),
+    selectionBorder = ZuraPalette.crystalCyan,
+    progressTrack = Color(0x3DFFFFFF),
     progressFill = ZuraPalette.pureWhite,
-    progressAccent = ZuraPalette.opticalCyan,
+    progressAccent = ZuraPalette.crystalCyan,
     success = ZuraPalette.successDark,
     warning = ZuraPalette.warningDark,
     error = ZuraPalette.errorDark,
-    disabledContainer = Color(0xFF13223B),
-    disabledContent = Color(0xFF6B84AB),
-    divider = Color(0xFF16243A),
+    disabledContainer = Color(0xFF10203A),
+    disabledContent = Color(0xFF6E86AC),
+    divider = Color(0xFF172742),
 )
 
 fun zuraAmoledColors(accent: Color = ZuraPalette.primaryBlue): ZuraSemanticColors = zuraDarkColors(accent).copy(

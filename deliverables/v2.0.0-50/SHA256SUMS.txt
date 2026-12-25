@@ -1,0 +1,4 @@
+63669f3cd1a9e151d495874f9a3f9cbb76a21a8fdc057ddb8d669fe0ce21e51e  ZURA-2.0.0-arm64-v8a-release.apk
+d386a3bf8da26b23c502f74a248738efefc9933ada51ca84f7260a1bd3ffe2e4  ZURA-2.0.0-armeabi-v7a-release.apk
+2a1609417fff575d615e7d5858bcc2963e3e7d89e11cf9e4923b6462c59ec964  ZURA-2.0.0-universal-release.apk
+7d8d5ad127682555ddd49400138df60f19e1ee51c051f24e0008e2d089b7c2f6  ZURA-2.0.0-x86_64-release.apk

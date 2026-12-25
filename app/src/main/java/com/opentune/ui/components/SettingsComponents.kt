@@ -7,6 +7,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -83,12 +84,15 @@ fun GroupCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.()
         Column(modifier.fillMaxWidth().padding(horizontal = 8.dp), content = content)
         return
     }
+    val zura = com.opentune.ui.theme.LocalZuraColors.current
+    val shape = AppShapes.medium
     Column(
         modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .clip(AppShapes.medium)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow),
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .border(0.75.dp, zura.divider, shape),
         content = content,
     )
 }

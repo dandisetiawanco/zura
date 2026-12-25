@@ -233,13 +233,15 @@ data class ThemeSettings(
     /** Re-seed the whole app from the playing track's artwork. */
     val colorFromArtwork: Boolean = false,
     val playerBackground: PlayerBackground = PlayerBackground.OPTICAL,
-    val font: AppFont = AppFont.SYSTEM,
-    val textWeight: TextWeight = TextWeight.MEDIUM,
+    val font: AppFont = AppFont.OUTFIT,
+    val textWeight: TextWeight = TextWeight.REGULAR,
     /** Private copied file ID, never an external storage path or URI. */
     val customFontId: String = "",
     val customFontName: String = "",
     /** Tracks one-time migration to ZURA Optical Blue defaults. */
     val opticalDefaults: Boolean = false,
+    /** Tracks one-time migration to ZURA Signature Optical V2 defaults. */
+    val zuraOpticalV2: Boolean = false,
 
     )
 
@@ -668,13 +670,13 @@ data class InterfaceSettings(
     /** How round the player's cover is, in dp: 0 is a square with sharp corners. Not used with [fullScreenCover]. */
     val coverCornerDp: Int = 28,
     val coverColorBackground: Boolean = false,
-    val hideVolumeBar: Boolean = false,
+    val hideVolumeBar: Boolean = true,
     /** Volume keys move the volume without Android's panel; only offered while the player's own slider is shown. */
     val hideDeviceVolumeBar: Boolean = false,
     val hideSongStatus: Boolean = false,
-    val hideOutputDevice: Boolean = false,
-    /** The Comments button in the player (in the pill beside the audio output) and in the song's menu. */
-    val commentsButton: Boolean = true,
+    val hideOutputDevice: Boolean = true,
+    /** Retained only for backwards-compatible JSON deserialization; comments UI is removed in ZURA V2. */
+    val commentsButton: Boolean = false,
     /** Show the current lyric above the controls, independently of the player layout. */
     val lyricsPreview: Boolean = true,
     val syncedLyrics: Boolean = true,
@@ -682,7 +684,7 @@ data class InterfaceSettings(
     /** On the lyrics view, the controls slide away after a few seconds untouched, leaving the lyrics. */
     val lyricsFocus: Boolean = true,
     /** The mini player's glass takes the cover's colour; off keeps it plain. */
-    val miniPlayerTint: Boolean = true,
+    val miniPlayerTint: Boolean = false,
     /** An artist's page is washed with a deep shade of their photo's colour; off keeps the theme's own. */
     val artistPageTint: Boolean = true,
     /** How deep that wash is: a soft wash of the photo's colour, or the deep shade alone. */
@@ -712,7 +714,7 @@ data class InterfaceSettings(
     /** Draw the played part of the seek bar as a moving wave. */
     val wavySeekbar: Boolean = false,
     /** The song's own wave above the seek bar, read from the audio already on the phone. */
-    val seekbarWaveform: Boolean = true,
+    val seekbarWaveform: Boolean = false,
     /** How thick the seek bar's track is. */
     val seekbarThickness: SeekbarThickness = SeekbarThickness.REGULAR,
     /** What marks the place on the seek bar. */
@@ -720,7 +722,7 @@ data class InterfaceSettings(
     /** The played part's colour. */
     val seekbarColor: SeekbarColor = SeekbarColor.PLAIN,
     /** What the time on the right of the seek bar shows. */
-    val seekbarTime: SeekbarTime = SeekbarTime.LEFT,
+    val seekbarTime: SeekbarTime = SeekbarTime.TOTAL,
     /** The audio details page: cards of format, routing and source, or the live pipeline. */
     val signalPathStyle: SignalPathStyle = SignalPathStyle.DETAILS,
     /** Small dots on the seek bar where the song's parts (verse, chorus) begin. */
@@ -1190,20 +1192,19 @@ data class SettingsState(
     val recentAddonSearches: List<String> = emptyList(),
 )
 
-/** Accent choices offered when Material You is off. ZURA Primary Blue leads. */
+/** Accent choices offered when Material You is off. ZURA Optical Blue tones lead. */
 val SEED_COLORS = listOf(
-    0xFF0866FF.toInt(), // ZURA primary blue
-    0xFF0095FF.toInt(), // ZURA electric blue
-    0xFFE53935.toInt(), // red
-    0xFFFF6F00.toInt(), // amber
-    0xFFFDD835.toInt(), // yellow
-    0xFF43A047.toInt(), // green
-    0xFF00897B.toInt(), // teal
+    0xFF0866FF.toInt(), // ZURA signature blue
+    0xFF007BFF.toInt(), // ZURA electric blue
+    0xFF0045D8.toInt(), // ZURA deep cobalt
+    0xFF00CFFF.toInt(), // ZURA crystal cyan
     0xFF039BE5.toInt(), // sky
     0xFF3949AB.toInt(), // indigo
+    0xFF00897B.toInt(), // teal
+    0xFF43A047.toInt(), // green
     0xFF8E24AA.toInt(), // purple
     0xFFD81B60.toInt(), // pink
-    0xFF6D4C41.toInt(), // brown
+    0xFFE53935.toInt(), // red
 )
 
 /**
@@ -1304,24 +1305,34 @@ object AppSettings {
         connectivity = context.getSystemService(ConnectivityManager::class.java)
         audio = context.getSystemService(android.media.AudioManager::class.java)
         val saved = p.getString(K_STATE, null)?.let { runCatching { json.parseToJsonElement(it) }.getOrNull() }
-        val migrated = saved?.let(::migrateGlassStyle)?.let(::migrateOpticalDefaults)
+        val migrated = saved?.let(::migrateGlassStyle)?.let(::migrateOpticalDefaults)?.let(::migrateZuraOpticalV2)
         val stored = migrated?.let { runCatching { json.decodeFromJsonElement(SettingsState.serializer(), it) }.getOrNull() }
         val initial = if (stored == null && p.all.isEmpty() && context.packageName == "com.ngoprek.zura") {
             SettingsState(
                 theme = ThemeSettings(
+                    dynamicColor = false,
                     seedColor = 0xFF0866FF.toInt(),
                     pureBlack = false,
                     colorFromArtwork = false,
                     playerBackground = PlayerBackground.OPTICAL,
                     font = AppFont.OUTFIT,
+                    textWeight = TextWeight.REGULAR,
                     opticalDefaults = true,
+                    zuraOpticalV2 = true,
                 ),
                 ui = InterfaceSettings(
                     dockMotion = DockMotion.MINIMIZE,
-                    controlStyle = ControlStyle.CAPSULE,
-                    glassStyle = GlassStyle.LIQUID,
-                    seekbarColor = SeekbarColor.GRADIENT,
-                    likeCoverColor = true,
+                    controlStyle = ControlStyle.BLOOM,
+                    glassStyle = GlassStyle.WEB,
+                    seekbarColor = SeekbarColor.PLAIN,
+                    seekbarWaveform = false,
+                    wavySeekbar = false,
+                    seekbarTime = SeekbarTime.TOTAL,
+                    hideVolumeBar = true,
+                    hideOutputDevice = true,
+                    commentsButton = false,
+                    likeCoverColor = false,
+                    miniPlayerTint = false,
                     checkForUpdates = false,
                     countUsage = false,
                     highRefreshRate = true,
@@ -1503,6 +1514,51 @@ fun migrateOpticalDefaults(saved: JsonElement): JsonElement {
         put("opticalDefaults", JsonPrimitive(true))
     }
     return JsonObject(root + ("theme" to JsonObject(movedTheme)))
+}
+
+/**
+ * One-time upgrade to ZURA Signature Optical V2 defaults: eliminates inherited wallpaper beige/brown,
+ * artwork overrides, gold wavy seekbars, comments toggles, volume bars, and device-name footers.
+ */
+fun migrateZuraOpticalV2(saved: JsonElement): JsonElement {
+    val root = saved as? JsonObject ?: return saved
+    val theme = root["theme"] as? JsonObject ?: return saved
+    if ((theme["zuraOpticalV2"] as? JsonPrimitive)?.content == "true") return saved
+    val movedTheme = buildMap {
+        putAll(theme)
+        put("dynamicColor", JsonPrimitive(false))
+        put("colorFromArtwork", JsonPrimitive(false))
+        put("seedColor", JsonPrimitive(0xFF0866FF.toInt()))
+        put("paletteStyle", JsonPrimitive(PaletteStyleOption.TonalSpot.name))
+        put("playerBackground", JsonPrimitive(PlayerBackground.OPTICAL.name))
+        put("font", JsonPrimitive(AppFont.OUTFIT.name))
+        put("textWeight", JsonPrimitive(TextWeight.REGULAR.name))
+        put("opticalDefaults", JsonPrimitive(true))
+        put("zuraOpticalV2", JsonPrimitive(true))
+    }
+    val ui = root["ui"] as? JsonObject
+    val movedUi = if (ui != null) {
+        buildMap {
+            putAll(ui)
+            put("controlStyle", JsonPrimitive(ControlStyle.BLOOM.name))
+            put("seekbarColor", JsonPrimitive(SeekbarColor.PLAIN.name))
+            put("seekbarWaveform", JsonPrimitive(false))
+            put("wavySeekbar", JsonPrimitive(false))
+            put("seekbarTime", JsonPrimitive(SeekbarTime.TOTAL.name))
+            put("hideVolumeBar", JsonPrimitive(true))
+            put("hideOutputDevice", JsonPrimitive(true))
+            put("commentsButton", JsonPrimitive(false))
+            put("likeCoverColor", JsonPrimitive(false))
+            put("miniPlayerTint", JsonPrimitive(false))
+            put("coverGlow", JsonPrimitive(false))
+        }.let(::JsonObject)
+    } else null
+    val updated = buildMap {
+        putAll(root)
+        put("theme", JsonObject(movedTheme))
+        if (movedUi != null) put("ui", movedUi)
+    }
+    return JsonObject(updated)
 }
 
 /** The settings the Material look changes, kept so turning it off gives them back as they were. */

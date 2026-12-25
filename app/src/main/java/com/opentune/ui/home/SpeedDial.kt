@@ -93,20 +93,28 @@ internal fun SpeedDialSection(
     val shown = items.take(SpeedDial.ON_HOME)
     if (shown.isEmpty()) return
     val pageCount = (shown.size + PER_PAGE - 1) / PER_PAGE
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)) {
+    val zura = com.opentune.ui.theme.LocalZuraColors.current
+    Column(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 6.dp)) {
         Row(
-            Modifier.fillMaxWidth().clickable(onClickLabel = "Show all", onClick = onOpenAll).padding(horizontal = 16.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().clickable(onClickLabel = "Show all", onClick = onOpenAll).padding(horizontal = 16.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Artwork(avatarUrl, Modifier.size(48.dp), CircleShape, placeholder = ImageVector.vectorResource(AppIcons.Person))
-            Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                if (strapline.isNotBlank()) {
-                    Text(com.opentune.ui.theme.tr(strapline).uppercase(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                }
-                Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(
+                    title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = zura.textPrimary,
+                    maxLines = 1,
+                )
             }
-            Icon(ImageVector.vectorResource(AppIcons.KeyboardArrowRight), "Show all", Modifier.size(28.dp))
+            Text(
+                "See all",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = zura.accentText,
+            )
         }
         // The first tile, when it has a menu, points out the press and hold, once.
         val holdTip = com.opentune.ui.components.rememberTipTarget(
@@ -155,12 +163,16 @@ internal fun SpeedDialSection(
             }
         }
         if (pageCount > 1) {
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.Center) {
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                 repeat(pageCount) { i ->
                     val on = pager.currentPage == i
                     Box(
-                        Modifier.padding(horizontal = 3.dp).size(8.dp).clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = if (on) 0.9f else 0.3f)),
+                        Modifier
+                            .padding(horizontal = 3.dp)
+                            .width(if (on) 18.dp else 6.dp)
+                            .height(6.dp)
+                            .clip(CircleShape)
+                            .background(if (on) zura.actionPrimary else zura.divider),
                     )
                 }
             }
@@ -210,7 +222,7 @@ private fun SpeedDialTile(item: ShelfItem, onClick: () -> Unit, modifier: Modifi
     }
 }
 
-private val TILE_CORNER = 10.dp
+private val TILE_CORNER = 14.dp
 
 /** A tile's cover, shade and name, shared by the tile and its lifted copy. */
 @Composable
@@ -218,14 +230,21 @@ private fun androidx.compose.foundation.layout.BoxScope.SpeedDialTileFace(item: 
     if (round) {
         Artwork(
             item.thumbnailUrl.artworkAt(CARD_ART_PX),
-            Modifier.fillMaxSize(0.86f).align(Alignment.TopCenter).padding(top = 8.dp).aspectRatio(1f),
+            Modifier.fillMaxSize(0.84f).align(Alignment.TopCenter).padding(top = 8.dp).aspectRatio(1f),
             CircleShape,
             placeholder = ImageVector.vectorResource(AppIcons.Person),
         )
     } else {
         Artwork(item.thumbnailUrl.artworkAt(CARD_ART_PX), Modifier.fillMaxSize(), RectangleShape)
     }
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.8f))))
+    Box(
+        Modifier.fillMaxSize().background(
+            Brush.verticalGradient(
+                0.38f to Color.Transparent,
+                1f to com.opentune.ui.theme.ZuraPalette.nearBlack.copy(alpha = 0.86f),
+            ),
+        ),
+    )
     Row(
         Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 10.dp, end = 6.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.opentune.data.model.ROW_ART_PX
 import com.opentune.data.model.artworkAt
 import com.opentune.data.settings.AppSettings
@@ -221,15 +222,21 @@ private fun QuietTile(item: LibraryShortcut, modifier: Modifier) {
             .tap(item.onClick)
             .clip(TILE_SHAPE)
             .background(card?.first ?: MaterialTheme.colorScheme.surfaceContainer)
-            .padding(start = 12.dp, end = 8.dp),
+            .padding(start = 10.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(32.dp).clip(if (card != null) androidx.compose.foundation.shape.CircleShape else AppShapes.small).background(chip), Alignment.Center) {
-            Icon(item.icon, null, Modifier.size(18.dp), tint = accent)
+        Box(Modifier.size(30.dp).clip(if (card != null) androidx.compose.foundation.shape.CircleShape else AppShapes.small).background(chip), Alignment.Center) {
+            Icon(item.icon, null, Modifier.size(17.dp), tint = accent)
         }
-        Column(Modifier.padding(start = 10.dp)) {
-            Text(item.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                color = card?.second ?: Color.Unspecified)
+        Column(Modifier.padding(start = 8.dp)) {
+            Text(
+                item.title,
+                style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.5.sp, letterSpacing = (-0.1).sp),
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = card?.second ?: Color.Unspecified,
+            )
             Text(item.subtitle, style = MaterialTheme.typography.bodySmall, color = card?.second?.copy(alpha = 0.78f) ?: MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }

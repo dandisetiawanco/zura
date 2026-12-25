@@ -27,6 +27,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -462,8 +463,9 @@ fun PlayerLayout(
     // The "…" menu: written by the buttons, read only by SheetSlot and the controls' countdown.
     val menuOpen = remember { mutableStateOf(false) }
     var showMenu by menuOpen
+    val lyricsMenuOpen = remember { mutableStateOf(false) }
+    val lyricsActions = remember { LyricsActionsController() }
     var showSleep by remember { mutableStateOf(false) }
-    var showComments by remember { mutableStateOf(false) }
     var showOffset by remember { mutableStateOf(false) }
     var showLyricsSource by remember { mutableStateOf(false) }
     // The song sheet over the player: closed, open on the song, or open with About song on top.
@@ -521,7 +523,7 @@ fun PlayerLayout(
     // closing (the "…" menu) and every touch (the tap that opens it) composed this whole
     // player again, in the very frame the sheet began to move; see SheetSlot.
     val sheetOpen: () -> Boolean = {
-        showMenu || showRemix || showSpeed || showSleep || showCast || showOffset || showLyricsSource || songSheet != SongSheetOpen.CLOSED || showCredits || showSignal
+        showMenu || lyricsMenuOpen.value || showRemix || showSpeed || showSleep || showCast || showOffset || showLyricsSource || songSheet != SongSheetOpen.CLOSED || showCredits || showSignal
     }
     // The view the countdown was started on: moving from the Canvas to the lyrics brings the
     // controls back, and they go again from there after their own few seconds.
@@ -691,6 +693,9 @@ fun PlayerLayout(
     // The layout's own cover is kept built under the box while it morphs, so it's there,
     // loaded, the moment the box hands back to it; gone once the video has settled.
     val styleCoverBuilt = landscape || !videoTakeover || !videoSettled
+    // Flagship ZURA Optical unified glass player composition (reference image 4).
+    val opticalFlagship = !landscape && !docked && !fullStyle && !videoBox && !canvasBehind &&
+        (style == PlayerStyle.CLASSIC || style == PlayerStyle.MINIMAL)
     // Where the edge-to-edge cover region sits in the player, for the box to grow out of it.
     var edgeCoverAt by remember { mutableStateOf<EdgeCoverAt?>(null) }
     // Where the video's box sits at rest, for the cover's flight to the lists' header to leave from.
@@ -1276,13 +1281,15 @@ fun PlayerLayout(
                         // Lyrics and the queue are read over the whole page, so the Canvas frosts top to bottom.
                         canvasBehindText = pane != Pane.COVER,
                         onCanvasDrawn = { canvasDrawn = it },
+                        lyricsMode = pane == Pane.LYRICS,
                     )
                 }
 
 
-                // Behind the lyrics, the cover's colours drift slowly.
+                // Behind the lyrics, the cover's colours drift slowly (disabled on calm ZURA Optical lyrics backdrop).
                 androidx.compose.animation.AnimatedVisibility(
-                    visible = pane == Pane.LYRICS && !landscape && !amoled && !apple,
+                    visible = pane == Pane.LYRICS && !landscape && !amoled && !apple &&
+                        theme.playerBackground != com.opentune.data.settings.PlayerBackground.OPTICAL,
                     enter = fadeIn(tween(220)),
                     exit = fadeOut(tween(180)),
                     modifier = Modifier.fillMaxSize(),
@@ -1412,7 +1419,7 @@ fun PlayerLayout(
                         // follows from just under it. Both on the sheet's own clock, so they settle with it.
                         // Hidden from its first frame when the player is built as it opens, so it never flashes in first.
                         // Grab handle. Docked, there's nothing to pull down: a button at the end folds the pane away.
-                        Column(
+                        if (!opticalFlagship && pane != Pane.LYRICS) Column(
                             Modifier.fillMaxWidth().padding(top = if (docked) 0.dp else 6.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
@@ -1564,6 +1571,282 @@ fun PlayerLayout(
                                         seeks = lyricsSeeks,
                                         controlsVisible = !controlsHidden,
                                     )
+                                } else if (p == Pane.COVER && opticalFlagship) {
+                                    // ZURA Signature Optical flagship Now Playing (reference image 4):
+                                    // ONE unified refractive optical glass surface containing header, artwork,
+                                    // centered title/artist, clean white seekbar, and Shuffle-Prev-Play-Next-Repeat.
+                                    val playerTip = com.opentune.ui.components.rememberTipTarget(
+                                        com.opentune.data.tips.Tip.PLAYER,
+                                        if (state.ui.doubleTapSeek) "Swipe the cover to skip. Double-tap its left or right side to jump 10 seconds."
+                                        else "Swipe the cover sideways to skip a song.",
+                                        enabled = !state.videoMode,
+                                        inside = true,
+                                    )
+                                    val coverNext: () -> Unit = { com.opentune.data.tips.Tips.done(com.opentune.data.tips.Tip.PLAYER); actions.next() }
+                                    val coverPrevious: () -> Unit = { com.opentune.data.tips.Tips.done(com.opentune.data.tips.Tip.PLAYER); actions.previous() }
+                                    val seekBy: (Long) -> Unit = { d ->
+                                        com.opentune.data.tips.Tips.done(com.opentune.data.tips.Tip.PLAYER)
+                                        actions.seekTo((position() + d).coerceIn(0L, state.durationMs.takeIf { it > 0 } ?: Long.MAX_VALUE))
+                                    }
+                                    val syncedForScrub = (state.lyrics as? LyricsState.Found)?.lyrics as? com.opentune.data.lyrics.Lyrics.Synced
+                                    val opticalLyricAt: ((Long) -> String?)? =
+                                        if (state.ui.lyricScrubPreview && syncedForScrub != null) {
+                                            { ms -> syncedForScrub.lines.lastOrNull { it.startMs <= ms + offsetMs }?.text?.takeIf { it.isNotBlank() } }
+                                        } else null
+                                    val opticalShape = RoundedCornerShape(40.dp)
+                                    val haptics = com.opentune.ui.components.rememberHaptics()
+                                    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+                                        val compactHeight = maxHeight < 650.dp
+                                        val artSize = minOf(maxWidth * 0.68f, maxHeight * 0.34f).coerceIn(144.dp, 246.dp)
+                                        Column(
+                                            Modifier.fillMaxSize(),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                        ) {
+                                            Spacer(Modifier.weight(1f))
+                                            Column(
+                                                Modifier
+                                                    .fillMaxWidth()
+                                                    .glass(
+                                                        opticalShape,
+                                                        touchResponse = false,
+                                                        role = com.opentune.ui.components.GlassRole.OPTICAL_SLAB,
+                                                    )
+                                                    .padding(
+                                                        horizontal = 22.dp,
+                                                        vertical = if (compactHeight) 18.dp else 24.dp,
+                                                    ),
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                            ) {
+                                                // 1. Compact player header inside the unified glass object.
+                                                Row(
+                                                    Modifier.fillMaxWidth().height(44.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                ) {
+                                                    Box(
+                                                        Modifier
+                                                            .size(44.dp)
+                                                            .clip(CircleShape)
+                                                            .clickable(onClick = actions.collapse),
+                                                        contentAlignment = Alignment.Center,
+                                                    ) {
+                                                        Icon(
+                                                            ImageVector.vectorResource(AppIcons.KeyboardArrowLeft),
+                                                            "Close player",
+                                                            Modifier.size(28.dp),
+                                                            tint = Color.White,
+                                                        )
+                                                    }
+                                                    val room by Together.room.collectAsState()
+                                                    Box(
+                                                        Modifier.weight(1f).padding(horizontal = 8.dp),
+                                                        contentAlignment = Alignment.Center,
+                                                    ) {
+                                                        when {
+                                                            room != null -> TogetherPill(room!!, actions.openTogether)
+                                                            !sound.isDefault -> Text(
+                                                                RemixPreset.matching(sound)?.label ?: "Custom remix",
+                                                                style = MaterialTheme.typography.titleSmall,
+                                                                color = com.opentune.ui.theme.ZuraPalette.iceBlue,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis,
+                                                                modifier = Modifier.clickable { showRemix = true },
+                                                            )
+                                                            else -> Text(
+                                                                "Now Playing",
+                                                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
+                                                                color = Color.White.copy(alpha = 0.94f),
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis,
+                                                            )
+                                                        }
+                                                    }
+                                                    Box(
+                                                        Modifier
+                                                            .size(44.dp)
+                                                            .clip(CircleShape)
+                                                            .clickable { showMenu = true },
+                                                        contentAlignment = Alignment.Center,
+                                                    ) {
+                                                        Icon(
+                                                            ImageVector.vectorResource(AppIcons.MoreHoriz),
+                                                            "More",
+                                                            Modifier.size(26.dp),
+                                                            tint = Color.White,
+                                                        )
+                                                    }
+                                                }
+
+                                                Spacer(Modifier.height(if (compactHeight) 16.dp else 24.dp))
+
+                                                // 2. Balanced sharp album artwork (swipes and double-tap seek span the band).
+                                                Box(
+                                                    Modifier
+                                                        .fillMaxWidth()
+                                                        .height(artSize)
+                                                        .tipAnchor(playerTip)
+                                                        .swipeRegion(swipeRegions, "cover", on = pane == Pane.COVER),
+                                                    contentAlignment = Alignment.Center,
+                                                ) {
+                                                    val artContent: @Composable () -> Unit = {
+                                                        Box(Modifier.size(artSize), contentAlignment = Alignment.Center) {
+                                                            ArtworkPane(
+                                                                current,
+                                                                state.isPlaying,
+                                                                onSwipeNext = coverNext,
+                                                                onSwipePrevious = coverPrevious,
+                                                                moving = state.ui.movingCover && !state.ui.reduceAnimation,
+                                                                artworkMotion = artworkMotion,
+                                                                change = if (state.ui.reduceAnimation) com.opentune.data.settings.CoverChange.FADE else state.ui.coverChange,
+                                                                index = state.currentIndex,
+                                                                onSeekBy = null,
+                                                                glow = false,
+                                                                position = position,
+                                                                video = state.coverVideo,
+                                                                musicVideo = false,
+                                                                videoSurface = inlineVideo,
+                                                                canvasShowing = false,
+                                                                corner = 22.dp,
+                                                            )
+                                                        }
+                                                    }
+                                                    if (state.ui.doubleTapSeek) {
+                                                        SeekTaps(seekBy, 1f, Modifier.fillMaxSize()) { artContent() }
+                                                    } else {
+                                                        artContent()
+                                                    }
+                                                }
+
+                                                if (state.videoAvailable) {
+                                                    Spacer(Modifier.height(12.dp))
+                                                    SongVideoToggle(
+                                                        state.videoMode,
+                                                        actions.setVideoMode,
+                                                        Modifier.swipeRegion(swipeRegions, "song/video toggle", on = pane == Pane.COVER),
+                                                        isEpisode = isEpisode,
+                                                    )
+                                                }
+
+                                                Spacer(Modifier.height(if (compactHeight) 16.dp else 24.dp))
+
+                                                // 3. Centered track title and artist.
+                                                Column(
+                                                    Modifier
+                                                        .fillMaxWidth()
+                                                        .swipeRegion(swipeRegions, "title", on = pane == Pane.COVER)
+                                                        .onGloballyPositioned {
+                                                            if (!hidden && (!flight.active || (!flight.toSmall && !flight.following)) && coverLift == 0f && dragOffset == 0f) {
+                                                                bigTitle = it.boundsInRoot()
+                                                            }
+                                                        }
+                                                        .quietTap("Song info", openSongSheet),
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                ) {
+                                                    Text(
+                                                        current.title,
+                                                        style = com.opentune.ui.theme.ZuraTypography.playerTitle.copy(
+                                                            fontSize = if (compactHeight) 24.sp else 27.sp,
+                                                            lineHeight = if (compactHeight) 30.sp else 33.sp,
+                                                            fontWeight = FontWeight.SemiBold,
+                                                        ),
+                                                        color = Color.White,
+                                                        textAlign = TextAlign.Center,
+                                                        maxLines = 2,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                    )
+                                                    Spacer(Modifier.height(4.dp))
+                                                    com.opentune.ui.components.SubtitleLine(
+                                                        current.artist,
+                                                        explicit = current.isExplicit == true,
+                                                        style = com.opentune.ui.theme.ZuraTypography.artistName.copy(fontSize = 15.5.sp),
+                                                        color = Color.White.copy(alpha = 0.80f),
+                                                        textAlign = TextAlign.Center,
+                                                    )
+                                                }
+
+                                                Spacer(Modifier.height(if (compactHeight) 14.dp else 22.dp))
+
+                                                // 4. Clean horizontal white seekbar + readable tabular timestamps.
+                                                SeekBar(
+                                                    position = position,
+                                                    buffered = buffered,
+                                                    durationMs = state.durationMs,
+                                                    onSeek = actions.seekTo,
+                                                    modifier = Modifier.fillMaxWidth().swipeRegion(swipeRegions, "seek bar"),
+                                                    wavy = false,
+                                                    playing = state.isPlaying,
+                                                    lyricAt = opticalLyricAt,
+                                                    marks = emptyList(),
+                                                    visualizer = false,
+                                                    quality = null,
+                                                    opticalClean = true,
+                                                )
+
+                                                Spacer(Modifier.height(if (compactHeight) 10.dp else 14.dp))
+
+                                                // 5. Image 4 main playback hierarchy: Shuffle — Previous — Play/Pause — Next — Repeat.
+                                                OpticalTransportRow(
+                                                    isPlaying = state.isPlaying,
+                                                    isBuffering = state.isBuffering,
+                                                    hasNext = state.hasNext,
+                                                    shuffleMode = state.shuffleMode,
+                                                    repeatMode = state.repeatMode,
+                                                    onToggleShuffle = actions.toggleShuffle,
+                                                    onPrevious = actions.previous,
+                                                    onTogglePlay = actions.togglePlay,
+                                                    onNext = actions.next,
+                                                    onCycleRepeat = actions.cycleRepeat,
+                                                    modifier = Modifier.swipeRegion(swipeRegions, "transport buttons"),
+                                                    animate = !state.ui.reduceAnimation && state.loadingMessage?.startsWith("Offline") != true,
+                                                    onRewind10 = if (isEpisode) ({ actions.seekTo((position() - 10_000L).coerceAtLeast(0L)) }) else null,
+                                                    onFastForward30 = if (isEpisode) ({ actions.seekTo((position() + 30_000L).coerceAtMost(state.durationMs.coerceAtLeast(0L))) }) else null,
+                                                )
+                                            }
+
+                                            Spacer(Modifier.weight(1f))
+
+                                            // Compact, intentional access to Pure Lyrics, Like, and Queue below the glass slab.
+                                            Row(
+                                                Modifier
+                                                    .padding(top = 6.dp, bottom = 10.dp)
+                                                    .clip(CircleShape)
+                                                    .background(Color(0x9403112B))
+                                                    .border(
+                                                        width = 0.8.dp,
+                                                        color = Color.White.copy(alpha = 0.22f),
+                                                        shape = CircleShape,
+                                                    )
+                                                    .padding(horizontal = 12.dp, vertical = 2.dp)
+                                                    .swipeRegion(swipeRegions, "bottom row"),
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                OpticalFooterAction(
+                                                    icon = PlayerIcons.Lyrics,
+                                                    label = "Lyrics",
+                                                    active = false,
+                                                    onClick = { haptics.tick(); toggle(Pane.LYRICS) },
+                                                )
+                                                OpticalFooterAction(
+                                                    icon = ImageVector.vectorResource(if (isLiked) AppIcons.Favorite else AppIcons.FavoriteBorder),
+                                                    label = if (isLiked) "Liked" else "Like",
+                                                    contentDesc = if (isLiked) "Remove from Liked" else "Like",
+                                                    active = isLiked,
+                                                    activeTint = com.opentune.ui.theme.ZuraPalette.crystalCyan,
+                                                    onClick = {
+                                                        haptics.pattern(if (isLiked) com.opentune.ui.components.Haptics.Pattern.OFF else com.opentune.ui.components.Haptics.Pattern.LIKE)
+                                                        LibraryStore.setLiked(current, !isLiked)
+                                                    },
+                                                )
+                                                OpticalFooterAction(
+                                                    icon = ImageVector.vectorResource(AppIcons.FormatListBulleted),
+                                                    label = "Queue",
+                                                    active = false,
+                                                    onClick = { haptics.tick(); toggle(Pane.QUEUE) },
+                                                )
+                                            }
+                                        }
+                                    }
                                 } else if (p == Pane.COVER) {
                                     // The cover's gestures, whatever the design: pointed out the first time the
                                     // player opens, and done with once the cover has skipped a song or jumped.
@@ -1813,41 +2096,79 @@ fun PlayerLayout(
                                     )
                                     Spacer(Modifier.height(footRoom))
                                 } else {
+                                    // Compact Pure Lyrics & Queue header: minimal back chevron, 52dp cover,
+                                    // track title & artist, and a single contextual options icon.
+                                    val inLyricsList = pane == Pane.LYRICS || (pane == Pane.COVER && lastList == Pane.LYRICS.name)
                                     Row(
-                                        Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically
+                                        Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
                                     ) {
+                                        Box(
+                                            Modifier
+                                                .size(44.dp)
+                                                .clip(CircleShape)
+                                                .clickable(onClickLabel = "Back to Now Playing") { expandCover() },
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Icon(
+                                                ImageVector.vectorResource(AppIcons.KeyboardArrowLeft),
+                                                "Back",
+                                                Modifier.size(26.dp),
+                                                tint = Color.White,
+                                            )
+                                        }
+                                        Spacer(Modifier.width(6.dp))
                                         Artwork(
                                             current.thumbnailUrl.artworkAt(ROW_ART_PX),
-                                            Modifier.size(64.dp)
-                                                // Not while parked out of sight: that place isn't where it shows.
+                                            Modifier.size(52.dp)
                                                 .onGloballyPositioned {
                                                     if (!hidden) {
-                                                        smallCover =
-                                                            it.boundsInRoot(); flight.lastSmall =
-                                                            smallCover
+                                                        smallCover = it.boundsInRoot()
+                                                        flight.lastSmall = smallCover
                                                     }
                                                 }
                                                 .graphicsLayer { alpha = if (flight.active) 0f else 1f }
-                                                .clip(AppShapes.small)
+                                                .clip(RoundedCornerShape(10.dp))
                                                 .clickable(onClickLabel = "Show the cover") { expandCover() },
-                                            AppShapes.small,
+                                            RoundedCornerShape(10.dp),
                                         )
-                                        Spacer(Modifier.width(14.dp))
-                                        Row(
-                                            Modifier.weight(1f).graphicsLayer {
-                                                alpha =
-                                                    if (flight.active && bigTitle != null) 0f else 1f
-                                            }, verticalAlignment = Alignment.CenterVertically
+                                        Spacer(Modifier.width(12.dp))
+                                        Column(
+                                            Modifier
+                                                .weight(1f)
+                                                .graphicsLayer { alpha = if (flight.active && bigTitle != null) 0f else 1f }
+                                                .quietTap("Back to Now Playing") { expandCover() },
                                         ) {
-                                            TitleRow(
-                                                current,
-                                                isLiked,
-                                                onLike = { LibraryStore.setLiked(current, !isLiked) },
-                                                onMore = { showMenu = true },
-                                                compact = true,
-                                                wrapTitle = docked,
-                                                onTap = { expandCover() },
+                                            Text(
+                                                current.title,
+                                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                                color = Color.White,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            Text(
+                                                current.artist,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = Color.White.copy(alpha = 0.74f),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                        Spacer(Modifier.width(6.dp))
+                                        Box(
+                                            Modifier
+                                                .size(44.dp)
+                                                .clip(CircleShape)
+                                                .clickable {
+                                                    if (inLyricsList) lyricsMenuOpen.value = true else showMenu = true
+                                                },
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Icon(
+                                                ImageVector.vectorResource(AppIcons.MoreHoriz),
+                                                if (inLyricsList) "Lyrics options" else "Queue options",
+                                                Modifier.size(24.dp),
+                                                tint = Color.White.copy(alpha = 0.90f),
                                             )
                                         }
                                     }
@@ -1935,6 +2256,7 @@ fun PlayerLayout(
                                                             )
                                                         },
                                                         modifier = Modifier.weight(1f).fillMaxWidth()
+                                                            .padding(top = 8.dp)
                                                             .nestedScroll(lyricsScroll)
                                                             .focusIn(!state.ui.reduceAnimation),
                                                         reach = listLyrics,
@@ -1948,6 +2270,8 @@ fun PlayerLayout(
                                                         playing = lyricsPlaying,
                                                         seeks = lyricsSeeks,
                                                         controlsVisible = !controlsHidden,
+                                                        showFloatingActions = false,
+                                                        actionsController = lyricsActions,
                                                     )
                                                 } else {
                                                     Text(
@@ -2005,7 +2329,7 @@ fun PlayerLayout(
                                         .then(if (outerPane == Pane.COVER) Modifier.pointerInput(Unit) { holdTouches() } else Modifier)
                                         // Kept built under the lists but out of reach: no touches, nothing read out.
                                         .then(if (coverHidden) Modifier.clearAndSetSemantics { } else Modifier)
-                                        .padding(top = if (docked) 0.dp else STATUS_ROOM)
+                                        .padding(top = if (docked || opticalFlagship) 0.dp else STATUS_ROOM)
                                         .graphicsLayer {
                                             val v = paneProgress()
                                             alpha = (1f - v * 1.6f).coerceIn(0f, 1f)
@@ -2078,12 +2402,9 @@ fun PlayerLayout(
                                 }
                             }
                         }
-                        // The song's lyric line. It is not one of the controls, so it does not
-                        // live inside their block: while a Canvas has taken the screen it can
-                        // stay behind under the title (canvasLyricsLine) as they slide away.
-                        // The queue and the lyrics page still take it away, as before.
+                        // The song's lyric line (suppressed in flagship unified optical player and Pure Lyrics).
                         AnimatedVisibility(
-                            pane != Pane.LYRICS && pane != Pane.QUEUE && state.ui.lyricsPreview && (roomy || controlsAway) && !(pane == Pane.COVER && style == PlayerStyle.LYRICS_FIRST) && (!controlsHidden || (controlsAway && ((state.canvasVideo != null && !state.videoMode && state.ui.canvasLyricsLine) || (state.videoMode && state.ui.videoLyricsLine)))),
+                            !opticalFlagship && pane != Pane.LYRICS && pane != Pane.QUEUE && state.ui.lyricsPreview && (roomy || controlsAway) && !(pane == Pane.COVER && style == PlayerStyle.LYRICS_FIRST) && (!controlsHidden || (controlsAway && ((state.canvasVideo != null && !state.videoMode && state.ui.canvasLyricsLine) || (state.videoMode && state.ui.videoLyricsLine)))),
                             enter = expandVertically(
                                 spring(
                                     dampingRatio = 0.9f,
@@ -2113,10 +2434,22 @@ fun PlayerLayout(
                                 plain = apple
                             )
                         }
-                        // Lyrics with nothing in the way: a few seconds untouched while they
-                        // play, and the controls slide down out of sight.
+                        // Opt-in Skip to chorus pill stays accessible on flagship player only when enabled in Settings.
                         AnimatedVisibility(
-                            !controlsHidden,
+                            opticalFlagship && pane == Pane.COVER && !controlsHidden && state.ui.skipToChorus && nextChorus != null,
+                            enter = fadeIn() + expandVertically(),
+                            exit = fadeOut() + shrinkVertically(),
+                        ) {
+                            Box(Modifier.fillMaxWidth().padding(bottom = 6.dp), contentAlignment = Alignment.Center) {
+                                SkipToChorus {
+                                    nextChorus?.let { actions.seekTo((it - 250).coerceAtLeast(0)) }
+                                }
+                            }
+                        }
+                        // Pure Lyrics removes all bottom deck clutter; flagship optical player hosts controls inside its unified slab.
+                        val showBottomControls = !controlsHidden && pane != Pane.LYRICS && !(opticalFlagship && pane == Pane.COVER)
+                        AnimatedVisibility(
+                            showBottomControls,
                             enter = expandVertically(
                                 spring(dampingRatio = 0.9f, stiffness = 380f),
                                 expandFrom = Alignment.Top
@@ -2260,13 +2593,13 @@ fun PlayerLayout(
                                 // for three of those between the Lyrics and Queue buttons, they narrow to fit.
                                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().swipeRegion(swipeRegions, "bottom row")) {
                                     val segments = maxOf(
-                                        3,
+                                        2,
                                         listOf(
                                             !apple,
                                             true,
-                                            state.ui.commentsButton,
-                                            apple
-                                        ).count { it })
+                                            apple,
+                                        ).count { it },
+                                    )
                                     val segmentWidth =
                                         pillSegmentWidth(maxWidth - 52.dp * 2 - 16.dp, segments)
                                     androidx.compose.runtime.CompositionLocalProvider(
@@ -2338,21 +2671,6 @@ fun PlayerLayout(
                                                             { showOutput = true },
                                                             enabled = enabled,
                                                         )
-                                                        if (state.ui.commentsButton) {
-                                                            androidx.compose.material3.VerticalDivider(
-                                                                Modifier.height(30.dp),
-                                                                color = Color.White.copy(alpha = 0.18f)
-                                                            )
-                                                            PillButton(
-                                                                ImageVector.vectorResource(
-                                                                    AppIcons.Chat
-                                                                ),
-                                                                "Comments",
-                                                                showComments,
-                                                                { showComments = true },
-                                                                enabled = enabled
-                                                            )
-                                                        }
                                                         if (apple) {
                                                             val room by Together.room.collectAsState()
                                                             androidx.compose.material3.VerticalDivider(
@@ -2400,7 +2718,7 @@ fun PlayerLayout(
                                                 "Playing on {0}",
                                                 it.name.ifBlank { com.opentune.i18n.Tr.t("another device") })
                                         }
-                                if (!minimal && roomy && (sleepLabel != null || !state.ui.hideOutputDevice || connectOn)) Row(
+                                if (!minimal && roomy && (sleepLabel != null || playingOn != null || (!state.ui.hideOutputDevice && connectOn))) Row(
                                     Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp),
                                     horizontalArrangement = Arrangement.Center,
                                     verticalAlignment = Alignment.CenterVertically,
@@ -2563,12 +2881,8 @@ fun PlayerLayout(
                         }
                     }
                 }
-                // The grab pill and the "Playing from" line under it, drawn over everything, the flying
-                // cover included, so neither goes under the cover and pops back out when it lands. As the
-                // cover folds away the line is drawn up into the pill and goes in under it; as the cover
-                // grows back it drifts out from under the pill. The pill itself only drifts a little.
-                // All of it on the cover's own clock.
-                if (!docked && !landscape) {
+                // The grab pill and "Playing from" overlay appear only on non-flagship cover layouts.
+                if (!docked && !landscape && !opticalFlagship && pane != Pane.LYRICS) {
                     val pillColour = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                     Column(
                         Modifier.fillMaxWidth()
@@ -2637,10 +2951,10 @@ fun PlayerLayout(
                     state, position, buffered, actions, videoPage,
                     liked = isLiked,
                     onLike = { LibraryStore.setLiked(current, !isLiked) },
-                    commentsOpen = showComments,
-                    onComments = { showComments = it },
+                    commentsOpen = false,
+                    onComments = {},
                     entry = videoFull,
-                    onExit = { videoFullName = null; showComments = false },
+                    onExit = { videoFullName = null },
                 )
             }
 
@@ -2665,7 +2979,45 @@ fun PlayerLayout(
             )
             if (showCast) com.opentune.ui.cast.CastSheet(onDismiss = { showCast = false })
             if (showSleep) SleepTimerDialog(onDismiss = { showSleep = false })
-            if (showComments && videoFull == null) CommentsSheet(current, onDismiss = { showComments = false })
+            // Compact contextual sheet for Pure Lyrics (translation, sharing, sync timing, attribution, playback).
+            SheetSlot(lyricsMenuOpen) {
+                val foundSource = ((state.lyrics as? LyricsState.Found)?.lyrics)?.let { l ->
+                    when (l) {
+                        is com.opentune.data.lyrics.Lyrics.Synced -> l.source
+                        is com.opentune.data.lyrics.Lyrics.Plain -> l.source
+                    }
+                }
+                com.opentune.ui.components.FloatingCard(
+                    onDismiss = { lyricsMenuOpen.value = false },
+                    title = "Lyrics",
+                    icon = PlayerIcons.Lyrics,
+                    fitContent = true,
+                ) {
+                    val closeLyricsMenu = { lyricsMenuOpen.value = false }
+                    Column(Modifier.fillMaxWidth()) {
+                        MenuRow(
+                            ImageVector.vectorResource(if (state.isPlaying) AppIcons.Pause else AppIcons.PlayArrow),
+                            if (state.isPlaying) "Pause" else "Play",
+                        ) { closeLyricsMenu(); actions.togglePlay() }
+                        MenuRow(
+                            ImageVector.vectorResource(AppIcons.Translate),
+                            "Translate or romanize",
+                        ) { closeLyricsMenu(); lyricsActions.openTranslate() }
+                        MenuRow(
+                            ImageVector.vectorResource(AppIcons.FormatQuote),
+                            "Share lyric lines",
+                        ) { closeLyricsMenu(); lyricsActions.startShare() }
+                        MenuRow(
+                            ImageVector.vectorResource(AppIcons.Tune),
+                            "Sync timing (lyrics offset)",
+                        ) { closeLyricsMenu(); showOffset = true }
+                        MenuRow(
+                            ImageVector.vectorResource(AppIcons.Lyrics),
+                            if (foundSource != null) "Lyrics source · $foundSource" else "Lyrics source",
+                        ) { closeLyricsMenu(); showLyricsSource = true }
+                    }
+                }
+            }
             // Read in a scope of its own: the menu coming and going composes only itself.
             SheetSlot(menuOpen) {
                 SongMenuSheet(
@@ -2684,11 +3036,10 @@ fun PlayerLayout(
                                 "Upgrade quality"
                             ) { close(); PlaybackRequests.upgradeQuality() }
                         }
-                        // Always here: the Comments button setting only takes it out of the button pill.
                         MenuRow(
-                            ImageVector.vectorResource(AppIcons.Chat),
-                            "Comments"
-                        ) { close(); showComments = true }
+                            outputRoute.icon,
+                            "Audio output"
+                        ) { close(); showOutput = true }
                     },
                     tools = { close ->
                         // Genre, release, the song's story and where else it is: About song, over the song sheet.
@@ -3627,6 +3978,36 @@ internal class PaneFlight {
 /** A recomposition scope of its own for [content], so what it reads rebuilds it alone. */
 @Composable
 private fun FlightScope(content: @Composable () -> Unit) = content()
+
+/** Compact restrained footer action below the unified optical player slab (Lyrics, Like, Queue). */
+@Composable
+private fun OpticalFooterAction(
+    icon: ImageVector,
+    label: String,
+    active: Boolean,
+    onClick: () -> Unit,
+    contentDesc: String = label,
+    activeTint: Color = Color.White,
+) {
+    val tint = if (active) activeTint else Color.White.copy(alpha = 0.86f)
+    Row(
+        modifier = Modifier
+            .height(44.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        Icon(icon, contentDesc, Modifier.size(20.dp), tint = tint)
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
+            color = tint,
+            maxLines = 1,
+        )
+    }
+}
 
 /**
  * A tap on a line of text (the player's title and artists): it dims a little while pressed

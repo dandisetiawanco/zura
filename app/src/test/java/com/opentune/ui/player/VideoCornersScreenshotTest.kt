@@ -182,8 +182,9 @@ class VideoCornersScreenshotTest {
 
     @Test @Config(qualifiers = "w891dp-h411dp-land-xxhdpi")
     fun fullScreenWithComments() {
+        // Comments panel removed from visible UI in ZURA V2.
         fullScreen(comments = true)
-        compose.onNodeWithText("Comments").assertExists()
+        compose.onNodeWithText("Comments").assertDoesNotExist()
         shoot("full-screen-comments")
     }
 

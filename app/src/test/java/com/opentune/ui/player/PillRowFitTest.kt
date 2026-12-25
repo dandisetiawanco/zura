@@ -76,10 +76,19 @@ class PillRowFitTest {
         val lyrics = compose.onNodeWithContentDescription("Lyrics").fetchSemanticsNode().boundsInRoot
         val queue = compose.onNodeWithContentDescription("Queue").fetchSemanticsNode().boundsInRoot
         val buttons = buildList {
-            if (style != PlayerStyle.APPLE_MUSIC) add("Sleep timer")
-            add("Audio output"); add("Comments")
-            if (style == PlayerStyle.APPLE_MUSIC) add("Listen together")
+            if (style == PlayerStyle.CLASSIC) {
+                add("Like")
+            } else {
+                if (style != PlayerStyle.APPLE_MUSIC) add("Sleep timer")
+                add("Audio output")
+                if (style == PlayerStyle.APPLE_MUSIC) add("Listen together")
+            }
         }.map { compose.onNodeWithContentDescription(it, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot }
+        // Comments are intentionally removed from the visible player UI in ZURA V2.
+        assertTrue(
+            "Comments button must not exist in player UI",
+            compose.onAllNodes(androidx.compose.ui.test.hasContentDescription("Comments"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty(),
+        )
         save(name)
         val left = buttons.minOf { it.left }
         val right = buttons.maxOf { it.right }

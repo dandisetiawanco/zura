@@ -119,7 +119,7 @@ private val CAPSULE_INSET = 4.dp
 private const val ROOMY_TABS = 3
 
 /** Between the now-playing card and the dock, and between the dock and Search. */
-private val CARD_GAP = 8.dp
+private val CARD_GAP = 10.dp
 private val SEARCH_GAP = 10.dp
 
 /** Room around the sinking dock for its shadow, which the blur's layer would otherwise cut off. */
@@ -1346,12 +1346,12 @@ internal fun dockInk(): DockInk {
     return DockInk(
         on = zura.navActive,
         off = zura.navInactive,
-        search = scheme.onSurface,
+        search = zura.textPrimary,
         lensTop = zura.navActiveContainer.copy(alpha = if (dark) 0.94f else 0.96f),
-        lensBottom = zura.navActiveContainer.copy(alpha = if (dark) 0.78f else 0.84f),
-        rimTop = zura.glassSpecularTop.copy(alpha = if (dark) 0.34f else 0.55f),
-        rimBottom = zura.glassSpecularBottom.copy(alpha = if (dark) 0.16f else 0.10f),
-        film = zura.glassSurface.copy(alpha = if (dark) 0.63f else 0.74f),
+        lensBottom = zura.navActiveContainer.copy(alpha = if (dark) 0.80f else 0.86f),
+        rimTop = zura.glassSpecularTop.copy(alpha = if (dark) 0.36f else 0.62f),
+        rimBottom = zura.glassSpecularBottom.copy(alpha = if (dark) 0.16f else 0.12f),
+        film = zura.glassSurface.copy(alpha = if (dark) 0.72f else 0.86f),
         shade = null,
     )
 }

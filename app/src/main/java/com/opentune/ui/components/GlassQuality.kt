@@ -33,6 +33,16 @@ enum class GlassRole(
         highlightAlpha = 1.0f,
         usesLens = true,
     ),
+    OPTICAL_SLAB(
+        opacity = 0.28f,
+        depth = 28,
+        blur = 5,
+        amountFactor = 2.0f,
+        chroma = true,
+        highlightWidthDp = 1.6f,
+        highlightAlpha = 1.0f,
+        usesLens = true,
+    ),
     ICE(
         opacity = 0.46f,
         depth = 16,

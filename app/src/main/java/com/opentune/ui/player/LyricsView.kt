@@ -123,6 +123,19 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.vectorResource
 import com.opentune.ui.theme.AppIcons
 
+/**
+ * Trigger handle letting Pure Lyrics open translate/romanize or lyric sharing
+ * from a compact contextual menu instead of permanent oversized floating circles.
+ */
+@androidx.compose.runtime.Stable
+class LyricsActionsController {
+    internal var onOpenTranslate: (() -> Unit)? = null
+    internal var onStartShare: (() -> Unit)? = null
+
+    fun openTranslate() { onOpenTranslate?.invoke() }
+    fun startShare() { onStartShare?.invoke() }
+}
+
 @Composable
 fun LyricsView(
     state: LyricsState,
@@ -147,6 +160,10 @@ fun LyricsView(
     shareOffsetMs: Long = 0,
     /** Told whether a swipe down on the lines is the player's, and where they are (see [LyricsReach]). */
     reach: LyricsReach? = null,
+    /** Pure Lyrics mode hides permanent floating action circles; actions live in the header contextual menu. */
+    showFloatingActions: Boolean = false,
+    /** Optional controller allowing a header menu to invoke translate and share sheets directly. */
+    actionsController: LyricsActionsController? = null,
 ) {
     // The song and its lines as they were when sharing began, so a song
     // change while the sheet is open can't mix one song's words with another's.
@@ -197,7 +214,34 @@ fun LyricsView(
             }
         }
         val found = (state as? LyricsState.Found)?.lyrics
-        if (found != null) {
+        val startShareAction: (() -> Unit)? = if (found != null && shareSong != null) {
+            val timed = remember(found) {
+                when (found) {
+                    is Lyrics.Synced -> found.lines.filter { it.text.isNotBlank() }.map { it.text.trim() to it.startMs }
+                    is Lyrics.Plain -> found.text.lines().map { it.trim() }.filter { it.isNotEmpty() }.map { it to -1L }
+                }
+            }
+            val lines = remember(timed) { timed.map { it.first } }
+            val action: () -> Unit = {
+                val now = position()
+                if (found is Lyrics.Synced && synced) {
+                    selection.clear()
+                    selection.add(found.lines.indexOfLast { it.startMs <= now }.coerceAtLeast(0))
+                } else {
+                    shareStartAt = if (found is Lyrics.Synced) timed.indexOfLast { it.second <= now } else -1
+                    sharingTimed = (found as? Lyrics.Synced)?.lines?.filter { it.text.isNotBlank() }?.takeIf { synced }
+                    sharing = shareSong to lines
+                }
+            }
+            action
+        } else null
+        androidx.compose.runtime.SideEffect {
+            if (actionsController != null) {
+                actionsController.onOpenTranslate = if (found != null) ({ textSheet = true }) else null
+                actionsController.onStartShare = startShareAction
+            }
+        }
+        if (found != null && showFloatingActions) {
             val haptics = com.opentune.ui.components.rememberHaptics()
             AnimatedVisibility(
                 visible = controlsVisible,
@@ -208,35 +252,15 @@ fun LyricsView(
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    // One sheet for the words themselves: romanized lines under another
-                    // script, and a translation under every line.
                     val lyricsSettings = AppSettings.lyrics.collectAsState().value
                     LyricActionButton(ImageVector.vectorResource(AppIcons.Translate), "Translate or romanize lyrics", active = lyricsSettings.romanize || lyricsSettings.translateTo.isNotBlank()) {
                         haptics.tick()
                         textSheet = true
                     }
-                    if (shareSong != null) {
-                        // Lines with words in them (synced lyrics carry empty ones for the gaps), with
-                        // their start times so the sheet can open on the line being sung.
-                        val timed = remember(found) {
-                            when (found) {
-                                is Lyrics.Synced -> found.lines.filter { it.text.isNotBlank() }.map { it.text.trim() to it.startMs }
-                                is Lyrics.Plain -> found.text.lines().map { it.trim() }.filter { it.isNotEmpty() }.map { it to -1L }
-                            }
-                        }
-                        val lines = remember(timed) { timed.map { it.first } }
+                    if (startShareAction != null) {
                         LyricActionButton(ImageVector.vectorResource(AppIcons.FormatQuote), "Share lyrics") {
                             haptics.tick()
-                            val now = position()
-                            if (found is Lyrics.Synced && synced) {
-                                // Start picking on the page itself, from the line being sung.
-                                selection.clear()
-                                selection.add(found.lines.indexOfLast { it.startMs <= now }.coerceAtLeast(0))
-                            } else {
-                                shareStartAt = if (found is Lyrics.Synced) timed.indexOfLast { it.second <= now } else -1
-                                sharingTimed = (found as? Lyrics.Synced)?.lines?.filter { it.text.isNotBlank() }?.takeIf { synced }
-                                sharing = shareSong to lines
-                            }
+                            startShareAction()
                         }
                     }
                 }
@@ -337,14 +361,17 @@ internal fun SelectionBar(count: Int, onCancel: () -> Unit, onShare: () -> Unit,
 @Composable
 private fun LyricActionButton(icon: ImageVector, description: String, active: Boolean = false, onClick: () -> Unit) {
     Box(
-        Modifier.size(48.dp).clip(CircleShape)
-            .glass(CircleShape, if (active) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.92f)
-                else com.opentune.ui.theme.ZuraPalette.midnight.copy(alpha = 0.72f),
-                role = if (active) com.opentune.ui.components.GlassRole.AZURE else com.opentune.ui.components.GlassRole.MIDNIGHT)
+        Modifier.size(44.dp).clip(CircleShape)
+            .glass(
+                CircleShape,
+                if (active) com.opentune.ui.theme.ZuraPalette.signatureBlue.copy(alpha = 0.88f)
+                else com.opentune.ui.theme.ZuraPalette.midnightBlue.copy(alpha = 0.72f),
+                role = if (active) com.opentune.ui.components.GlassRole.AZURE else com.opentune.ui.components.GlassRole.MIDNIGHT,
+            )
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, description, Modifier.size(22.dp), tint = if (active) MaterialTheme.colorScheme.onPrimaryContainer else Color.White)
+        Icon(icon, description, Modifier.size(20.dp), tint = Color.White)
     }
 }
 
@@ -602,14 +629,14 @@ private fun SyncedLyrics(
             visible = !following && !selecting,
             enter = fadeIn(tween(180)) + androidx.compose.animation.slideInVertically(tween(220)) { it / 2 },
             exit = fadeOut(tween(150)) + androidx.compose.animation.slideOutVertically(tween(180)) { it / 2 },
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 20.dp),
         ) {
             Row(
                 modifier = Modifier
                     .height(44.dp)
-                    .glass(CircleShape, role = com.opentune.ui.components.GlassRole.MIDNIGHT, swell = false)
+                    .glass(CircleShape, role = com.opentune.ui.components.GlassRole.AZURE, swell = false)
                     .clickable(onClick = { haptics.tick(); following = true })
-                    .padding(horizontal = 18.dp),
+                    .padding(horizontal = 20.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -617,10 +644,10 @@ private fun SyncedLyrics(
                     ImageVector.vectorResource(AppIcons.Sync),
                     null,
                     Modifier.size(18.dp),
-                    tint = com.opentune.ui.theme.ZuraPalette.opticalCyan,
+                    tint = Color.White,
                 )
                 Text(
-                    "Back to live",
+                    "Back to the music",
                     style = MaterialTheme.typography.labelLarge,
                     color = Color.White,
                 )
@@ -637,22 +664,6 @@ private fun SyncedLyrics(
                 onCancel = { haptics.tick(); selection?.clear(); following = true },
                 onShare = { haptics.press(); onShareSelection?.invoke(); following = true },
             )
-        }
-
-        if (!following && !selecting) {
-            androidx.compose.material3.FilledTonalButton(
-                onClick = { following = true },
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 20.dp),
-                shape = CircleShape,
-                colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                ),
-            ) {
-                Text("Back to the music")
-            }
         }
     }
 }
@@ -995,12 +1006,11 @@ private class LineMotion(
 )
 
 private fun motionOf(animation: LyricsAnimation) = when (animation) {
-    LyricsAnimation.FLUID -> LineMotion(1f, 0.975f, 0.35f, glow = false, inactiveAlpha = 0.62f)
-    LyricsAnimation.KARAOKE -> LineMotion(1f, 1f, 0f, glow = true, inactiveAlpha = 0.55f)
-    // The active line stays at 1.0; the others shrink more, so it still reads as zoomed
-    // without scaling the current line past its box, which chopped long lines.
-    LyricsAnimation.ZOOM -> LineMotion(1f, 0.84f, 1.9f, glow = false, inactiveAlpha = 0.6f)
-    LyricsAnimation.MINIMAL -> LineMotion(1f, 1f, 0f, glow = false, inactiveAlpha = 0.6f)
+    LyricsAnimation.FLUID -> LineMotion(1f, 0.90f, 0.28f, glow = false, inactiveAlpha = 0.56f)
+    LyricsAnimation.KARAOKE -> LineMotion(1f, 0.92f, 0f, glow = true, inactiveAlpha = 0.54f)
+    // The active line stays at 1.0; the others shrink gently while remaining crisp and legible.
+    LyricsAnimation.ZOOM -> LineMotion(1f, 0.86f, 1.2f, glow = false, inactiveAlpha = 0.52f)
+    LyricsAnimation.MINIMAL -> LineMotion(1f, 0.92f, 0f, glow = false, inactiveAlpha = 0.56f)
 }
 
 @Composable
@@ -1035,16 +1045,15 @@ internal fun LyricLineView(
     // sung line is one continuous fade rather than a colour swapped in one frame.
     val alpha by animateFloatAsState(
         when {
-            picking -> (if (selected == true) 1f else 0.6f) * DIM
+            picking -> (if (selected == true) 1f else 0.56f)
             isActive -> 1f
-            else -> (0.40f - 0.04f * (minOf(abs(distance), 4) - 1)).coerceAtLeast(0.28f)
+            else -> (motion.inactiveAlpha - 0.045f * (minOf(abs(distance), 4) - 1)).coerceAtLeast(0.38f)
         },
         settle,
         label = "lineAlpha",
     )
-    // Read only while drawing (below), and in whole pixels. Cap subtle blur at 2dp and only
-    // apply it to lines 2 or more away so adjacent lines stay crisp and readable.
-    val blurTarget = if (!blurEnabled || isActive || picking || abs(distance) < 2) 0f else minOf((abs(distance) - 1) * 0.8f, 2f)
+    // Cap subtle optical blur at 1.2dp and only apply to lines 2+ away so adjacent lyrics remain crisp.
+    val blurTarget = if (!blurEnabled || isActive || picking || abs(distance) < 2) 0f else minOf((abs(distance) - 1) * 0.6f, 1.2f)
     val blur = animateFloatAsState(
         blurTarget,
         if (abs(distance) <= 1 && !minimal) spring(dampingRatio = 1f, stiffness = LINE_STIFFNESS) else androidx.compose.animation.core.snap(),
@@ -1073,8 +1082,11 @@ internal fun LyricLineView(
     // A right-to-left line starts at the right: Start and End swap sides, and it sweeps leftwards.
     val rtl = remember(line) { com.opentune.data.lyrics.readsRightToLeft(line) }
     val origin = when (align) { TextAlign.Center -> 0.5f; TextAlign.End -> if (rtl) 0f else 1f; else -> if (rtl) 1f else 0f }
-    val base = lyricsStyle().copy(textAlign = align, textDirection = if (rtl) TextDirection.Rtl else TextDirection.Ltr)
-        .let { if (tightTrackingFits(line.text)) it else it.copy(letterSpacing = 0.sp) }
+    val base = lyricsStyle().copy(
+        fontWeight = if (isActive || picking) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Medium,
+        textAlign = align,
+        textDirection = if (rtl) TextDirection.Rtl else TextDirection.Ltr,
+    ).let { if (tightTrackingFits(line.text)) it else it.copy(letterSpacing = 0.sp) }
     val glow = motion.glow || ui.lyricsGlow
     val text = remember(line) { if (line.words.isEmpty()) line.text else line.words.joinToString("") { it.text } }
     // Words light one by one only where the source timed them. A line timed as a whole
@@ -1412,17 +1424,11 @@ private fun IntroDots(visible: Boolean, still: Boolean) {
 
 @Composable
 private fun Credit(source: String) {
-    Spacer(Modifier.height(24.dp))
+    Spacer(Modifier.height(28.dp))
     Text(
         com.opentune.i18n.Tr.f("Lyrics from {0}", source),
         style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    Text(
-        "Long-press a line to share it on a card. Out of time? Pick the line being sung and tap sync.",
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-        modifier = Modifier.padding(top = 4.dp),
+        color = Color.White.copy(alpha = 0.48f),
     )
 }
 

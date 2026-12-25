@@ -55,6 +55,12 @@ object WhatsNew {
 
     /** Newest first. Add the coming version's notes at the top when releasing. */
     val NOTES: List<Pair<String, List<Note>>> = listOf(
+        "2.0.0" to listOf(
+            Note(AppIcons.BlurOn, "Unified optical Now Playing", "One sculpted optical glass player surface over a 3D blue crystal environment with clean white progress tracking and direct Shuffle, Skip, Play, and Repeat controls."),
+            Note(AppIcons.Lyrics, "Pure Lyrics", "Full-screen, distraction-free synchronized lyrics over a calm deep optical navy backdrop with a compact contextual menu for translation, sharing, and sync."),
+            Note(AppIcons.Home, "Editorial Home", "Compact ZURA wordmark header, architectural quick-access rail, asymmetric listening spotlight, and mixed-hierarchy Recently Played without generic card repetition."),
+            Note(AppIcons.TextFields, "Crisp static typography & brand palette", "Static Outfit font weights across every screen with controlled ZURA Optical Blue across Light Porcelain, Dark Navy, and true-black AMOLED modes."),
+        ),
         "1.3.0" to listOf(
             Note(AppIcons.BlurOn, "ZURA Optical Glass", "One signature optical glass material with curved edge refraction, white specular highlights, and automatic device-adaptive rendering."),
             Note(AppIcons.Palette, "Optical Blue environment", "Sculptural blue optical light ribbons behind Now Playing, lyrics, and editorial mastheads, with dedicated Light, Dark, and true-black AMOLED tuning."),

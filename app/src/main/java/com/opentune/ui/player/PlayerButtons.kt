@@ -65,7 +65,10 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.vectorResource
 import com.opentune.data.settings.ControlStyle
+import com.opentune.ui.theme.AppIcons
+import com.opentune.ui.theme.ZuraPalette
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -87,6 +90,223 @@ import kotlin.math.sin
  * Bloom, Capsule and Orbit share the drawn glyphs below: play folds into pause, and the
  * skip arrows roll a step on with each tap.
  */
+/**
+ * Flagship ZURA Optical transport row (reference image 4 hierarchy):
+ * Shuffle — Previous — Play/Pause — Next — Repeat.
+ * Clean pure white glyphs with Play/Pause as the prominent center anchor and
+ * zero circular halos surrounding every icon.
+ */
+@Composable
+fun OpticalTransportRow(
+    isPlaying: Boolean,
+    isBuffering: Boolean,
+    hasNext: Boolean,
+    shuffleMode: com.opentune.playback.ShuffleMode,
+    repeatMode: Int,
+    onToggleShuffle: () -> Unit,
+    onPrevious: () -> Unit,
+    onTogglePlay: () -> Unit,
+    onNext: () -> Unit,
+    onCycleRepeat: () -> Unit,
+    modifier: Modifier = Modifier,
+    animate: Boolean = true,
+    onRewind10: (() -> Unit)? = null,
+    onFastForward30: (() -> Unit)? = null,
+) {
+    var nextRolls by remember { mutableIntStateOf(0) }
+    var previousRolls by remember { mutableIntStateOf(0) }
+    val haptics = com.opentune.ui.components.rememberHaptics()
+    val isJump = onRewind10 != null && onFastForward30 != null
+    val backAction = onRewind10 ?: onPrevious
+    val aheadAction = onFastForward30 ?: onNext
+    val back = { haptics.pattern(com.opentune.ui.components.Haptics.Pattern.PREVIOUS); previousRolls++; backAction() }
+    val ahead = { haptics.pattern(com.opentune.ui.components.Haptics.Pattern.NEXT); nextRolls++; aheadAction() }
+    val playPause = {
+        haptics.pattern(if (isPlaying) com.opentune.ui.components.Haptics.Pattern.PAUSE else com.opentune.ui.components.Haptics.Pattern.PLAY)
+        onTogglePlay()
+    }
+    val backSeconds = if (isJump) 10 else null
+    val aheadSeconds = if (isJump) 30 else null
+    val aheadEnabled = if (isJump) true else hasNext
+    val shuffleOn = shuffleMode != com.opentune.playback.ShuffleMode.OFF
+    val repeatOn = repeatMode != androidx.media3.common.Player.REPEAT_MODE_OFF
+    val repeatIcon = if (repeatMode == androidx.media3.common.Player.REPEAT_MODE_ONE) {
+        androidx.compose.ui.graphics.vector.ImageVector.vectorResource(AppIcons.RepeatOne)
+    } else {
+        androidx.compose.ui.graphics.vector.ImageVector.vectorResource(AppIcons.Repeat)
+    }
+    val shuffleLabel = when (shuffleMode) {
+        com.opentune.playback.ShuffleMode.OFF -> "Shuffle"
+        com.opentune.playback.ShuffleMode.ON -> "Shuffle on"
+        com.opentune.playback.ShuffleMode.SMART -> "Smart shuffle"
+    }
+    val repeatLabel = when (repeatMode) {
+        androidx.media3.common.Player.REPEAT_MODE_ONE -> "Repeat one"
+        androidx.media3.common.Player.REPEAT_MODE_ALL -> "Repeat all"
+        else -> "Repeat"
+    }
+
+    Row(
+        modifier = modifier.fillMaxWidth().height(68.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        OpticalModeButton(
+            icon = androidx.compose.ui.graphics.vector.ImageVector.vectorResource(AppIcons.Shuffle),
+            label = shuffleLabel,
+            active = shuffleOn,
+            animate = animate,
+            onClick = { haptics.tick(); onToggleShuffle() },
+        )
+        OpticalSkipButton(
+            forward = false,
+            rolls = previousRolls,
+            enabled = true,
+            animate = animate,
+            onClick = back,
+            jumpSeconds = backSeconds,
+        )
+        OpticalPlayButton(
+            isPlaying = isPlaying,
+            isBuffering = isBuffering,
+            animate = animate,
+            onClick = playPause,
+        )
+        OpticalSkipButton(
+            forward = true,
+            rolls = nextRolls,
+            enabled = aheadEnabled,
+            animate = animate,
+            onClick = ahead,
+            jumpSeconds = aheadSeconds,
+        )
+        OpticalModeButton(
+            icon = repeatIcon,
+            label = repeatLabel,
+            active = repeatOn,
+            animate = animate,
+            onClick = { haptics.tick(); onCycleRepeat() },
+        )
+    }
+}
+
+@Composable
+private fun OpticalPlayButton(
+    isPlaying: Boolean,
+    isBuffering: Boolean,
+    animate: Boolean,
+    onClick: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val press = pressAmount(interaction.collectIsPressedAsState().value, animate)
+    val turn = rememberEchoPhase(isBuffering && animate, 1_100)
+    Box(
+        Modifier
+            .size(64.dp)
+            .drawBehind {
+                if (isBuffering) {
+                    drawArc(
+                        Color.White.copy(alpha = 0.82f),
+                        turn.value * 360f - 90f,
+                        105f,
+                        false,
+                        topLeft = Offset(3.dp.toPx(), 3.dp.toPx()),
+                        size = Size(size.width - 6.dp.toPx(), size.height - 6.dp.toPx()),
+                        style = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round),
+                    )
+                }
+            }
+            .button(interaction, true, if (isPlaying) "Pause" else "Play", onClick)
+            .semantics { if (isBuffering) stateDescription = "Buffering" },
+        contentAlignment = Alignment.Center,
+    ) {
+        PlayPauseGlyph(
+            playing = isPlaying,
+            color = Color.White,
+            animate = animate,
+            modifier = Modifier.size(46.dp).graphicsLayer {
+                val s = 1f - 0.12f * press
+                scaleX = s
+                scaleY = s
+            },
+        )
+    }
+}
+
+@Composable
+private fun OpticalSkipButton(
+    forward: Boolean,
+    rolls: Int,
+    enabled: Boolean,
+    animate: Boolean,
+    onClick: () -> Unit,
+    jumpSeconds: Int? = null,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val press = pressAmount(interaction.collectIsPressedAsState().value, animate)
+    val ink = Color.White.copy(alpha = if (enabled) 1f else 0.36f)
+    val label = if (jumpSeconds != null) {
+        if (forward) "Forward $jumpSeconds seconds" else "Rewind $jumpSeconds seconds"
+    } else {
+        if (forward) "Next" else "Previous"
+    }
+    Box(
+        Modifier.size(52.dp).button(interaction, enabled, label, onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (jumpSeconds != null) {
+            JumpGlyph(
+                forward, jumpSeconds, rolls, ink, animate,
+                Modifier.size(30.dp).graphicsLayer { val s = 1f - 0.14f * press; scaleX = s; scaleY = s },
+            )
+        } else {
+            SkipGlyph(
+                forward, rolls, ink, animate,
+                Modifier.size(34.dp).graphicsLayer { val s = 1f - 0.14f * press; scaleX = s; scaleY = s },
+            )
+        }
+    }
+}
+
+@Composable
+private fun OpticalModeButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    active: Boolean,
+    animate: Boolean,
+    onClick: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val press = pressAmount(interaction.collectIsPressedAsState().value, animate)
+    val tint = if (active) Color.White else Color.White.copy(alpha = 0.78f)
+    Box(
+        Modifier
+            .size(48.dp)
+            .drawBehind {
+                if (active) {
+                    drawCircle(
+                        color = ZuraPalette.crystalCyan,
+                        radius = 2.2.dp.toPx(),
+                        center = Offset(size.width / 2f, size.height - 6.dp.toPx()),
+                    )
+                }
+            }
+            .button(interaction, true, label, onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(23.dp).graphicsLayer {
+                val s = 1f - 0.12f * press
+                scaleX = s
+                scaleY = s
+            },
+        )
+    }
+}
+
 @Composable
 fun PlayerControls(
     isPlaying: Boolean,

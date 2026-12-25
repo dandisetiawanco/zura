@@ -83,7 +83,7 @@ class LyricsKeepScreenOnTest {
         state = playing
         compose.mainClock.advanceTimeBy(1_000)
         assertTrue("playing again, the lyrics hold the screen on again", screenHeld())
-        compose.onNodeWithContentDescription("Lyrics").performClick()
+        compose.onNodeWithContentDescription("Back").performClick()
         compose.mainClock.advanceTimeBy(1_000)
         assertFalse("back on the cover, the screen may sleep again", screenHeld())
     }

@@ -638,19 +638,27 @@ fun SectionHeader(
         }
         return
     }
+    val zura = com.opentune.ui.theme.LocalZuraColors.current
     Row(
-        modifier = modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp),
+        modifier = modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             if (!subtitle.isNullOrBlank()) {
                 Text(
-                    com.opentune.ui.theme.tr(subtitle).uppercase(),
+                    com.opentune.ui.theme.tr(subtitle),
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = zura.accentText,
                 )
             }
-            Text(com.opentune.ui.theme.tr(title), style = titleStyle ?: MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                com.opentune.ui.theme.tr(title),
+                style = titleStyle ?: MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = zura.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         action?.invoke()
     }
@@ -803,23 +811,30 @@ fun MessageState(
     message: String? = null,
     action: (@Composable () -> Unit)? = null,
 ) {
+    val zura = com.opentune.ui.theme.LocalZuraColors.current
     Column(
         modifier = modifier.fillMaxWidth().padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
-            Modifier.size(72.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
+            Modifier.size(68.dp).clip(RoundedCornerShape(20.dp)).background(zura.actionSecondary),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(34.dp))
+            Icon(icon, null, tint = zura.onActionSecondary, modifier = Modifier.size(30.dp))
         }
-        Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        Text(
+            title,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = zura.textPrimary,
+            textAlign = TextAlign.Center,
+        )
         if (!message.isNullOrBlank()) {
             Text(
                 message,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = zura.textSecondary,
                 textAlign = TextAlign.Center,
                 maxLines = 4,
                 overflow = TextOverflow.Ellipsis,

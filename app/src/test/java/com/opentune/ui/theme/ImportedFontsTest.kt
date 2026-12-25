@@ -19,7 +19,7 @@ class ImportedFontsTest {
     private val context: Context get() = ApplicationProvider.getApplicationContext()
     @Test fun copiesARealFontAndDoesNotDependOnTheOriginalDocument() {
         val source = File(context.cacheDir, "import-test.ttf")
-        context.resources.openRawResource(R.font.outfit_variable).use { input -> source.outputStream().use { input.copyTo(it) } }
+        context.resources.openRawResource(R.font.outfit_regular).use { input -> source.outputStream().use { input.copyTo(it) } }
         val (id, name) = ImportedFonts.importFont(context, Uri.fromFile(source))
         assertEquals("import-test.ttf", name)
         source.delete()

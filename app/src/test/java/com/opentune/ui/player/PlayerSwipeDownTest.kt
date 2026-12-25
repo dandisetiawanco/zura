@@ -423,16 +423,15 @@ class PlayerSwipeDownTest {
         org.junit.Assert.assertTrue("scrolled up by ${(top - browsed) / density} dp", top - browsed > 80f * density)
         compose.onNodeWithContentDescription(SEEK).assertDoesNotExist()
         assertEquals(0, closes)
-        // Looking through them, a drag down takes them back (and brings the controls up) rather than closing.
+        // Looking through them, a drag down takes them back rather than closing (Pure Lyrics keeps the bottom deck hidden).
         val before = com.opentune.data.AppLog.snapshot().size
         val back = requireNotNull(lineBounds(25)).center
         touch.swipe(back, back + down(80f), 300, holdMs = 100)
         compose.mainClock.advanceTimeBy(800)
         assertEquals(0, closes)
         val returned = requireNotNull(lineBounds(25)).top
-        // Less than the drag: the controls coming back make the lyrics shorter, and their sung line's place with them.
         org.junit.Assert.assertTrue("scrolled back by ${(returned - browsed) / density} dp", returned - browsed > 20f * density)
-        compose.onNodeWithContentDescription(SEEK).assertExists()
+        compose.onNodeWithContentDescription(SEEK).assertDoesNotExist()
         val lines = swipeLines(before)
         org.junit.Assert.assertTrue(lines.joinToString("\n"), lines.any { "swipe down from lyrics on lyrics taken by the lyrics" in it })
         // Once they follow the song again, a swipe down closes the player.
@@ -472,18 +471,19 @@ class PlayerSwipeDownTest {
     }
 
     @Test fun theControlsASwipeUpPutAwayComeBackWithATap() {
+        // Pure Lyrics keeps the bottom seekbar/playback deck absent throughout browsing and following;
+        // scrolling up then tapping a line while following seeks rather than closing.
         show(InterfaceSettings(lyricsFocus = false))
         toLyrics()
-        compose.onNodeWithContentDescription(SEEK).assertExists()
+        compose.onNodeWithContentDescription(SEEK).assertDoesNotExist()
         val from = requireNotNull(lineBounds(25)).center
         touch.swipe(from, from - down(120f), 300, holdMs = 100)
         compose.mainClock.advanceTimeBy(800)
         compose.onNodeWithContentDescription(SEEK).assertDoesNotExist()
-        // Following the song again, where a swipe down would close the player: a tap brings them back.
         compose.mainClock.advanceTimeBy(3_500)
         touch.tap(requireNotNull(lineBounds(25)).center)
         compose.mainClock.advanceTimeBy(800)
-        compose.onNodeWithContentDescription(SEEK).assertExists()
+        compose.onNodeWithContentDescription(SEEK).assertDoesNotExist()
         assertEquals(0, closes)
     }
 

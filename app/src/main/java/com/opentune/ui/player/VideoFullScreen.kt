@@ -178,11 +178,11 @@ internal fun FullScreenVideo(
     BackHandler(enabled = commentsOpen) { onComments(false) }
     BackHandler(enabled = lyricsOpen) { lyricsOpen = false }
     BackHandler { exit() }
-    // The comments panel's share of the width: none, or its full share, travelled smoothly.
+    // Comments UI removed in ZURA V2; side panel hosts lyrics only.
     val panel by animateFloatAsState(
-        if (commentsOpen || lyricsOpen) COMMENTS_PANEL_FRACTION else 0f,
+        if (lyricsOpen) COMMENTS_PANEL_FRACTION else 0f,
         if (animate) tween(340, easing = FastOutSlowInEasing) else snap(),
-        label = "commentsPanel",
+        label = "lyricsPanel",
     )
     // A side panel sits on the picture like a sheet, its start corners rounded: what's
     // behind the picture (the glow, and a filled picture itself) reaches under those
@@ -558,26 +558,18 @@ internal fun FullScreenVideo(
             }
         }
         if (panel > 0.001f) {
-            if (lyricsOpen || (!commentsOpen && lastPanel == 2)) {
-                LyricsPanel(
-                    state,
-                    position,
-                    onSeek = { actions.seekTo(it) },
-                    onClose = { lyricsOpen = false },
-                    modifier = Modifier.weight(panel),
-                )
-            } else {
-                CommentsPanel(
-                    state.song,
-                    onClose = { onComments(false) },
-                    modifier = Modifier.weight(panel)
-                )
-            }
+            LyricsPanel(
+                state,
+                position,
+                onSeek = { actions.seekTo(it) },
+                onClose = { lyricsOpen = false },
+                modifier = Modifier.weight(panel),
+            )
         }
     }
 }
 
-/** The share of the width the comments panel takes when it is open. */
+/** The share of the width the lyrics side panel takes when it is open. */
 private const val COMMENTS_PANEL_FRACTION = 0.45f
 
 /** A side panel's shape: a sheet's corners on the side it meets the picture, square at the screen's edge. */
@@ -609,52 +601,6 @@ private fun Modifier.panelHeaderShield(): Modifier = pointerInput(Unit) {
         while (true) {
             awaitPointerEvent().changes.forEach { it.consume() }
         }
-    }
-}
-
-/**
- * The comments beside the video: a panel on the right the video makes room
- * for, showing the same content as the comments sheet.
- */
-@Composable
-private fun CommentsPanel(song: Song, onClose: () -> Unit, modifier: Modifier = Modifier) {
-    var fromVideo by remember(song.videoId) { mutableStateOf(false) }
-    Column(
-        modifier
-            .fillMaxHeight()
-            .clip(PanelShape)
-            .background(androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh)
-            .padding(horizontal = 16.dp),
-    ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(top = 14.dp, bottom = 6.dp)
-                .panelHeaderShield(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    "Comments",
-                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    if (fromVideo) "From the music video on YouTube" else "From YouTube",
-                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 13.sp,
-                )
-            }
-            IconButton(onClick = onClose) {
-                Icon(
-                    ImageVector.vectorResource(AppIcons.Close),
-                    "Close comments",
-                    tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-                )
-            }
-        }
-        CommentsContent(song, onFromVideo = { fromVideo = it })
     }
 }
 
@@ -1037,14 +983,6 @@ private fun VideoControls(
                             onLike()
                         },
                     )
-                    if (state.ui.commentsButton) {
-                        Spacer(Modifier.width(4.dp))
-                        ControlIcon(
-                            ImageVector.vectorResource(AppIcons.Chat),
-                            "Comments",
-                            onClick = { onTouch(); onComments(!commentsOpen) },
-                        )
-                    }
                     Spacer(Modifier.width(4.dp))
                     ControlIcon(
                         PlayerIcons.Lyrics,

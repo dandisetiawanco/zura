@@ -56,6 +56,44 @@ class ZuraDesignTest {
         assertEquals(GlassRenderer.FROST, renderer(api = 31, accelerated = true, reduceBlur = false, refraction = true))
         assertEquals(GlassRenderer.FROST, renderer(api = 35, accelerated = true, reduceBlur = false, refraction = false))
         assertEquals(GlassRenderer.LENS, renderer(api = 35, accelerated = true, reduceBlur = false, refraction = true))
-        assertEquals(GlassRenderer.LENS, renderer(api = 35, accelerated = true, reduceBlur = false, refraction = true))
+    }
+
+    @Test fun opticalV2PaletteTypographyAndMigrationAreConsistent() {
+        assertEquals(Color(0xFF0866FF), ZuraPalette.signatureBlue)
+        assertEquals(Color(0xFF007BFF), ZuraPalette.electricBlue)
+        assertEquals(Color(0xFF0045D8), ZuraPalette.deepCobalt)
+        assertEquals(Color(0xFF001A4D), ZuraPalette.opticalNavy)
+        assertEquals(Color(0xFF071C3D), ZuraPalette.midnightBlue)
+        assertEquals(Color(0xFF00CFFF), ZuraPalette.crystalCyan)
+        assertEquals(Color(0xFFB9E8FF), ZuraPalette.iceBlue)
+        assertEquals(Color(0xFFF7F9FC), ZuraPalette.porcelain)
+        assertEquals(Color(0xFF080C14), ZuraPalette.nearBlack)
+        assertEquals(Color(0xFF000000), ZuraPalette.amoledSurface)
+
+        assertTrue(ZuraTypography.heroHeading.fontSize.value in 32f..38f)
+        assertTrue(ZuraTypography.sectionHeading.fontSize.value in 22f..26f)
+        assertTrue(ZuraTypography.trackTitle.fontSize.value in 16f..18f)
+        assertTrue(ZuraTypography.playerTitle.fontSize.value in 26f..30f)
+        assertTrue(ZuraTypography.artistName.fontSize.value in 14f..17f)
+        assertTrue(LyricsTextStyle.fontSize.value in 30f..36f)
+        assertTrue(ZuraTypography.metadata.fontSize.value in 12f..14f)
+
+        val legacy = com.opentune.data.settings.AppSettings.json.parseToJsonElement(
+            """{"theme":{"dynamicColor":true,"colorFromArtwork":true,"seedColor":-9614271,"playerBackground":"BLUR"},"ui":{"wavySeekbar":true,"seekbarWaveform":true,"seekbarColor":"GRADIENT","commentsButton":true,"hideVolumeBar":false,"hideOutputDevice":false}}""",
+        )
+        val migrated = com.opentune.data.settings.AppSettings.json.decodeFromJsonElement(
+            com.opentune.data.settings.SettingsState.serializer(),
+            com.opentune.data.settings.migrateZuraOpticalV2(legacy),
+        )
+        assertEquals(false, migrated.theme.dynamicColor)
+        assertEquals(false, migrated.theme.colorFromArtwork)
+        assertEquals(0xFF0866FF.toInt(), migrated.theme.seedColor)
+        assertEquals(com.opentune.data.settings.PlayerBackground.OPTICAL, migrated.theme.playerBackground)
+        assertEquals(com.opentune.data.settings.SeekbarColor.PLAIN, migrated.ui.seekbarColor)
+        assertEquals(false, migrated.ui.wavySeekbar)
+        assertEquals(false, migrated.ui.seekbarWaveform)
+        assertEquals(false, migrated.ui.commentsButton)
+        assertEquals(true, migrated.ui.hideVolumeBar)
+        assertEquals(true, migrated.ui.hideOutputDevice)
     }
 }
