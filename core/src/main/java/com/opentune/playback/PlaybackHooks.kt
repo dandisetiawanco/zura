@@ -8,8 +8,8 @@ import androidx.media3.session.MediaNotification
  * sets [notificationProvider] to mark the playback notification as an
  * ongoing activity; the phone sets nothing and gets Media3's default.
  */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 object PlaybackHooks {
-    @androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
     @Volatile var notificationProvider: ((Context) -> MediaNotification.Provider)? = null
     /** A player connection the app already holds, for the service to use instead of making its own (the watch's). */
     @Volatile var sharedPlayer: ((Context) -> PlayerConnection)? = null
@@ -25,6 +25,5 @@ object PlaybackHooks {
      * own loader is used, which keeps no copy on disk and fetches a song's cover again each time
      * it starts; the phone app sets one that reads through its image cache.
      */
-    @androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
     @Volatile var sessionArtwork: ((Context) -> androidx.media3.common.util.BitmapLoader)? = null
 }

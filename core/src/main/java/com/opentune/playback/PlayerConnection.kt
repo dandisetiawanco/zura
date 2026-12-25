@@ -246,6 +246,7 @@ class PlayerConnection(private val context: Context) {
             }
         }
 
+        @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
         override fun onTracksChanged(tracks: Tracks) {
             val format = tracks.groups
                 .firstOrNull { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }

@@ -222,9 +222,9 @@ jobs:
             package: :desktop:packageDeb :desktop:packageRpm
           - os: windows-latest
             package: :desktop:packageMsi :desktop:packageExe
+          # macos-15-intel acquires reliably; GitHub hosted macos-15 arm64 runners hit capacity timeouts.
+          # Apple Silicon DMG builds are also covered by electron-desktop.yml and desktop-release.yml.
           - os: macos-15-intel
-            package: :desktop:packageDmg
-          - os: macos-15
             package: :desktop:packageDmg
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
