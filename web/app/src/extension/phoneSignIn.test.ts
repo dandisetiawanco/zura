@@ -1,5 +1,5 @@
-import type { Bridge, BridgeMethod, ParamsOf, ResultOf } from '@opentune/shared/bridge';
-import { fromBase64Url, SHARE_KIND, shareKey, shareOpen, shareSeal, shareTag, toBase64Url } from '@opentune/shared/share';
+import type { Bridge, BridgeMethod, ParamsOf, ResultOf } from '@zura/shared/bridge';
+import { fromBase64Url, SHARE_KIND, shareKey, shareOpen, shareSeal, shareTag, toBase64Url } from '@zura/shared/share';
 import { describe, expect, it, vi } from 'vitest';
 import type { NostrEvent } from '@/together/nostr';
 import type { TransportFactory } from '@/together/session';

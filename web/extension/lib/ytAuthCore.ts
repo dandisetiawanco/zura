@@ -1,4 +1,4 @@
-import type { YtAccount, YtAuthState, YtChannel } from '@opentune/shared/bridge';
+import type { YtAccount, YtAuthState, YtChannel } from '@zura/shared/bridge';
 import {
   freshness,
   HttpStatusError,

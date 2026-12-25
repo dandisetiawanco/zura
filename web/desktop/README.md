@@ -11,10 +11,10 @@ The Compose desktop app in `/desktop` is separate and unchanged.
 ```sh
 cd web
 pnpm install
-pnpm --filter @opentune/desktop start      # builds the player and the main process, then opens the window
-pnpm --filter @opentune/desktop dev        # same, without rebuilding the player
-pnpm --filter @opentune/desktop test       # unit tests (plain Node, no Electron needed)
-pnpm --filter @opentune/desktop dist       # installers for this system, in web/desktop/release
+pnpm --filter @zura/desktop start      # builds the player and the main process, then opens the window
+pnpm --filter @zura/desktop dev        # same, without rebuilding the player
+pnpm --filter @zura/desktop test       # unit tests (plain Node, no Electron needed)
+pnpm --filter @zura/desktop dist       # installers for this system, in web/desktop/release
 ```
 
 Set `DISCORD_APP_ID` when building to give the Discord card an application of its own.
@@ -24,9 +24,11 @@ listener's own key and secret.
 
 ## How it is put together
 
-- `src/main/index.ts` opens the window and the tray. The page loads from `app://neptune/`,
+- `src/main/index.ts` opens the window and the tray. The page loads from `app://neptune/`
+  (retained internally so upgrades keep existing IndexedDB/localStorage data),
   served from `dist/renderer` with a strict Content Security Policy (`serve.ts`).
-- `src/preload/index.ts` exposes `window.neptuneDesktop`: the bridge's requests and events,
+- `src/preload/index.ts` exposes `window.zuraDesktop` (with `window.neptuneDesktop` kept
+  as a compatibility alias): the bridge's requests and events,
   and the tray's play/pause, next and previous. Nothing of Node or Electron reaches the page.
 - `src/main/bridge.ts` answers the bridge's methods: YouTube Music requests, audio add-ons,
   lyrics, Spotify, Last.fm, Discord, phone sign-in, and where sign-ins are kept.

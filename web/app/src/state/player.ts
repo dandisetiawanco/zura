@@ -1,4 +1,4 @@
-import type { DetectedExtension } from '@opentune/shared/bridge';
+import type { DetectedExtension } from '@zura/shared/bridge';
 import { create } from 'zustand';
 import type { Track } from '@/data/music/types';
 import { extensionQueryKey } from '@/extension/useExtension';

@@ -23,6 +23,7 @@ public class Context {
         root.mkdirs();
     }
 
+    /** Retained legacy Compose desktop package identity for compatibility with existing installs. */
     public String getPackageName() {
         return "com.opentune.desktop";
     }

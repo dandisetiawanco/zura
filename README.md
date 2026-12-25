@@ -88,9 +88,9 @@ Signed IPA and TestFlight distribution require Apple Developer Program signing c
 ```sh
 cd ios
 xcodegen generate
-open OpenTune.xcodeproj
+open Zura.xcodeproj
 ```
-Select your Apple Development Team under **Signing & Capabilities** for a physical device, or select any iOS Simulator to run unsigned.
+Select your Apple Development Team under **Signing & Capabilities** for a physical device, or select any iOS Simulator with the `Zura` scheme to run unsigned.
 
 ---
 
@@ -119,21 +119,34 @@ Requires Node.js 22+ and `pnpm` (version pinned in `web/package.json`).
 ```sh
 cd web
 pnpm install --frozen-lockfile
-pnpm --filter @opentune/app typecheck
-pnpm --filter @opentune/desktop typecheck
-pnpm --filter @opentune/desktop test
-pnpm --filter @opentune/desktop build
-pnpm --filter @opentune/desktop dist
+pnpm --filter @zura/app typecheck
+pnpm --filter @zura/desktop typecheck
+pnpm --filter @zura/desktop test
+pnpm --filter @zura/desktop build
+pnpm --filter @zura/desktop dist
 ```
 
-### iOS (SwiftUI + `OpenTuneCore`)
+### iOS (SwiftUI + `ZuraCore`)
 Requires macOS with Xcode 16+ (Xcode 26 for iOS 26 Liquid Glass SDK) and `xcodegen`.
 ```sh
-cd ios/OpenTuneCore && swift test
+cd ios/ZuraCore && swift test
 cd .. && xcodegen generate
-xcodebuild build -project OpenTune.xcodeproj -scheme OpenTune \
+xcodebuild build -project Zura.xcodeproj -scheme Zura \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' CODE_SIGNING_ALLOWED=NO
 ```
+
+### Technical Identity & Compatibility
+
+All active first-party namespaces, packages, and projects use the ZURA identity:
+- **Android / Wear / TV / KMP / Desktop Kotlin:** `com.ngoprek.zura` (`app`, `core`, `shared`, `desktop`, `wear`, `tv`), native audio library `libzura_audio.so`.
+- **Web & Electron Desktop (`web/`):** `@zura/app`, `@zura/desktop`, `@zura/shared`, `@zura/extension`.
+- **iOS (`ios/`):** `ZuraCore` Swift package, `Zura.xcodeproj`, `Zura` target/scheme (`com.ngoprek.zura`).
+
+To preserve seamless upgrades, existing user data, sessions, and external interoperability, select internal compatibility identifiers are intentionally retained:
+- Electron desktop origin (`app://neptune/`), session partition (`persist:neptune`), and `opentune:*` web storage keys (preserving IndexedDB library, settings, and signed-in sessions across upgrades).
+- Cross-device deep links and pairing protocols (`opentune://` URI scheme, `OpenTune pairing v1/` AAD, and external add-on hosts).
+- Disk-cache `Lyrics` `@SerialName` discriminators, Android WorkManager legacy `com.opentune.*` worker class fallback, and iOS automatic `Application Support/OpenTune` -> `Zura` directory migration.
+- Compose Desktop (`desktop/`) installer upgrade identifiers (`com.opentune.desktop`, Linux package `opentune`, and keyring vault schema).
 
 ---
 

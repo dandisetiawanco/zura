@@ -13,9 +13,9 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
-      - name: Test OpenTuneCore Swift package
+      - name: Test ZuraCore Swift package
         run: swift test
-        working-directory: ios/OpenTuneCore
+        working-directory: ios/ZuraCore
 
   simulator:
     runs-on: macos-15
@@ -46,8 +46,8 @@ jobs:
           print(found[-1]["udid"] if found else "")')"
           echo "Simulator: $device"
           xcodebuild build \
-            -project OpenTune.xcodeproj \
-            -scheme OpenTune \
+            -project Zura.xcodeproj \
+            -scheme Zura \
             -destination "id=$device" \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO

@@ -8,6 +8,8 @@ import { extname, join, normalize, sep } from 'node:path';
  */
 
 export const SCHEME = 'app';
+// Retained internal custom-scheme host (`app://neptune`) for storage origin compatibility:
+// changing the renderer origin would orphan existing ZURA desktop IndexedDB/localStorage data.
 export const HOST = 'neptune';
 export const APP_ORIGIN = `${SCHEME}://${HOST}`;
 

@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.opentune"
+    namespace = "com.ngoprek.zura"
     // InnerTubeX's AAR is compiled against 37; targetSdk (runtime behaviour) stays 36.
     compileSdk = 37
 

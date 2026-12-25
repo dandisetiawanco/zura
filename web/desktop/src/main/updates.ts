@@ -2,7 +2,7 @@ import { createHash, createPublicKey, verify } from 'node:crypto';
 import { createWriteStream, mkdirSync, rmSync } from 'node:fs';
 import { rename } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { DesktopUpdateState } from '@opentune/shared/bridge';
+import type { DesktopUpdateState } from '@zura/shared/bridge';
 
 /**
  * ZURA's own updates (docs/desktop-updates.md). It reads the newest GitHub release, and
@@ -309,7 +309,7 @@ export class Updater {
     this.set({ step: 'downloading', received: 0, note: undefined });
     let dir: string | null = null;
     try {
-      dir = join(this.deps.downloadDir, `neptune-${ready.version}-${Math.random().toString(36).slice(2, 10)}`);
+      dir = join(this.deps.downloadDir, `zura-${ready.version}-${Math.random().toString(36).slice(2, 10)}`);
       mkdirSync(dir, { recursive: true, mode: 0o700 });
       const part = join(dir, `${ready.asset.name}.part`);
       const digest = await this.save(ready.asset, part);

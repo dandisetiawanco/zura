@@ -1,4 +1,4 @@
-import { BridgeCallError, externalBridge, nativeBridge, relayBridge, type Bridge, type DetectedExtension } from '@opentune/shared/bridge';
+import { BridgeCallError, externalBridge, nativeBridge, relayBridge, type Bridge, type DetectedExtension } from '@zura/shared/bridge';
 
 /**
  * Finding the extension when the page opens. An MV3 service worker that has

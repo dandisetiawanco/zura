@@ -1,5 +1,5 @@
-import { publicHttps } from '@opentune/shared/addons';
-import type { HttpRequest, HttpResponse } from '@opentune/shared/bridge';
+import { publicHttps } from '@zura/shared/addons';
+import type { HttpRequest, HttpResponse } from '@zura/shared/bridge';
 import { isReservedHost } from './hostPolicy';
 import { fetchWithDeadline, MB, readBounded } from './http';
 import { openExtensionPage } from './pages';

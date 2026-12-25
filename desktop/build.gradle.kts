@@ -25,77 +25,77 @@ val appVersionCode = Regex("""versionCode = (\d+)""").find(appBuild)!!.groupValu
 
 val coreSources = rootProject.file("core/src/main/java")
 val sharedFromCore = listOf(
-    "com/opentune/data/innertube/Innertube.kt",
-    "com/opentune/data/innertube/InnertubeParser.kt",
-    "com/opentune/data/innertube/PlayerClient.kt",
-    "com/opentune/data/innertube/SupportedLocales.kt",
-    "com/opentune/data/podcasts/PodcastParser.kt",
-    "com/opentune/data/podcasts/PodcastModels.kt",
-    "com/opentune/data/Http.kt",
-    "com/opentune/data/DebugLog.kt",
-    "com/opentune/data/AppLog.kt",
-    "com/opentune/data/TrackIds.kt",
-    "com/opentune/data/UnmeteredNetwork.kt",
-    "com/opentune/data/settings/AppSettings.kt",
+    "com/ngoprek/zura/data/innertube/Innertube.kt",
+    "com/ngoprek/zura/data/innertube/InnertubeParser.kt",
+    "com/ngoprek/zura/data/innertube/PlayerClient.kt",
+    "com/ngoprek/zura/data/innertube/SupportedLocales.kt",
+    "com/ngoprek/zura/data/podcasts/PodcastParser.kt",
+    "com/ngoprek/zura/data/podcasts/PodcastModels.kt",
+    "com/ngoprek/zura/data/Http.kt",
+    "com/ngoprek/zura/data/DebugLog.kt",
+    "com/ngoprek/zura/data/AppLog.kt",
+    "com/ngoprek/zura/data/TrackIds.kt",
+    "com/ngoprek/zura/data/UnmeteredNetwork.kt",
+    "com/ngoprek/zura/data/settings/AppSettings.kt",
     // Output kinds, for the setting that keeps FLAC off a phone's speaker (never true on a desktop).
-    "com/opentune/playback/AudioOutputs.kt",
-    "com/opentune/data/history/ListeningHistoryTarget.kt",
+    "com/ngoprek/zura/playback/AudioOutputs.kt",
+    "com/ngoprek/zura/data/history/ListeningHistoryTarget.kt",
     // The phone's listening stats, daily mixes and speed dial, fed from the desktop's own plays.
-    "com/opentune/data/history/History.kt",
-    "com/opentune/data/history/Wrapped.kt",
-    "com/opentune/data/history/DailyMixes.kt",
-    "com/opentune/data/history/SpeedDial.kt",
-    "com/opentune/data/history/ListenedCollections.kt",
-    "com/opentune/data/library/Hidden.kt",
+    "com/ngoprek/zura/data/history/History.kt",
+    "com/ngoprek/zura/data/history/Wrapped.kt",
+    "com/ngoprek/zura/data/history/DailyMixes.kt",
+    "com/ngoprek/zura/data/history/SpeedDial.kt",
+    "com/ngoprek/zura/data/history/ListenedCollections.kt",
+    "com/ngoprek/zura/data/library/Hidden.kt",
     // The one reading of a song's and an act's name, which a play's key is built from.
-    "com/opentune/data/library/SongNames.kt",
-    "com/opentune/data/SavedFile.kt",
+    "com/ngoprek/zura/data/library/SongNames.kt",
+    "com/ngoprek/zura/data/SavedFile.kt",
     // Artist pages: Apple Music's header photo and the artist's signature.
-    "com/opentune/data/covers/AppleArtistArt.kt",
-    "com/opentune/data/covers/ArtistSignatures.kt",
+    "com/ngoprek/zura/data/covers/AppleArtistArt.kt",
+    "com/ngoprek/zura/data/covers/ArtistSignatures.kt",
     // Lyrics from every source the phone asks, without the romanizer (Android's ICU).
-    "com/opentune/data/lyrics/LyricsRepository.kt",
+    "com/ngoprek/zura/data/lyrics/LyricsRepository.kt",
     // Lyrics kept between launches, and the one-time tips (the dock's Search orb points one out).
-    "com/opentune/data/lyrics/LyricsDisk.kt",
-    "com/opentune/data/tips/Tips.kt",
-    "com/opentune/data/lyrics/PodcastTranscripts.kt",
-    "com/opentune/data/lyrics/LyricsTranslator.kt",
-    "com/opentune/data/lyrics/LyricsQuality.kt",
-    "com/opentune/data/lyrics/BetterLyrics.kt",
-    "com/opentune/data/lyrics/KuGou.kt",
-    "com/opentune/data/lyrics/LyricsPlus.kt",
-    "com/opentune/data/lyrics/LrcRed.kt",
-    "com/opentune/data/lyrics/Paxsenix.kt",
-    "com/opentune/data/metadata/Deezer.kt",
-    "com/opentune/data/metadata/AppleWebToken.kt",
-    "com/opentune/data/lyrics/NetEase.kt",
-    "com/opentune/data/lyrics/SimpMusic.kt",
-    "com/opentune/data/lyrics/YouTubeCaptions.kt",
-    "com/opentune/data/subsonic/Subsonic.kt",
+    "com/ngoprek/zura/data/lyrics/LyricsDisk.kt",
+    "com/ngoprek/zura/data/tips/Tips.kt",
+    "com/ngoprek/zura/data/lyrics/PodcastTranscripts.kt",
+    "com/ngoprek/zura/data/lyrics/LyricsTranslator.kt",
+    "com/ngoprek/zura/data/lyrics/LyricsQuality.kt",
+    "com/ngoprek/zura/data/lyrics/BetterLyrics.kt",
+    "com/ngoprek/zura/data/lyrics/KuGou.kt",
+    "com/ngoprek/zura/data/lyrics/LyricsPlus.kt",
+    "com/ngoprek/zura/data/lyrics/LrcRed.kt",
+    "com/ngoprek/zura/data/lyrics/Paxsenix.kt",
+    "com/ngoprek/zura/data/metadata/Deezer.kt",
+    "com/ngoprek/zura/data/metadata/AppleWebToken.kt",
+    "com/ngoprek/zura/data/lyrics/NetEase.kt",
+    "com/ngoprek/zura/data/lyrics/SimpMusic.kt",
+    "com/ngoprek/zura/data/lyrics/YouTubeCaptions.kt",
+    "com/ngoprek/zura/data/subsonic/Subsonic.kt",
     // The add-on wire protocol, as the phone reads it.
-    "com/opentune/data/addons/AddonModels.kt",
+    "com/ngoprek/zura/data/addons/AddonModels.kt",
     // The owner's signed app configuration from the VPS, which carries the published add-ons.
-    "com/opentune/data/config/RemoteConfig.kt",
+    "com/ngoprek/zura/data/config/RemoteConfig.kt",
     // Banners and featured playlists from the dashboard that the listener closed.
-    "com/opentune/data/config/HomeDismissals.kt",
+    "com/ngoprek/zura/data/config/HomeDismissals.kt",
     // The YouTube Music account, signed in from the phone over the home Wi-Fi as the TV is.
-    "com/opentune/data/account/AccountStore.kt",
-    "com/opentune/data/SecretSealer.kt",
-    "com/opentune/data/account/SessionPairing.kt",
+    "com/ngoprek/zura/data/account/AccountStore.kt",
+    "com/ngoprek/zura/data/SecretSealer.kt",
+    "com/ngoprek/zura/data/account/SessionPairing.kt",
     // Which of this computer's addresses the code shows, and reaching a phone on the home network.
-    "com/opentune/data/account/Lan.kt",
+    "com/ngoprek/zura/data/account/Lan.kt",
     // Listen together: the room protocol as the phone and the web player speak it.
-    "com/opentune/data/together/Nostr.kt",
-    "com/opentune/data/together/Messages.kt",
-    "com/opentune/data/together/RoomSession.kt",
-    "com/opentune/data/together/VoiceFrames.kt",
+    "com/ngoprek/zura/data/together/Nostr.kt",
+    "com/ngoprek/zura/data/together/Messages.kt",
+    "com/ngoprek/zura/data/together/RoomSession.kt",
+    "com/ngoprek/zura/data/together/VoiceFrames.kt",
     // Connect: encrypted device-to-device control and playback handoff over Nostr relays.
-    "com/opentune/data/connect/ConnectGroup.kt",
-    "com/opentune/data/connect/ConnectMessages.kt",
-    "com/opentune/data/connect/ConnectSession.kt",
-    "com/opentune/data/radio/Radio.kt",
+    "com/ngoprek/zura/data/connect/ConnectGroup.kt",
+    "com/ngoprek/zura/data/connect/ConnectMessages.kt",
+    "com/ngoprek/zura/data/connect/ConnectSession.kt",
+    "com/ngoprek/zura/data/radio/Radio.kt",
     // A song's comments from YouTube, read as the phone reads them.
-    "com/opentune/data/comments/SongComments.kt",
+    "com/ngoprek/zura/data/comments/SongComments.kt",
     // NewPipe's patched helper, see that file.
     "org/schabi/newpipe/extractor/utils/Utils.java",
 )
@@ -109,19 +109,19 @@ val sharedFromCore = listOf(
  */
 val appSources = rootProject.file("app/src/main/java")
 val sharedFromApp = listOf(
-    "com/opentune/ui/BottomChrome.kt",
-    "com/opentune/ui/SideChrome.kt",
-    "com/opentune/ui/PageMotion.kt",
-    "com/opentune/ui/WindowLayout.kt",
-    "com/opentune/ui/player/PlayerButtons.kt",
-    "com/opentune/ui/player/PlayerIcons.kt",
-    "com/opentune/ui/components/FocusRing.kt",
-    "com/opentune/ui/components/GlassQuality.kt",
-    "com/opentune/ui/components/Motion.kt",
-    "com/opentune/ui/components/Tips.kt",
+    "com/ngoprek/zura/ui/BottomChrome.kt",
+    "com/ngoprek/zura/ui/SideChrome.kt",
+    "com/ngoprek/zura/ui/PageMotion.kt",
+    "com/ngoprek/zura/ui/WindowLayout.kt",
+    "com/ngoprek/zura/ui/player/PlayerButtons.kt",
+    "com/ngoprek/zura/ui/player/PlayerIcons.kt",
+    "com/ngoprek/zura/ui/components/FocusRing.kt",
+    "com/ngoprek/zura/ui/components/GlassQuality.kt",
+    "com/ngoprek/zura/ui/components/Motion.kt",
+    "com/ngoprek/zura/ui/components/Tips.kt",
     // Text and Icon as the shared files call them, translated through Tr (a desktop stand-in in src/shim).
-    "com/opentune/ui/theme/AppText.kt",
-    "com/opentune/ui/theme/ZuraPalette.kt",
+    "com/ngoprek/zura/ui/theme/AppText.kt",
+    "com/ngoprek/zura/ui/theme/ZuraPalette.kt",
 )
 
 /** core's BuildConfig, for the shared files that read it, with this build's version. */
@@ -144,11 +144,11 @@ val generateBuildConfig = tasks.register("generateBuildConfig") {
         listOf(lastFmKey.get(), lastFmSecret.get()).forEach {
             require(it.isEmpty() || it.matches(Regex("[a-fA-F0-9]{32}"))) { "Last.fm credentials must be 32 hex characters" }
         }
-        val file = out.get().file("com/opentune/core/BuildConfig.kt").asFile
+        val file = out.get().file("com/ngoprek/zura/core/BuildConfig.kt").asFile
         file.parentFile.mkdirs()
         file.writeText(
             """
-            |package com.opentune.core
+            |package com.ngoprek.zura.core
             |
             |object BuildConfig {
             |    const val DEBUG = false
@@ -224,7 +224,7 @@ sourceSets {
             srcDir(appSources)
             srcDir(generateBuildConfig)
             srcDir("src/shim/kotlin")
-            include("com/opentune/desktop/**", "com/opentune/core/**", "shim/**")
+            include("com/ngoprek/zura/desktop/**", "com/ngoprek/zura/core/**", "shim/**")
             include(sharedFromCore.filter { it.endsWith(".kt") || it.endsWith("**") })
             include(sharedFromApp)
         }
@@ -376,7 +376,7 @@ tasks.test {
 
 compose.desktop {
     application {
-        mainClass = "com.opentune.desktop.MainKt"
+        mainClass = "com.ngoprek.zura.desktop.MainKt"
         // A native crash's report beside the app (the portable folder), as hs_err_pid….log, rather
         // than wherever it happened to be started from; Java falls back to the temp folder if that can't be written.
         jvmArgs += listOf("-XX:ErrorFile=\$APPDIR/../hs_err_pid%p.log")

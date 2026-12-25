@@ -1,4 +1,4 @@
-import { BridgeCallError } from '@opentune/shared/bridge';
+import { BridgeCallError } from '@zura/shared/bridge';
 import { getBridge } from '@/extension/bridge';
 
 /**

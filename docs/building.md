@@ -1,4 +1,4 @@
-# Building NepTune
+# Building ZURA
 
 Back to the [README](../README.md).
 
@@ -25,7 +25,7 @@ You need JDK 17 or newer (CI uses 21) and an Android SDK with platform 37
 ## CI and releases
 
 GitHub Actions builds, tests and lints every push (`.github/workflows/ci.yml`)
-and keeps the release APKs as an artifact. Pushing a tag such as `v0.2.0`
+and keeps the release APKs as an artifact. Pushing a tag such as `v4.0.0`
 builds signed APKs and publishes them as a GitHub release
 (`.github/workflows/release.yml`). Release signing uses the repository
 secrets `OPENTUNE_KEYSTORE_BASE64`, `OPENTUNE_KEYSTORE_PASSWORD`,
@@ -37,19 +37,24 @@ already on the phone, and a CI runner's debug key changes from run to run.
 ## Project layout
 
 ```
-app/src/main/java/com/opentune/
+app/src/main/java/com/ngoprek/zura/
+  ui/               Compose screens: home, podcasts, search, library, player, settings
+core/src/main/java/com/ngoprek/zura/
   data/innertube/   Innertube client and parser, StreamResolver (engine switch),
                     InnerTubeXResolver, PoToken WebView
   data/             account, downloads, library, history, lyrics, loudness, settings
   playback/         PlaybackService (ExoPlayer, cache, loudness, upgrade, sleep timer),
                     Crossfade, DSP
-  ui/               Compose screens: home, explore, search, library, player, settings
 ios/
-  OpenTuneCore/     Swift package: YouTube Music client and parsers, LRCLIB lyrics,
+  ZuraCore/         Swift package: YouTube Music client and parsers, LRCLIB lyrics,
                     likes and history (Foundation only; `swift test` runs on Linux too)
-  OpenTune/         SwiftUI app: screens, AVPlayer playback, lock screen, AirPlay
-  project.yml       XcodeGen project (`xcodegen generate`, then open in Xcode)
-docs/               README banner, screenshots and the 40-second video
+  Zura/             SwiftUI app: screens, AVPlayer playback, lock screen, AirPlay
+  project.yml       XcodeGen project (`xcodegen generate`, then open `Zura.xcodeproj` in Xcode)
+web/
+  app/              @zura/app web & desktop renderer
+  desktop/          @zura/desktop Electron shell
+  shared/           @zura/shared bridge & add-on protocol
+  extension/        @zura/extension companion browser extension
 ```
 
 The README's screenshots are drawn from the app's own screens by

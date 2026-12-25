@@ -1,6 +1,6 @@
 <resources>
     <!-- Android 12+ system splash using transparent ZURA Z-mark on system-matched optical field. -->
-    <style name="Theme.OpenTune" parent="android:Theme.Material.Light.NoActionBar">
+    <style name="Theme.Zura" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowSplashScreenBackground">@color/opening_field</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_zura_splash_mark</item>
         <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>

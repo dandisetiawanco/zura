@@ -22,7 +22,7 @@ This document transparently tracks genuine platform limitations, signing require
 
 ## 4. iOS Signed IPA & TestFlight Distribution
 
-- The native SwiftUI iOS application (`ios/OpenTune` + `ios/OpenTuneCore`) builds cleanly for the iOS Simulator on Xcode 26.3 (`4.0.0`, build `52`, `com.ngoprek.zura`), launches on iOS 26.3 Simulator, and passes 84/84 `OpenTuneCore` Swift unit tests.
+- The native SwiftUI iOS application (`ios/Zura` + `ios/ZuraCore`) builds cleanly for the iOS Simulator on Xcode 26.3 (`4.0.0`, build `52`, `com.ngoprek.zura`), launches on iOS 26.3 Simulator, and passes 84/84 `ZuraCore` Swift unit tests.
 - **What remains for TestFlight / App Store Connect:**
   1. Enrolled Apple Developer Program membership (`DEVELOPMENT_TEAM` ID in `ios/project.yml`).
   2. Registered App ID `com.ngoprek.zura` with Background Audio capability.

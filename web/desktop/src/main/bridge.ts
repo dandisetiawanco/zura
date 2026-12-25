@@ -11,8 +11,8 @@ import {
   type HttpResponse,
   type LastFmTrack,
   type PhoneSignInState,
-} from '@opentune/shared/bridge';
-import { publicHttps } from '@opentune/shared/addons';
+} from '@zura/shared/bridge';
+import { publicHttps } from '@zura/shared/addons';
 import { isReservedHost, lyricHeaders } from '../../../extension/lib/hostPolicy.ts';
 import { fetchWithDeadline, MB, readBounded, serialise } from '../../../extension/lib/http.ts';
 import { validateParams } from '../../../extension/lib/validate.ts';

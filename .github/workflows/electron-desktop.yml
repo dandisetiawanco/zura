@@ -48,11 +48,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
         working-directory: web
 
-      - run: pnpm --filter @opentune/app typecheck && pnpm --filter @opentune/desktop typecheck && pnpm --filter @opentune/desktop test
+      - run: pnpm --filter @zura/app typecheck && pnpm --filter @zura/desktop typecheck && pnpm --filter @zura/desktop test
         working-directory: web
 
       - name: Build renderer and desktop main
-        run: pnpm --filter @opentune/desktop build
+        run: pnpm --filter @zura/desktop build
         working-directory: web
 
       - name: Package macOS Apple Silicon DMG

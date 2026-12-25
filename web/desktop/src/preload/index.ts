@@ -3,7 +3,8 @@ import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 /**
  * The page's only way to the main process: the bridge's envelopes in, its answers and
  * pushes out, and the tray's play/next/previous. Nothing of Node or Electron is exposed.
- * The page finds it as `window.neptuneDesktop` (web/shared/src/bridge/client.ts, nativeBridge).
+ * The page finds it as `window.zuraDesktop` (with `window.neptuneDesktop` kept as a
+ * compatibility alias; see web/shared/src/bridge/client.ts, nativeBridge).
  */
 
 /** One IPC listener per channel, fanned out to the page's subscribers (the player subscribes from many places). */
@@ -25,7 +26,7 @@ function listen(channel: string, listener: (value: unknown) => void): () => void
   };
 }
 
-contextBridge.exposeInMainWorld('neptuneDesktop', {
+const desktopBridgeApi = {
   request: (request: unknown) => ipcRenderer.invoke('bridge:request', request),
   subscribe: (listener: (event: unknown) => void) => listen('bridge:event', listener),
   /** The tray's commands: 'play-pause', 'next', 'previous'. */
@@ -35,4 +36,8 @@ contextBridge.exposeInMainWorld('neptuneDesktop', {
   windowControl: (action: 'close' | 'minimize' | 'zoom') => ipcRenderer.send('window:control', action),
   /** Whether the window is the front one, fills the screen, or is full screen. */
   onWindowState: (listener: (state: unknown) => void) => listen('window:state', listener),
-});
+};
+
+contextBridge.exposeInMainWorld('zuraDesktop', desktopBridgeApi);
+// Compatibility alias for earlier renderer bundles.
+contextBridge.exposeInMainWorld('neptuneDesktop', desktopBridgeApi);

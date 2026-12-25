@@ -1,14 +1,14 @@
 # The iOS app's Xcode project, generated with XcodeGen (`xcodegen generate`
 # in this folder) so no .xcodeproj is kept in git. CI does the same.
-name: OpenTune
+name: Zura
 options:
-  bundleIdPrefix: com.opentune
+  bundleIdPrefix: com.ngoprek.zura
   deploymentTarget:
     iOS: "16.0"
   createIntermediateGroups: true
 packages:
-  OpenTuneCore:
-    path: OpenTuneCore
+  ZuraCore:
+    path: ZuraCore
 settings:
   base:
     MARKETING_VERSION: "4.0.0"
@@ -16,15 +16,15 @@ settings:
     SWIFT_VERSION: "5.0"
     DEVELOPMENT_TEAM: ""
 targets:
-  OpenTune:
+  Zura:
     type: application
     platform: iOS
     sources:
-      - path: OpenTune
+      - path: Zura
     dependencies:
-      - package: OpenTuneCore
+      - package: ZuraCore
     scheme:
-      testTargets: [OpenTuneUITests]
+      testTargets: [ZuraUITests]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.ngoprek.zura
@@ -34,7 +34,7 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         CODE_SIGN_STYLE: Automatic
     info:
-      path: OpenTune/Info.plist
+      path: Zura/Info.plist
       properties:
         CFBundleDisplayName: ZURA
         CFBundleShortVersionString: $(MARKETING_VERSION)
@@ -45,16 +45,16 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
   # Screenshots of the main screens in the simulator (CI keeps them as an
   # artifact), for checking a design change without a phone.
-  OpenTuneUITests:
+  ZuraUITests:
     type: bundle.ui-testing
     platform: iOS
     sources:
-      - path: OpenTuneUITests
+      - path: ZuraUITests
     dependencies:
-      - target: OpenTune
+      - target: Zura
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.ngoprek.zura.uitests
         GENERATE_INFOPLIST_FILE: YES
-        TEST_TARGET_NAME: OpenTune
+        TEST_TARGET_NAME: Zura
         CODE_SIGN_STYLE: Automatic

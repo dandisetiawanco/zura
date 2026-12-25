@@ -19,7 +19,7 @@ def verify_native(archive):
     names = archive.namelist()
     require(len(set(names)) == len(names), "Duplicate APK entries")
     libs = {name for name in names if name.startswith("lib/") and name.endswith(".so")}
-    for lib in ("libtdjsonjava.so", "libopentune_audio.so"):
+    for lib in ("libtdjsonjava.so", "libzura_audio.so"):
         require("lib/arm64-v8a/" + lib in libs, f"Missing ARM64 library: {lib}")
     for name in sorted(libs):
         require(name.startswith("lib/arm64-v8a/"), f"Unexpected ABI: {name}")

@@ -21,7 +21,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "OpenTune"
+rootProject.name = "ZURA"
 include(":app")
 include(":shared")
 include(":core")

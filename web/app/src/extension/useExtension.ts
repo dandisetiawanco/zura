@@ -1,4 +1,4 @@
-import { BRIDGE_PROTOCOL, BridgeCallError, type Bridge, type DetectedExtension } from '@opentune/shared/bridge';
+import { BRIDGE_PROTOCOL, BridgeCallError, type Bridge, type DetectedExtension } from '@zura/shared/bridge';
 import { useQuery } from '@tanstack/react-query';
 import { config } from '@/config';
 import { queryClient } from '@/lib/queryClient';

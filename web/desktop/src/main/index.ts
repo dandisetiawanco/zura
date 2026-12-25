@@ -18,7 +18,7 @@ import {
   type MenuItemConstructorOptions,
   type Session,
 } from 'electron';
-import { isBridgeRequest, errorResponse, type BridgeEvent } from '@opentune/shared/bridge';
+import { isBridgeRequest, errorResponse, type BridgeEvent } from '@zura/shared/bridge';
 import { DesktopBridge } from './bridge.ts';
 import { DiscordPresence } from './discord.ts';
 import { NO_GRANTS, type GrantState } from './grants.ts';
@@ -96,6 +96,8 @@ if (!app.requestSingleInstanceLock()) {
     session.on('will-download', (event) => event.preventDefault());
   }
 
+  // Retained internal Electron session partition name (`persist:neptune`) so upgrades
+  // preserve existing ZURA desktop users' cookies, IndexedDB library, and localStorage.
   async function start(): Promise<void> {
     const data = app.getPath('userData');
     const session = sessions.fromPartition('persist:neptune');

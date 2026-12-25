@@ -13,11 +13,11 @@ val appVersionName = Regex("""versionName = "([^"]+)"""").find(appBuild)!!.group
 val appVersionCode = Regex("""versionCode = (\d+)""").find(appBuild)!!.groupValues[1].toInt()
 
 android {
-    namespace = "com.opentune.tv"
+    namespace = "com.ngoprek.zura.tv"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.opentune.tv"
+        applicationId = "com.ngoprek.zura.tv"
         // Android 8.0, the same floor as :core.
         minSdk = 26
         targetSdk = 36

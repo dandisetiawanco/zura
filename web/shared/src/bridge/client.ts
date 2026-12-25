@@ -262,7 +262,7 @@ export function relayBridge(target: Window = window): Bridge {
 // ---- Desktop app: the preload's channel to the main process -------------------------
 
 /**
- * What the NepTune desktop app's preload script puts on `window` (web/desktop/src/preload).
+ * What the ZURA desktop app's preload script puts on `window` (web/desktop/src/preload).
  * The main process answers the same envelopes the extension does, so the page needs nothing
  * else to tell the two apart.
  */
@@ -274,10 +274,13 @@ export interface NativeBridgeHost {
 }
 
 /** The global the desktop app's preload sets. */
-export const NATIVE_BRIDGE_GLOBAL = 'neptuneDesktop';
+export const NATIVE_BRIDGE_GLOBAL = 'zuraDesktop';
+/** Compatibility fallback for older desktop preload scripts. */
+const LEGACY_NATIVE_BRIDGE_GLOBAL = 'neptuneDesktop';
 
 export function nativeBridgeHost(): NativeBridgeHost | null {
-  const host = (globalThis as Record<string, unknown>)[NATIVE_BRIDGE_GLOBAL] as Partial<NativeBridgeHost> | undefined;
+  const scope = globalThis as Record<string, unknown>;
+  const host = (scope[NATIVE_BRIDGE_GLOBAL] ?? scope[LEGACY_NATIVE_BRIDGE_GLOBAL]) as Partial<NativeBridgeHost> | undefined;
   return typeof host?.request === 'function' && typeof host.subscribe === 'function' ? (host as NativeBridgeHost) : null;
 }
 

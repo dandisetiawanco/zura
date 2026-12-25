@@ -24,7 +24,7 @@ fun lastFmCredential(name: String): String {
 }
 
 android {
-    namespace = "com.opentune.core"
+    namespace = "com.ngoprek.zura.core"
     ndkVersion = "27.2.12479018"
     externalNativeBuild {
         cmake {

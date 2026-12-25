@@ -1,4 +1,4 @@
-package com.opentune.i18n
+package com.ngoprek.zura.i18n
 
 import android.content.Context
 import androidx.compose.runtime.getValue

@@ -69,6 +69,6 @@ if (withApp) {
   execFileSync(process.execPath, [vite, 'build', '--outDir', resolve(root, 'dist/renderer'), '--emptyOutDir'], {
     cwd: app,
     stdio: 'inherit',
-    env: { ...process.env, OPENTUNE_WEB_BASE: '/', VITE_DESKTOP: '1' },
+    env: { ...process.env, ZURA_WEB_BASE: '/', OPENTUNE_WEB_BASE: '/', VITE_DESKTOP: '1' },
   });
 }

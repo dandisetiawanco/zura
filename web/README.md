@@ -1,10 +1,8 @@
-# NepTune web preview
+# ZURA web & desktop workspace
 
-This extends an existing GPL-3.0 React player and WXT browser extension, named with its commit in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md). It reuses that implementation rather than rebuilding the web app. Upstream design/research notes are preserved under `docs/` with their original attribution.
+This extends an existing GPL-3.0 React player and WXT browser extension, originally developed as OpenTune / NepTune (see [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)). It reuses and evolves that implementation rather than rebuilding the web app from scratch. Upstream design/research notes are preserved under `docs/` with their original attribution.
 
-NepTune changes include branding, GitHub/Discord community links, URL audio add-ons, measured direct-FLAC validation, background quality upgrades, a separate extension identity, and GitHub Pages routing under `/Opentune/player/`. Chrome and Firefox extensions use the same protocol. Google/Spotify session cookies remain inside the extension; the player receives metadata and request results.
-
-NepTune was called OpenTune. Names a person sees say NepTune; names that existing installs, links and the other apps depend on keep the old spelling: the `@opentune/*` package names, `opentune:*` storage keys, the `opentune://` links, the `/Opentune/player/` path and repository URLs, `OPENTUNE_*` variables, the extension's id and download file names, and the "OpenTune Connect" playlist the phone app looks for.
+Active workspace packages use the `@zura/*` scope (`@zura/app`, `@zura/desktop`, `@zura/shared`, `@zura/extension`). Internal compatibility identifiers required to preserve existing user data, browser sessions, and cross-device protocols are intentionally retained: `app://neptune/` and `persist:neptune` in Electron, `opentune:*` storage keys, `opentune://` deep links and pairing AAD, external add-on hosts, and the Firefox extension gecko ID (`web-extension@opentune.app`).
 
 ## Build
 
@@ -15,8 +13,18 @@ cd web
 pnpm install --frozen-lockfile
 pnpm typecheck
 pnpm test
-pnpm --filter @opentune/extension icons
+pnpm --filter @zura/extension icons
 pnpm build:site
+```
+
+For the Electron desktop app:
+
+```sh
+cd web
+pnpm --filter @zura/app typecheck
+pnpm --filter @zura/desktop typecheck
+pnpm --filter @zura/desktop test
+pnpm --filter @zura/desktop build
 ```
 
 The test command downloads checksum-verified JSON fixtures from the pinned upstream commit if absent. There are no production API calls during those tests. `app/dist/` contains the site and packaged extensions under `downloads/`. The preview workflow uploads it as an artifact. GitHub Pages builds and publishes it at https://justshivv.github.io/Opentune/player/ on updates to main.

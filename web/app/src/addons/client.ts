@@ -1,8 +1,8 @@
 import { JIOSAAVN_ORIGIN } from './jiosaavn';
 import { create } from 'zustand';
 import { currentConfig } from '@/config/remote';
-import { endpoint, flacInfo, manifestOf, matches, publicHttps, qualityParams, type Addon, type CatalogTrack, type Recording } from '@opentune/shared/addons';
-import { BridgeCallError } from '@opentune/shared/bridge';
+import { endpoint, flacInfo, manifestOf, matches, publicHttps, qualityParams, type Addon, type CatalogTrack, type Recording } from '@zura/shared/addons';
+import { BridgeCallError } from '@zura/shared/bridge';
 import { getBridge } from '@/extension/bridge';
 import { fetchPublished, isRetiredSource, mergeCatalog } from './catalog';
 import { askHost } from './hostAccess';

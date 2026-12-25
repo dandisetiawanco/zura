@@ -1,5 +1,5 @@
 {
-  "name": "@opentune/desktop",
+  "name": "@zura/desktop",
   "productName": "ZURA",
   "description": "ZURA 4.0.0 by Ngoprek Digital — Desktop music and podcast player for macOS, Windows, and Linux.",
   "version": "4.0.0",
@@ -19,7 +19,7 @@
     "dist:dir": "node scripts/build.mjs && electron-builder --dir --publish never"
   },
   "devDependencies": {
-    "@opentune/shared": "workspace:*",
+    "@zura/shared": "workspace:*",
     "@types/node": "^22.0.0",
     "electron": "45.4.1",
     "electron-builder": "26.18.1",

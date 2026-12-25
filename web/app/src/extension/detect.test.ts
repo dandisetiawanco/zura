@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { BridgeCallError, type DetectedExtension } from '@opentune/shared/bridge';
+import { BridgeCallError, type DetectedExtension } from '@zura/shared/bridge';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { findExtension, KNOWN_BUDGET_MS, NEW_VISITOR_BUDGET_MS, readSeen, rememberSeen, type Ping } from './detect';
 

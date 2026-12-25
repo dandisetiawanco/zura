@@ -2,6 +2,14 @@
 
 All notable engineering, build, design, security, and verification changes for ZURA by Ngoprek Digital.
 
+## [Unreleased] — Complete Source-Level Technical Rebranding
+
+- **Gradle / Android / KMP / Desktop (`com.ngoprek.zura`):** Migrated Kotlin/Java packages, namespaces, manifests, ProGuard rules, JNI C++ bindings (`libzura_audio.so`), themes (`Theme.Zura`, `Theme.ZuraTv`), application class (`ZuraApp`), and `rootProject.name = "ZURA"` across `app`, `core`, `shared`, `desktop`, `wear`, and `tv`.
+- **Upgrade & Data Compatibility:** Added `Lyrics` `@SerialName` disk-cache compatibility, `ZuraApp` WorkManager legacy `com.opentune.*` worker remap, legacy launcher shortcut action acceptance in `Links.kt`, and retained Compose Desktop keyring/upgrade identifiers.
+- **Web & Electron (`@zura/*`):** Migrated workspace packages to `zura-web`, `@zura/app`, `@zura/desktop`, `@zura/shared`, and `@zura/extension`, updated preload bridge to `window.zuraDesktop` (with `window.neptuneDesktop` compatibility alias), regenerated `web/pnpm-lock.yaml`, and preserved `app://neptune/`, `persist:neptune`, `opentune:*` storage keys, and cross-device pairing protocols.
+- **iOS (`ZuraCore` / `Zura.xcodeproj`):** Renamed `OpenTuneCore` -> `ZuraCore`, `ios/OpenTune` -> `ios/Zura`, `OpenTuneApp` -> `ZuraApp`, `OpenTuneUITests` -> `ZuraUITests`, and `OpenTune.xcodeproj` / `OpenTune` scheme -> `Zura.xcodeproj` / `Zura`, with automatic `Application Support/OpenTune` -> `Zura` data migration.
+- **CI, Scripts & Docs:** Updated GitHub Actions workflows, verification scripts (`scripts/check-zura.py`, `scripts/verify-zura.py`, `scripts/i18n/extract.py`), and `README.md` build commands to match the migrated ZURA technical identity while preserving GPL-3.0 and upstream attribution.
+
 ## [4.0.0] (Android versionCode 52) - ZURA Flow Multiplatform Release
 
 ### Android (ZURA Flow V4 — Accepted & Preserved)

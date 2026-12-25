@@ -13,14 +13,14 @@ val appVersionName = Regex("""versionName = "([^"]+)"""").find(appBuild)!!.group
 val appVersionCode = Regex("""versionCode = (\d+)""").find(appBuild)!!.groupValues[1].toInt()
 
 android {
-    // The code's package; the app's id below is the phone's.
-    namespace = "com.opentune.wear"
+    // The code's package; the app's id below matches the phone app's.
+    namespace = "com.ngoprek.zura.wear"
     compileSdk = 37
 
     defaultConfig {
         // The phone app's id, as Wear OS's data layer needs: it only links a phone and a watch app
         // that share their package name and signing key (both are signed with the same key).
-        applicationId = "com.opentune"
+        applicationId = "com.ngoprek.zura"
         // Wear OS 3 and later.
         minSdk = 30
         targetSdk = 36
