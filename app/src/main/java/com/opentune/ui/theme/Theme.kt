@@ -162,8 +162,8 @@ fun PlayerTheme(seed: Color?, settings: ThemeSettings, neutral: Boolean = false,
         primary = Color.White, onPrimary = ZuraPalette.ocean,
         onSurface = Color.White, onSurfaceVariant = ZuraPalette.glacier.copy(alpha = 0.82f),
     )
-    val playerZura = remember(amoled, playerScheme.primary) {
-        if (amoled) zuraAmoledColors(playerScheme.primary) else zuraDarkColors(playerScheme.primary)
+    val playerZura = remember(amoled) {
+        if (amoled) zuraAmoledColors(ZuraPalette.primaryBlue) else zuraDarkColors(ZuraPalette.primaryBlue)
     }
     MaterialTheme(
         colorScheme = if (!active) MaterialTheme.colorScheme else if (amoled) rememberSteadyScheme(playerScheme.toPureBlack()) else playerScheme.animated(),
@@ -316,15 +316,15 @@ private fun TextStyle.outfit(weight: FontWeight? = null, spacing: Float? = null)
     copy(fontFamily = Outfit, fontWeight = weight ?: fontWeight, letterSpacing = spacing?.sp ?: letterSpacing)
 
 val AppTypography = Typography(
-    displayLarge = baseType.displayLarge.outfit(FontWeight.Bold, -1.2f),
-    displayMedium = baseType.displayMedium.outfit(FontWeight.Bold, -1f),
-    displaySmall = baseType.displaySmall.outfit(FontWeight.Bold, -0.6f),
-    headlineLarge = baseType.headlineLarge.outfit(FontWeight.Bold, -0.8f),
-    headlineMedium = baseType.headlineMedium.outfit(FontWeight.Bold, -0.55f),
-    headlineSmall = baseType.headlineSmall.outfit(FontWeight.SemiBold, -0.2f),
+    displayLarge = baseType.displayLarge.outfit(FontWeight.Bold, -0.5f),
+    displayMedium = baseType.displayMedium.outfit(FontWeight.Bold, -0.5f),
+    displaySmall = baseType.displaySmall.outfit(FontWeight.Bold, -0.5f),
+    headlineLarge = baseType.headlineLarge.outfit(FontWeight.Bold, -0.5f),
+    headlineMedium = baseType.headlineMedium.outfit(FontWeight.Bold, -0.25f),
+    headlineSmall = baseType.headlineSmall.outfit(FontWeight.SemiBold, -0.25f),
     titleLarge = baseType.titleLarge.outfit(FontWeight.SemiBold, -0.1f),
-    titleMedium = baseType.titleMedium.outfit(FontWeight.Medium),
-    titleSmall = baseType.titleSmall.outfit(FontWeight.Medium),
+    titleMedium = baseType.titleMedium.outfit(FontWeight.SemiBold),
+    titleSmall = baseType.titleSmall.outfit(FontWeight.SemiBold),
     bodyLarge = baseType.bodyLarge.outfit(),
     bodyMedium = baseType.bodyMedium.outfit(),
     bodySmall = baseType.bodySmall.outfit(),
@@ -336,10 +336,10 @@ val AppTypography = Typography(
 /** Large, heavy lyric lines, read at a glance from arm's length. */
 val LyricsTextStyle = TextStyle(
     fontFamily = Outfit,
-    fontSize = 34.sp,
-    lineHeight = 46.sp,
+    fontSize = 30.sp,
+    lineHeight = 38.sp,
     fontWeight = FontWeight.Bold,
-    letterSpacing = (-0.6).sp,
+    letterSpacing = (-0.5).sp,
 )
 
 /** Figures of one width, for numbers that change while they're on screen (times, percentages), so they don't jiggle. */

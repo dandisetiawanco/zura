@@ -1391,9 +1391,25 @@ private fun settingsSections(
         Section(
             "Appearance",
             listOfNotNull(
-                Entry("Theme", "dark light system") {
+                Entry("Theme", "dark light system amoled oled pure black") {
                     SettingRow("Theme", icon = ImageVector.vectorResource(AppIcons.Palette), below = {
-                        PillSegmented(ThemeMode.entries, theme.mode, { when (it) { ThemeMode.SYSTEM -> "System"; ThemeMode.LIGHT -> "Light"; ThemeMode.DARK -> "Dark" } }, { m -> AppSettings.updateTheme { it.copy(mode = m) } })
+                        val options = listOf("System", "Light", "Dark", "AMOLED")
+                        val current = when {
+                            theme.mode == ThemeMode.LIGHT -> "Light"
+                            theme.pureBlack -> "AMOLED"
+                            theme.mode == ThemeMode.DARK -> "Dark"
+                            else -> "System"
+                        }
+                        PillSegmented(options, current, { it }, { picked ->
+                            AppSettings.updateTheme {
+                                when (picked) {
+                                    "Light" -> it.copy(mode = ThemeMode.LIGHT, pureBlack = false)
+                                    "Dark" -> it.copy(mode = ThemeMode.DARK, pureBlack = false)
+                                    "AMOLED" -> it.copy(mode = ThemeMode.DARK, pureBlack = true)
+                                    else -> it.copy(mode = ThemeMode.SYSTEM, pureBlack = false)
+                                }
+                            }
+                        })
                     })
                 },
                 Entry("Color from artwork", "tint album cover") {
@@ -1469,9 +1485,6 @@ private fun settingsSections(
                 },
                 Entry("Fonts & readability", "font typeface text weight bold thin ttf otf import custom") {
                     NavRow("Fonts & readability", { fontDialog = true }, summary = "Built-in fonts, text weight and your own font file", icon = ImageVector.vectorResource(AppIcons.TextFields), value = theme.font.label)
-                },
-                Entry("Pure black", "oled amoled") {
-                    ToggleRow("ZURA AMOLED", theme.pureBlack, { v -> AppSettings.updateTheme { it.copy(pureBlack = v) } }, summary = "True black background with midnight-blue surfaces in dark theme", icon = ImageVector.vectorResource(AppIcons.Wallpaper))
                 },
                 Entry("Player layout", "player style layout vinyl record lyrics minimal classic screen") {
                     NavRow("Player layout", { playerStyleDialog = true }, summary = ui.playerStyle.summary, icon = ImageVector.vectorResource(AppIcons.Album), value = ui.playerStyle.label)

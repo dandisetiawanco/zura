@@ -6,10 +6,11 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 /**
- * ZURA 2.0 core brand tokens (Ngoprek Digital).
+ * ZURA Optical Blue core brand tokens (Ngoprek Digital).
  *
- * Brand blues establish navigation, focus, and primary action identity while
- * keeping album artwork and lyrics free of artificial tinting.
+ * Saturated Meta-inspired blue establishes identity across navigation, focus,
+ * primary actions, and optical environments while preserving natural album artwork
+ * and crisp white typography/highlights.
  */
 object ZuraPalette {
     val primaryBlue = Color(0xFF0866FF)
@@ -18,7 +19,9 @@ object ZuraPalette {
     val ice = Color(0xFFB9E8FF)
     val ocean = Color(0xFF001A4D)
     val deepBlue = Color(0xFF0045D8)
-    val glacierSurface = Color(0xFFF4F8FF)
+    val porcelain = Color(0xFFF4F8FF)
+    val pureWhite = Color(0xFFFFFFFF)
+    val glacierSurface = porcelain
     val midnightSurface = Color(0xFF080C14)
     val amoledSurface = Color(0xFF000000)
 
@@ -27,7 +30,7 @@ object ZuraPalette {
     val azure = electricBlue
     val cyan = opticalCyan
     val cobalt = deepBlue
-    val glacier = glacierSurface
+    val glacier = porcelain
     val midnight = midnightSurface
 
     val success = Color(0xFF0E9F6E)
@@ -54,6 +57,7 @@ data class ZuraSemanticColors(
     val onActionPrimary: Color,
     val actionSecondary: Color,
     val onActionSecondary: Color,
+    val accentText: Color,
     val textPrimary: Color,
     val textSecondary: Color,
     val textMuted: Color,
@@ -62,6 +66,12 @@ data class ZuraSemanticColors(
     val glassBorder: Color,
     val glassSpecularTop: Color,
     val glassSpecularBottom: Color,
+    val glassFilmCrystal: Color,
+    val glassFilmIce: Color,
+    val glassFilmAzure: Color,
+    val glassFilmMidnight: Color,
+    val glassFilmPorcelain: Color,
+    val opticalShadow: Color,
     val navActive: Color,
     val navActiveContainer: Color,
     val navInactive: Color,
@@ -81,137 +91,160 @@ data class ZuraSemanticColors(
 fun zuraLightColors(accent: Color = ZuraPalette.primaryBlue): ZuraSemanticColors = ZuraSemanticColors(
     isDark = false,
     isAmoled = false,
-    canvas = ZuraPalette.glacierSurface,
-    surfaceElevated = Color.White,
-    surfaceCard = Color(0xFFFFFFFF),
-    surfaceSubtle = Color(0xFFE9F0FC),
+    canvas = ZuraPalette.porcelain,
+    surfaceElevated = ZuraPalette.pureWhite,
+    surfaceCard = ZuraPalette.pureWhite,
+    surfaceSubtle = Color(0xFFE9F1FF),
     actionPrimary = accent,
-    onActionPrimary = Color.White,
-    actionSecondary = Color(0xFFE0ECFF),
+    onActionPrimary = ZuraPalette.pureWhite,
+    actionSecondary = Color(0xFFDCEBFF),
     onActionSecondary = ZuraPalette.deepBlue,
+    accentText = ZuraPalette.deepBlue,
     textPrimary = ZuraPalette.midnightSurface,
-    textSecondary = Color(0xFF334155),
-    textMuted = Color(0xFF52627A),
-    glassSurface = Color(0xD6ECF8FF),
-    glassSurfaceDense = Color(0xF0FFFFFF),
-    glassBorder = Color(0x2E080C14),
-    glassSpecularTop = Color(0xE0FFFFFF),
-    glassSpecularBottom = Color(0x52FFFFFF),
-    navActive = ZuraPalette.deepBlue,
-    navActiveContainer = Color(0xFFD8EAFF),
-    navInactive = Color(0xFF475569),
+    textSecondary = Color(0xFF2E3D55),
+    textMuted = Color(0xFF4E617D),
+    glassSurface = Color(0x75FFFFFF),
+    glassSurfaceDense = Color(0xE6FFFFFF),
+    glassBorder = Color(0x1A080C14),
+    glassSpecularTop = ZuraPalette.pureWhite,
+    glassSpecularBottom = Color(0x99FFFFFF),
+    glassFilmCrystal = Color(0x29FFFFFF),
+    glassFilmIce = Color(0x75FFFFFF),
+    glassFilmAzure = Color(0x850866FF),
+    glassFilmMidnight = Color(0x80080C14),
+    glassFilmPorcelain = Color(0xE6FFFFFF),
+    opticalShadow = ZuraPalette.deepBlue.copy(alpha = 0.14f),
+    navActive = ZuraPalette.primaryBlue,
+    navActiveContainer = Color(0x1F0866FF),
+    navInactive = Color(0xFF43556F),
     selectionFill = Color(0x1F0866FF),
     selectionBorder = ZuraPalette.primaryBlue,
-    progressTrack = Color(0x26080C14),
+    progressTrack = Color(0x24080C14),
     progressFill = accent,
-    progressAccent = ZuraPalette.electricBlue,
+    progressAccent = ZuraPalette.primaryBlue,
     success = ZuraPalette.success,
     warning = ZuraPalette.warning,
     error = ZuraPalette.error,
-    disabledContainer = Color(0xFFE2E8F0),
+    disabledContainer = Color(0xFFE2EBF8),
     disabledContent = Color(0xFF64748B),
-    divider = Color(0xFFD5E0F0),
+    divider = Color(0xFFD3E1F5),
 )
 
-fun zuraDarkColors(accent: Color = Color(0xFF3888FF)): ZuraSemanticColors = ZuraSemanticColors(
+fun zuraDarkColors(accent: Color = ZuraPalette.primaryBlue): ZuraSemanticColors = ZuraSemanticColors(
     isDark = true,
     isAmoled = false,
     canvas = ZuraPalette.midnightSurface,
-    surfaceElevated = Color(0xFF0F172A),
-    surfaceCard = Color(0xFF111B2E),
-    surfaceSubtle = Color(0xFF162033),
+    surfaceElevated = Color(0xFF0E1A2E),
+    surfaceCard = Color(0xFF0B1424),
+    surfaceSubtle = Color(0xFF13223B),
     actionPrimary = accent,
-    onActionPrimary = Color(0xFF050A14),
-    actionSecondary = Color(0xFF122645),
-    onActionSecondary = ZuraPalette.opticalCyan,
-    textPrimary = Color.White,
-    textSecondary = Color(0xFFA8B8D0),
-    textMuted = Color(0xFF7D90AD),
-    glassSurface = Color(0xBF001A4D),
-    glassSurfaceDense = Color(0xE80E1626),
-    glassBorder = Color(0x2E9BC3FF),
-    glassSpecularTop = Color.White,
+    onActionPrimary = ZuraPalette.pureWhite,
+    actionSecondary = Color(0xFF0A3A8C),
+    onActionSecondary = ZuraPalette.pureWhite,
+    accentText = Color(0xFF5AAEFF),
+    textPrimary = ZuraPalette.pureWhite,
+    textSecondary = Color(0xFFB3C7E6),
+    textMuted = Color(0xFF829BC2),
+    glassSurface = Color(0x610E2A5C),
+    glassSurfaceDense = Color(0xE00E1A2E),
+    glassBorder = Color(0x2EB9E8FF),
+    glassSpecularTop = ZuraPalette.pureWhite,
     glassSpecularBottom = ZuraPalette.ice,
-    navActive = ZuraPalette.opticalCyan,
-    navActiveContainer = Color(0xFF102A4F),
-    navInactive = Color(0xFF9FB2CC),
-    selectionFill = Color(0x2B0095FF),
+    glassFilmCrystal = Color(0x420A1F4A),
+    glassFilmIce = Color(0x610E2A5C),
+    glassFilmAzure = Color(0x700866FF),
+    glassFilmMidnight = Color(0x8F080C14),
+    glassFilmPorcelain = Color(0xE00E1A2E),
+    opticalShadow = ZuraPalette.ocean.copy(alpha = 0.40f),
+    navActive = ZuraPalette.pureWhite,
+    navActiveContainer = Color(0xFF0A3A8C),
+    navInactive = Color(0xFF9EB7DA),
+    selectionFill = Color(0x330866FF),
     selectionBorder = ZuraPalette.opticalCyan,
-    progressTrack = Color(0x33F4F8FF),
-    progressFill = accent,
+    progressTrack = Color(0x38FFFFFF),
+    progressFill = ZuraPalette.pureWhite,
     progressAccent = ZuraPalette.opticalCyan,
     success = ZuraPalette.successDark,
     warning = ZuraPalette.warningDark,
     error = ZuraPalette.errorDark,
-    disabledContainer = Color(0xFF182234),
-    disabledContent = Color(0xFF64748B),
-    divider = Color(0xFF1E293B),
+    disabledContainer = Color(0xFF13223B),
+    disabledContent = Color(0xFF6B84AB),
+    divider = Color(0xFF16243A),
 )
 
-fun zuraAmoledColors(accent: Color = Color(0xFF3888FF)): ZuraSemanticColors = zuraDarkColors(accent).copy(
+fun zuraAmoledColors(accent: Color = ZuraPalette.primaryBlue): ZuraSemanticColors = zuraDarkColors(accent).copy(
     isAmoled = true,
     canvas = ZuraPalette.amoledSurface,
-    surfaceElevated = Color(0xFF0A0F1A),
-    surfaceCard = Color(0xFF0C121F),
-    surfaceSubtle = Color(0xFF131C2E),
-    glassSurface = Color(0xC9060910),
-    glassSurfaceDense = Color(0xEE0A0F1A),
-    glassBorder = Color(0x3370B5FF),
-    navActiveContainer = Color(0xFF0E2547),
-    divider = Color(0xFF192438),
+    surfaceElevated = Color(0xFF0A101C),
+    surfaceCard = Color(0xFF05080F),
+    surfaceSubtle = Color(0xFF0F1828),
+    glassSurface = Color(0x66000000),
+    glassSurfaceDense = Color(0xE605080F),
+    glassBorder = Color(0x2E70B5FF),
+    glassFilmCrystal = Color(0x66000000),
+    glassFilmIce = Color(0x66000000),
+    glassFilmMidnight = Color(0xA6000000),
+    glassFilmPorcelain = Color(0xE60A101C),
+    opticalShadow = Color(0x66001A4D),
+    navActiveContainer = Color(0xFF0A3A8C),
+    divider = Color(0xFF141E30),
 )
 
 val LocalZuraColors = staticCompositionLocalOf { zuraDarkColors() }
 
 internal fun ColorScheme.zura(dark: Boolean): ColorScheme = with(ZuraPalette) {
-    val canvas = if (dark) midnightSurface else glacierSurface
-    val ink = if (dark) glacierSurface else midnightSurface
-    val card = if (dark) Color(0xFF0F172A) else Color.White
-    val lifted = if (dark) Color(0xFF162033) else Color(0xFFE9F0FC)
-    val accent = if (dark) Color(0xFF3888FF) else primaryBlue
+    val canvas = if (dark) midnightSurface else porcelain
+    val ink = if (dark) pureWhite else midnightSurface
+    val card = if (dark) Color(0xFF0B1424) else pureWhite
+    val lifted = if (dark) Color(0xFF13223B) else Color(0xFFE9F1FF)
+    val accent = primaryBlue
     copy(
         background = canvas,
         onBackground = ink,
         surface = canvas,
         onSurface = ink,
-        surfaceContainerLowest = if (dark) Color(0xFF050810) else Color.White,
+        surfaceContainerLowest = if (dark) Color(0xFF05080F) else pureWhite,
         surfaceContainerLow = card,
-        surfaceContainer = card,
+        surfaceContainer = if (dark) Color(0xFF0E1A2E) else pureWhite,
         surfaceContainerHigh = lifted,
-        surfaceContainerHighest = if (dark) Color(0xFF202E47) else Color(0xFFDCE8F9),
-        onSurfaceVariant = if (dark) Color(0xFFA8B8D0) else Color(0xFF334155),
-        outline = if (dark) Color(0xFF8DA2C0) else Color(0xFF475569),
-        outlineVariant = if (dark) Color(0xFF1E293B) else Color(0xFFD5E0F0),
+        surfaceContainerHighest = if (dark) Color(0xFF1A2D4D) else Color(0xFFDCE9FC),
+        onSurfaceVariant = if (dark) Color(0xFFB3C7E6) else Color(0xFF2E3D55),
+        outline = if (dark) Color(0xFF829BC2) else Color(0xFF43556F),
+        outlineVariant = if (dark) Color(0xFF16243A) else Color(0xFFD3E1F5),
         primary = accent,
-        onPrimary = if (dark) Color(0xFF050A14) else Color.White,
-        primaryContainer = if (dark) Color(0xFF102D57) else Color(0xFFD8EAFF),
-        onPrimaryContainer = if (dark) opticalCyan else deepBlue,
-        secondary = if (dark) Color(0xFFA8B8D0) else Color(0xFF334155),
-        onSecondary = if (dark) midnightSurface else Color.White,
-        secondaryContainer = if (dark) Color(0xFF132238) else Color(0xFFE1ECFC),
-        onSecondaryContainer = if (dark) glacierSurface else midnightSurface,
+        onPrimary = pureWhite,
+        primaryContainer = if (dark) Color(0xFF0A3A8C) else Color(0xFFD8EAFF),
+        onPrimaryContainer = if (dark) pureWhite else deepBlue,
+        secondary = if (dark) Color(0xFFB3C7E6) else Color(0xFF2E3D55),
+        onSecondary = if (dark) midnightSurface else pureWhite,
+        secondaryContainer = if (dark) Color(0xFF13223B) else Color(0xFFE1ECFC),
+        onSecondaryContainer = if (dark) porcelain else midnightSurface,
         tertiary = if (dark) opticalCyan else deepBlue,
-        onTertiary = if (dark) midnightSurface else Color.White,
+        onTertiary = if (dark) midnightSurface else pureWhite,
         tertiaryContainer = if (dark) Color(0xFF082E42) else Color(0xFFD2F3FF),
-        onTertiaryContainer = if (dark) Color(0xFFB5F2FF) else Color(0xFF003B52),
+        onTertiaryContainer = if (dark) ice else Color(0xFF003B52),
         error = if (dark) Color(0xFFFFB4AB) else ZuraPalette.error,
         surfaceTint = accent,
     )
 }
 
-/** True black AMOLED surface hierarchy with midnight-blue elevation and ZURA accent contrast. */
+/** True black AMOLED surface hierarchy with deep optical-blue elevation and Meta Blue primary. */
 internal fun ColorScheme.zuraAmoled(): ColorScheme = copy(
     background = ZuraPalette.amoledSurface,
     surface = ZuraPalette.amoledSurface,
-    surfaceVariant = Color(0xFF131C2E),
+    surfaceVariant = Color(0xFF0F1828),
     surfaceContainerLowest = ZuraPalette.amoledSurface,
-    surfaceContainerLow = Color(0xFF090E18),
-    surfaceContainer = Color(0xFF0E1524),
-    surfaceContainerHigh = Color(0xFF152035),
-    surfaceContainerHighest = Color(0xFF1D2B45),
-    onSurface = ZuraPalette.glacierSurface,
-    onBackground = ZuraPalette.glacierSurface,
-    onSurfaceVariant = Color(0xFFA8B8D0),
-    outline = Color(0xFF6B81A3),
-    outlineVariant = Color(0xFF1B273D),
+    surfaceContainerLow = Color(0xFF05080F),
+    surfaceContainer = Color(0xFF0A101C),
+    surfaceContainerHigh = Color(0xFF0F1828),
+    surfaceContainerHighest = Color(0xFF152238),
+    onSurface = ZuraPalette.pureWhite,
+    onBackground = ZuraPalette.pureWhite,
+    onSurfaceVariant = Color(0xFFB3C7E6),
+    outline = Color(0xFF728CB5),
+    outlineVariant = Color(0xFF141E30),
+    primary = ZuraPalette.primaryBlue,
+    onPrimary = ZuraPalette.pureWhite,
+    primaryContainer = Color(0xFF0A3A8C),
+    onPrimaryContainer = ZuraPalette.pureWhite,
 )

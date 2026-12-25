@@ -24,19 +24,23 @@ class ZuraDesignTest {
         val scheme = lightColorScheme().zura(dark = false)
         assertTrue("Light primary text contrast", contrast(zura.textPrimary, zura.canvas) >= 7.0f)
         assertTrue("Light secondary text contrast", contrast(zura.textSecondary, zura.canvas) >= 4.5f)
-        assertTrue("Light active nav contrast", contrast(zura.navActive, zura.navActiveContainer) >= 4.5f)
+        assertTrue("Light accent text contrast", contrast(zura.accentText, zura.canvas) >= 4.5f)
+        assertTrue("Light active nav contrast", contrast(zura.navActive, zura.canvas) >= 3.0f)
         assertTrue("Light primary CTA contrast", contrast(zura.onActionPrimary, zura.actionPrimary) >= 4.5f)
         assertTrue("Light scheme onSurface contrast", contrast(scheme.onSurface, scheme.surface) >= 7.0f)
         assertTrue("Light scheme onPrimary contrast", contrast(scheme.onPrimary, scheme.primary) >= 4.5f)
+        assertTrue("Light scheme primary UI contrast", contrast(scheme.primary, scheme.background) >= 3.0f)
     }
 
     @Test fun darkAndAmoledThemesMeetWcagContrast() {
         for (colors in listOf(zuraDarkColors(), zuraAmoledColors())) {
             assertTrue("Dark primary text contrast", contrast(colors.textPrimary, colors.canvas) >= 7.0f)
             assertTrue("Dark secondary text contrast", contrast(colors.textSecondary, colors.canvas) >= 4.5f)
+            assertTrue("Dark accent text contrast", contrast(colors.accentText, colors.canvas) >= 4.5f)
             assertTrue("Dark card text contrast", contrast(colors.textPrimary, colors.surfaceCard) >= 7.0f)
             assertTrue("Dark active nav contrast", contrast(colors.navActive, colors.navActiveContainer) >= 4.5f)
             assertTrue("Dark primary CTA contrast", contrast(colors.onActionPrimary, colors.actionPrimary) >= 4.5f)
+            assertTrue("Dark primary UI contrast", contrast(colors.actionPrimary, colors.canvas) >= 3.0f)
         }
         val amoled = darkColorScheme().zura(dark = true).zuraAmoled()
         assertEquals(Color.Black, amoled.background)

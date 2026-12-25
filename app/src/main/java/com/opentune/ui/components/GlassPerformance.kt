@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
+import android.provider.Settings
 import android.view.FrameMetrics
 import android.view.Window
 import androidx.compose.runtime.getValue
@@ -15,6 +16,9 @@ import androidx.compose.runtime.setValue
 object GlassPerformance {
     private var constrained by mutableStateOf(false)
     private var slow by mutableStateOf(false)
+    /** Best-effort Android proxy for system reduce-transparency accessibility preference. */
+    var systemReduceTransparency by mutableStateOf(false)
+        private set
     val lite get() = constrained || slow
     @Volatile var glassShowing = 0
 
@@ -24,6 +28,9 @@ object GlassPerformance {
     fun init(context: Context) {
         val power = context.getSystemService(android.os.PowerManager::class.java)
         constrained = power.isPowerSaveMode || context.getSystemService(android.app.ActivityManager::class.java).isLowRamDevice
+        systemReduceTransparency = runCatching {
+            Settings.Secure.getInt(context.contentResolver, "high_text_contrast_enabled", 0) == 1
+        }.getOrDefault(false)
     }
 
     private var thread: HandlerThread? = null

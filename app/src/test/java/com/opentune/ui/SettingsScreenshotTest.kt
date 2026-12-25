@@ -93,16 +93,16 @@ class SettingsScreenshotTest {
     }
 
     @Test fun backFromAPageKeepsTheListWhereItWas() {
-        list().performScrollToNode(hasText("About"))
-        compose.onNodeWithText("About").assertIsDisplayed()
-        compose.onNodeWithText("About").performClick()
+        list().performScrollToNode(hasText("About ZURA"))
+        compose.onNodeWithText("About ZURA").assertIsDisplayed()
+        compose.onNodeWithText("About ZURA").performClick()
         compose.mainClock.advanceTimeBy(600)
         compose.waitForIdle()
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.mainClock.advanceTimeBy(600)
         compose.waitForIdle()
         // Still scrolled down: the last category is in view, not the page title.
-        compose.onNodeWithText("About").assertIsDisplayed()
+        compose.onNodeWithText("About ZURA").assertIsDisplayed()
         compose.onNodeWithText("Search settings").assertIsNotDisplayed()
     }
 

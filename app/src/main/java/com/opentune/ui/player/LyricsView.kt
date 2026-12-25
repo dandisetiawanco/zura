@@ -638,6 +638,22 @@ private fun SyncedLyrics(
                 onShare = { haptics.press(); onShareSelection?.invoke(); following = true },
             )
         }
+
+        if (!following && !selecting) {
+            androidx.compose.material3.FilledTonalButton(
+                onClick = { following = true },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 20.dp),
+                shape = CircleShape,
+                colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                ),
+            ) {
+                Text("Back to the music")
+            }
+        }
     }
 }
 
@@ -1021,16 +1037,14 @@ internal fun LyricLineView(
         when {
             picking -> (if (selected == true) 1f else 0.6f) * DIM
             isActive -> 1f
-            else -> (motion.inactiveAlpha - 0.06f * (minOf(abs(distance), 5) - 1) - if (distance < 0) 0.1f else 0f).coerceAtLeast(0.44f) * DIM
+            else -> (0.40f - 0.04f * (minOf(abs(distance), 4) - 1)).coerceAtLeast(0.28f)
         },
         settle,
         label = "lineAlpha",
     )
-    // Read only while drawing (below), and in whole pixels. Only the lines either side of
-    // the change (the one lighting and the one leaving) ease theirs; the rest step once
-    // per line change. Easing every line's blur re-blurred each of them on every frame of
-    // every change, which is what made the page stutter before.
-    val blurTarget = if (!blurEnabled || isActive || picking) 0f else minOf(abs(distance), 6) * motion.blurPerLine
+    // Read only while drawing (below), and in whole pixels. Cap subtle blur at 2dp and only
+    // apply it to lines 2 or more away so adjacent lines stay crisp and readable.
+    val blurTarget = if (!blurEnabled || isActive || picking || abs(distance) < 2) 0f else minOf((abs(distance) - 1) * 0.8f, 2f)
     val blur = animateFloatAsState(
         blurTarget,
         if (abs(distance) <= 1 && !minimal) spring(dampingRatio = 1f, stiffness = LINE_STIFFNESS) else androidx.compose.animation.core.snap(),

@@ -7,12 +7,15 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.geometry.isUnspecified
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
@@ -54,10 +57,12 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kyant.backdrop.drawBackdrop
@@ -67,10 +72,14 @@ import com.kyant.backdrop.effects.colorControls
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.highlight.HighlightStyle
 import com.kyant.backdrop.shadow.Shadow
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.lerp
 import com.opentune.data.settings.AppSettings
+import com.opentune.ui.theme.LocalZuraColors
+import com.opentune.ui.theme.ZuraPalette
+import com.opentune.ui.theme.ZuraSemanticColors
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
@@ -88,18 +97,15 @@ val LocalHazeState = staticCompositionLocalOf<HazeState?> { null }
  * eases toward, and the cover's second colour glowing in from the side.
  * Provided by the page's tint wrapper, so a bar frosted over the page can
  * paint the same backdrop instead of guessing from one flat colour.
- * Compared by its colours: it's handed down as a fixed value, and a new
- * but equal one would build the whole page again.
  */
 data class PageWash(val tint: Color, val base: Color, val glow: Color)
 
 val LocalPageWash = staticCompositionLocalOf<PageWash?> { null }
 
 /**
- * The layer Liquid Glass refracts. Only glass drawn outside that layer gets
- * one (the nav pill, mini player, player buttons, and a page header's buttons,
- * which refract the page's background and picture recorded on their own; see
- * PageButtons.kt): glass inside the layer it samples would sample itself.
+ * The layer the optical glass refracts. Only glass drawn outside that layer gets
+ * one (the nav pill, mini player, player slab, and page header buttons): glass
+ * inside the layer it samples would sample itself.
  */
 val LocalBackdrop = staticCompositionLocalOf<com.kyant.backdrop.Backdrop?> { null }
 
@@ -109,12 +115,18 @@ val liquidGlassSupported: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION
 /** Blurring a recorded layer needs RenderEffect, which arrived in Android 12. */
 val backdropBlurSupported: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
-/** Whether glass blurs a recorded copy of what's behind it: Android 12+, blur not reduced. */
+/**
+ * Automatically selects the optical rendering tier without user-facing glass modes:
+ * battery saver / thermal / slow frames degrade LENS → FROST to preserve visual identity.
+ */
 @Composable
 private fun glassRenderer(reduceBlur: Boolean = AppSettings.ui.collectAsState().value.reduceBlur): GlassRenderer {
     return renderer(
-        Build.VERSION.SDK_INT, androidx.compose.ui.platform.LocalView.current.isHardwareAccelerated,
-        reduceBlur || GlassPerformance.lite, !GlassPerformance.lite,
+        api = Build.VERSION.SDK_INT,
+        accelerated = androidx.compose.ui.platform.LocalView.current.isHardwareAccelerated &&
+            !Build.FINGERPRINT.contains("robolectric", ignoreCase = true),
+        reduceBlur = reduceBlur || GlassPerformance.systemReduceTransparency,
+        refraction = !GlassPerformance.lite,
     )
 }
 
@@ -124,50 +136,106 @@ fun backdropBlurOn(): Boolean = glassRenderer() != GlassRenderer.SOLID
 @Composable
 fun liquidGlassOn(): Boolean = glassRenderer() == GlassRenderer.LENS
 
+/** Saturation boost for FROST fallback surfaces. */
+private const val FROST_SATURATION = 1.35f
 
-/** Glass with no lens (Android 12, or nothing recorded to bend): the clearest frost, for both styles. */
-private val FROST_BLUR = 10.dp
-private const val FROST_SATURATION = 1.25f
+private fun ZuraSemanticColors.roleFilm(role: GlassRole): Color = when (role) {
+    GlassRole.CRYSTAL -> glassFilmCrystal
+    GlassRole.ICE -> glassFilmIce
+    GlassRole.AZURE -> glassFilmAzure
+    GlassRole.PORCELAIN -> glassFilmPorcelain
+    GlassRole.MIDNIGHT -> glassFilmMidnight
+}
 
-/** Only the recorded background passes through the lens. */
+/**
+ * Draws the curved top specular reflection, bottom optical caustic band,
+ * and optional touch-following light pool over a glass surface.
+ */
+private fun DrawScope.drawOpticalSheen(
+    dark: Boolean,
+    causticTint: Boolean,
+    touch: LiquidTouch? = null,
+    press: Float = 0f,
+) {
+    val w = size.width
+    val h = size.height
+    if (w <= 0f || h <= 0f) return
+    drawRect(
+        Brush.radialGradient(
+            0f to Color.White.copy(alpha = if (dark) 0.24f else 0.42f),
+            1f to Color.Transparent,
+            center = Offset(w * 0.28f, -h * 0.35f),
+            radius = maxOf(w, h) * 0.95f,
+        ),
+    )
+    drawRect(
+        Brush.verticalGradient(
+            0.84f to Color.Transparent,
+            1f to Color.White.copy(alpha = if (dark) 0.08f else 0.14f),
+        ),
+    )
+    if (causticTint && dark) {
+        drawRect(
+            Brush.verticalGradient(
+                0.86f to Color.Transparent,
+                1f to ZuraPalette.opticalCyan.copy(alpha = 0.10f),
+            ),
+        )
+    }
+    if (touch != null) touchLight(touch, press, dark)
+}
+
+/**
+ * Applies ZURA's single signature optical glass material.
+ * Refraction, blur, and chromatic dispersion apply only to sampled backdrop pixels;
+ * foreground typography, icons, album artwork, and touch targets remain razor sharp.
+ */
 @Composable
 fun Modifier.glass(
     shape: Shape,
-    tint: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    tint: Color = Color.Unspecified,
     touchResponse: Boolean = true,
     swell: Boolean = true,
     role: GlassRole = GlassRole.ICE,
     artworkTint: Color? = null,
 ): Modifier {
     val ui by AppSettings.ui.collectAsState()
-    val zura = com.opentune.ui.theme.LocalZuraColors.current
+    val zura = LocalZuraColors.current
     val renderer = glassRenderer(ui.reduceBlur)
-    val liquidOn = renderer == GlassRenderer.LENS && role != GlassRole.PORCELAIN
+    val liquidOn = renderer == GlassRenderer.LENS && role.usesLens
     val sample = renderer != GlassRenderer.SOLID
     val haze = LocalHazeState.current
     val backdrop = LocalBackdrop.current
-    val edge = remember(zura) {
+    val dark = zura.isDark
+    val dense = ui.reduceBlur || GlassPerformance.systemReduceTransparency
+
+    val baseRoleFilm = zura.roleFilm(role)
+    val explicitTint = tint != Color.Unspecified
+    val resolvedBase = if (explicitTint && tint.alpha < 1f) tint else baseRoleFilm
+    val faceColor = if (artworkTint != null && role != GlassRole.MIDNIGHT && role != GlassRole.PORCELAIN) {
+        lerp(resolvedBase.copy(alpha = 1f), artworkTint.copy(alpha = 1f), if (dark) 0.18f else 0.12f)
+            .copy(alpha = resolvedBase.alpha)
+    } else resolvedBase
+    val filmAlpha = if (explicitTint && tint.alpha < 1f) {
+        role.filmAlpha(tint.alpha, dense)
+    } else if (dense) {
+        baseRoleFilm.alpha + (1f - baseRoleFilm.alpha) * 0.52f
+    } else {
+        baseRoleFilm.alpha
+    }
+    val frostFilm = faceColor.copy(alpha = filmAlpha)
+
+    val lite = GlassPerformance.lite || androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 840
+    val hairline = remember(zura) {
         Brush.linearGradient(
-            0f to zura.glassSpecularTop.copy(alpha = 0.92f),
-            0.23f to zura.glassSpecularTop.copy(alpha = 0.32f),
-            0.55f to zura.glassBorder.copy(alpha = 0.09f),
-            0.84f to zura.glassSpecularBottom.copy(alpha = 0.26f),
-            1f to zura.glassSpecularBottom.copy(alpha = 0.72f),
+            0f to Color.White.copy(alpha = 0.55f),
+            0.5f to Color.White.copy(alpha = 0.08f),
+            1f to Color.White.copy(alpha = 0.25f),
         )
     }
-    val dark = MaterialTheme.colorScheme.surface.luminance() <= 0.5f
-    // Optional artwork-aware tint blends subtly into the glass surface without washing out legibility.
-    val baseFace = if (role == GlassRole.MIDNIGHT) com.opentune.ui.theme.ZuraPalette.midnightSurface else tint
-    val faceColor = if (artworkTint != null && role != GlassRole.MIDNIGHT) {
-        lerp(baseFace.copy(alpha = 1f), artworkTint.copy(alpha = 1f), if (dark) 0.16f else 0.12f)
-            .copy(alpha = baseFace.alpha)
-    } else baseFace
-    val frostFilm = faceColor.copy(alpha = role.filmAlpha(tint.alpha, ui.reduceBlur))
-    // Reserve dispersion and inner shading for compact crystal surfaces.
-    val lite = role != GlassRole.CRYSTAL || androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 840
-    // Liquid Glass answers a finger: it swells a little toward it, settles back with a small
-    // wobble, and a pool of light follows the touch. Left out in Lite mode and with motion reduced.
+    val lightHairlineColor = zura.glassBorder.copy(alpha = 0.10f)
     val touch = remember { LiquidTouch() }
+    var boxWidthPx by remember { mutableFloatStateOf(0f) }
     val liquid = backdrop != null && liquidOn
     val live = liquid && !GlassPerformance.lite && !ui.reduceAnimation && touchResponse && android.animation.ValueAnimator.areAnimatorsEnabled()
     val press by animateFloatAsState(
@@ -175,85 +243,140 @@ fun Modifier.glass(
         spring(dampingRatio = 0.84f, stiffness = 400f),
         label = "liquidPress",
     )
-    val body = if (live) this.liquidTouch(touch, swell) { press } else this
-    if (backdrop != null && liquidOn) {
+    val body = (if (live) this.liquidTouch(touch, swell) { press } else this)
+        .onSizeChanged { boxWidthPx = it.width.toFloat() }
+    if (liquid) {
         androidx.compose.runtime.DisposableEffect(Unit) {
             GlassPerformance.glassShowing++
             onDispose { GlassPerformance.glassShowing-- }
         }
     }
+    val shadowColor = if (dark) ZuraPalette.ocean else ZuraPalette.deepBlue
+    val shadowAlpha = if (dark) 0.40f else 0.16f
+    val shadowRadius = if (lite) 12.dp else 22.dp
+    val causticTint = role == GlassRole.CRYSTAL || role == GlassRole.AZURE
+
     if (backdrop != null && liquidOn) {
-        val film = frostFilm
-        return body.drawBackdrop(
+        val useInnerShadow = (role == GlassRole.CRYSTAL || role == GlassRole.AZURE) && !lite
+        val styled = body.drawBackdrop(
             backdrop = backdrop,
             shape = { shape },
             effects = {
                 vibrancy()
+                if (role == GlassRole.AZURE) {
+                    colorControls(saturation = 1.5f)
+                }
                 blur(role.blur.dp.toPx())
-                // A wide, deep lens: content bends visibly for the last stretch
-                // before the edge, with the light split into a fringe there. Deep
-                // enough that the glass reads as thick, like BitChord's, but never
-                // past the middle of a short pill, where the top and bottom bands
-                // would meet in a hard line across it.
-                val depth = lensDepth(role.depth.dp.toPx(), size.minDimension)
-                lens(depth, depth * (if (lite) 0.82f else 1.18f), depthEffect = true, chromaticAberration = !lite)
+                val shortSide = size.minDimension
+                val depth = lensDepth(role.depth.dp.toPx(), shortSide)
+                val amount = minOf(depth * role.amountFactor, shortSide * 0.55f)
+                lens(
+                    refractionHeight = depth,
+                    refractionAmount = amount,
+                    depthEffect = true,
+                    chromaticAberration = role.chroma && !lite,
+                )
             },
-            highlight = { if (lite) Highlight.Plain else Highlight.Default },
-            shadow = { Shadow.Default },
-            innerShadow = if (lite) null else ({ InnerShadow.Default }),
+            highlight = {
+                val widthPx = touch.at.x
+                val tilt = if (live && touch.at.isSpecified && boxWidthPx > 0f) {
+                    ((widthPx / boxWidthPx) - 0.5f) * 24f * press
+                } else 0f
+                Highlight(
+                    width = role.highlightWidthDp.dp,
+                    blurRadius = (role.highlightWidthDp * 1.5f).dp,
+                    alpha = role.highlightAlpha,
+                    style = HighlightStyle.Default(
+                        color = Color.White,
+                        blendMode = BlendMode.Plus,
+                        angle = 45f + tilt,
+                        falloff = 1.5f,
+                    ),
+                )
+            },
+            shadow = {
+                Shadow(
+                    radius = shadowRadius,
+                    offset = DpOffset(0.dp, 8.dp),
+                    color = shadowColor,
+                    alpha = shadowAlpha,
+                )
+            },
+            innerShadow = if (useInnerShadow) ({
+                InnerShadow(
+                    radius = 12.dp,
+                    offset = DpOffset(0.dp, 3.dp),
+                    color = ZuraPalette.deepBlue,
+                    alpha = if (dark) 0.30f else 0.12f,
+                )
+            }) else null,
             onDrawSurface = {
-                drawRect(film)
-                // Light falling across the top of the glass, fading out by its middle: the
-                // sheen that makes Apple's glass read as a solid, curved piece.
-                drawRect(Brush.verticalGradient(
-                    0f to Color.White.copy(alpha = if (dark) 0.19f else 0.36f),
-                    0.26f to Color.Transparent,
-                ))
-                // And light gathering at the lower edge, where a thick piece of glass catches it.
-                drawRect(Brush.verticalGradient(
-                    0.90f to Color.Transparent,
-                    1f to Color.White.copy(alpha = if (dark) 0.07f else 0.12f),
-                ))
-                touchLight(touch, press, dark)
+                drawRect(frostFilm)
+                if (role == GlassRole.ICE && !dark) {
+                    drawRect(ZuraPalette.ice.copy(alpha = 0.10f))
+                }
+                drawOpticalSheen(dark = dark, causticTint = causticTint, touch = touch, press = press)
             },
-        ).border(1.dp, edge, shape)
+        )
+        return if (!dark && (role == GlassRole.ICE || role == GlassRole.PORCELAIN)) {
+            styled.border(0.5.dp, lightHairlineColor, shape)
+        } else {
+            styled
+        }
     }
     if (backdrop != null && sample) {
-        // Frosted: the content behind, blurred and a little saturated, under
-        // the film. No lens, so nothing bends, but it is the real
-        // content, moving as it scrolls.
+        val frostBlur = maxOf(role.blur, 8).dp
         return this.drawBackdrop(
             backdrop = backdrop,
             shape = { shape },
             effects = {
                 colorControls(saturation = FROST_SATURATION)
-                blur(FROST_BLUR.toPx())
+                blur(frostBlur.toPx())
             },
-            shadow = { Shadow.Default },
-            onDrawSurface = { drawRect(frostFilm) },
-        ).border(0.75.dp, edge, shape)
+            shadow = {
+                Shadow(
+                    radius = shadowRadius,
+                    offset = DpOffset(0.dp, 8.dp),
+                    color = shadowColor,
+                    alpha = shadowAlpha,
+                )
+            },
+            onDrawSurface = {
+                drawRect(frostFilm)
+                if (role == GlassRole.ICE && !dark) {
+                    drawRect(ZuraPalette.ice.copy(alpha = 0.10f))
+                }
+                drawOpticalSheen(dark = dark, causticTint = causticTint)
+            },
+        ).border(0.6.dp, hairline, shape)
     }
     val base = this.clip(shape)
     val filled = if (haze == null || !sample) {
-        // Nothing blurred behind (Lite mode, blur reduced): a see-through tint, meant to sit on
-        // frosted glass, is laid over the solid surface instead, so the mini player and the dock
-        // have a body rather than letting the page show through them.
-        val face = if (tint.alpha < 1f) lerp(MaterialTheme.colorScheme.surfaceContainerHigh, faceColor.copy(alpha = 1f), frostFilm.alpha) else faceColor
-        base.background(face)
+        val solidBack = if (role == GlassRole.PORCELAIN) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainerHigh
+        val face = if (frostFilm.alpha < 1f) lerp(solidBack, faceColor.copy(alpha = 1f), frostFilm.alpha) else faceColor
+        base.background(face).drawWithContent {
+            drawContent()
+            if (!ui.materialLook) {
+                drawOpticalSheen(dark = dark, causticTint = false)
+            }
+        }
     } else {
+        val frostBlur = maxOf(role.blur, 8).dp
         base.hazeEffect(
             state = haze,
             style = HazeStyle(
                 backgroundColor = MaterialTheme.colorScheme.background,
                 tint = HazeTint(frostFilm),
-                blurRadius = FROST_BLUR,
+                blurRadius = frostBlur,
                 noiseFactor = 0f,
             ),
-        )
+        ).drawWithContent {
+            drawContent()
+            drawOpticalSheen(dark = dark, causticTint = false)
+        }
     }
-    // The Material look's surfaces are solid tonal fills, with no hairline round them.
     if (ui.materialLook && (haze == null || !sample)) return filled
-    return filled.border(0.75.dp, edge, shape)
+    return filled.border(0.6.dp, hairline, shape)
 }
 
 /**
@@ -271,50 +394,34 @@ fun GlassPage(modifier: Modifier = Modifier, overlay: @Composable BoxScope.() ->
     Box(modifier) {
         Box(
             Modifier.fillMaxSize()
-                // On a wide window the page's colour, and all it records for its glass,
-                // run on under the rail to the window's edges; its content stays put.
                 .pageBleed(bleed)
                 .then(if (sampled) Modifier.layerBackdrop(backdrop) else Modifier)
-                // Inside the recording, so the glass never sees through to the sharp page.
                 .background(MaterialTheme.colorScheme.background)
                 .then(if (sampled) Modifier.hazeSource(haze) else Modifier),
         ) {
-            // Always this box, bleed or none, so a fold or unfold keeps the page's content in its place.
             Box(Modifier.fillMaxSize().pageBleedPadding(bleed), content = content)
         }
         CompositionLocalProvider(
             LocalHazeState provides haze.takeIf { sampled },
             LocalBackdrop provides backdrop.takeIf { sampled },
         ) {
-            // The page's own frost, under its overlay: drawn at the root it
-            // would sit over the whole NavHost and blur the top bar itself,
-            // so AppRoot skips its strip on these pages.
-            // Both run on under the rail with the page's colour.
             TopEdgeFrost(Modifier.align(Alignment.TopCenter).pageBleed(bleed))
-            // The status bar's solid backdrop too, when Settings ask for it:
-            // the navigation bar's is drawn at the root, behind the chrome.
             com.opentune.ui.theme.SystemBarBackdrops(top = true, bottom = false, modifier = Modifier.pageBleed(bleed))
             overlay()
         }
     }
 }
 
-/** Where a finger is on a piece of Liquid Glass, and whether it's down. */
+/** Where a finger is on optical glass, and whether it's down. */
 @Stable
 internal class LiquidTouch {
     var down by mutableStateOf(false)
     var at by mutableStateOf(Offset.Unspecified)
 }
 
-/**
- * Watches touches on the glass without taking them (the buttons on it still get every tap), and
- * swells it toward the finger by [press], 0 at rest to 1 while held. [press] runs on a spring,
- * so letting go sends it a little past rest and back: the glass settles like a drop.
- */
 private fun Modifier.liquidTouch(touch: LiquidTouch, swell: Boolean, press: () -> Float): Modifier {
     val tracked = this.pointerInput(touch) {
         awaitEachGesture {
-            // The first pass sees the touch before anything on the glass does, and leaves it alone.
             val first = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.pressed } ?: return@awaitEachGesture
             touch.at = first.position
             touch.down = true
@@ -327,35 +434,26 @@ private fun Modifier.liquidTouch(touch: LiquidTouch, swell: Boolean, press: () -
             touch.down = false
         }
     }
-    // A card that is itself dragged (the mini player) keeps the light under
-    // the finger but not the swell: swelling a layer while it is being
-    // pulled around draws it past its own face and shaves its corners.
     if (!swell) return tracked
     return tracked.graphicsLayer {
         val p = press()
         if (p == 0f || size.width <= 0f || size.height <= 0f) return@graphicsLayer
-        // About 8 dp wider and 5 dp taller at most, whatever the size: a big bar swells no more than a small button.
         scaleX = 1f + minOf(LIQUID_SWELL, 8.dp.toPx() / size.width) * p
         scaleY = 1f + minOf(LIQUID_SWELL, 5.dp.toPx() / size.height) * p
         val at = touch.at
-        // Anchored on the side away from the finger, so the glass grows
-        // toward the finger and its middle follows it. Anchored at the
-        // finger, the growth ran to the far side and the middle drifted
-        // against the drag.
         if (at.isSpecified) transformOrigin = TransformOrigin(1f - (at.x / size.width).coerceIn(0f, 1f), 1f - (at.y / size.height).coerceIn(0f, 1f))
     }
 }
 
 private const val LIQUID_SWELL = 0.05f
 
-/** A soft pool of light under the finger, as large as the glass, gone when the finger is. */
 private fun DrawScope.touchLight(touch: LiquidTouch, press: Float, dark: Boolean) {
     val at = touch.at
     val strength = press.coerceIn(0f, 1f)
     if (strength < 0.01f || at.isUnspecified) return
     drawRect(
         Brush.radialGradient(
-            0f to Color.White.copy(alpha = (if (dark) 0.30f else 0.42f) * strength),
+            0f to Color.White.copy(alpha = (if (dark) 0.28f else 0.40f) * strength),
             1f to Color.Transparent,
             center = at,
             radius = maxOf(size.width, size.height) * 0.62f,
@@ -363,13 +461,11 @@ private fun DrawScope.touchLight(touch: LiquidTouch, press: Float, dark: Boolean
     )
 }
 
-/** How deep a lens may bend at the edge: [wanted], kept to under half the shape's short side. */
+/** How deep a lens may bend at the edge: [wanted], kept well under half the shape's short side. */
 private fun lensDepth(wanted: Float, shortSide: Float): Float = minOf(wanted, shortSide * 0.29f).coerceAtLeast(0f)
 
 /**
- * A strip under the status bar where pages blur and fade out as they scroll
- * beneath it, strongest at the top edge and gone 28dp below the bar. With
- * blur reduced it's only the fade. Draws nothing when the setting is off.
+ * A strip under the status bar where pages blur and fade out as they scroll beneath it.
  */
 @Composable
 fun TopEdgeFrost(modifier: Modifier = Modifier) {
@@ -377,8 +473,6 @@ fun TopEdgeFrost(modifier: Modifier = Modifier) {
     if (!ui.frostedTopEdge) return
     val haze = LocalHazeState.current
     val page = MaterialTheme.colorScheme.background
-    // On a washed page the strip takes the wash's top colour, not the flat
-    // background, so it agrees with what the page paints under it.
     val edge = LocalPageWash.current?.tint ?: page
     val height = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 28.dp
     Box(
@@ -414,11 +508,8 @@ fun GlassIconButton(
         shape = CircleShape,
         color = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        // The Poster layout's clear glass, as on its pages' buttons.
-        modifier = modifier.size(size).then(if (posterLayout()) Modifier.posterGlass(CircleShape) else Modifier.glass(CircleShape, role = GlassRole.AZURE)),
+        modifier = modifier.size(size).then(if (posterLayout()) Modifier.posterGlass(CircleShape) else Modifier.glass(CircleShape, role = GlassRole.ICE)),
     ) {
-        // Drawn content of its own (the account's photo) says nothing to a screen reader: the
-        // button is named for it, once, in its place.
         val named = if (content != null && contentDescription != null) {
             val said = com.opentune.i18n.Tr.t(contentDescription)
             Modifier.clearAndSetSemantics { this.contentDescription = said }
@@ -434,15 +525,7 @@ fun GlassBackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     GlassIconButton(ImageVector.vectorResource(AppIcons.ArrowBack), "Back", onClick, modifier)
 }
 
-/**
-The glass pill the main pages keep at their top right: 48.dp tall, the playlist
-pages' button pill's size, holding plain buttons — the account button and
-whatever page action rides beside it, like Home's song recogniser. One size
-everywhere, so no page's pill differs from another's. Its ends are padded
-2.dp: the account button is 44.dp, so a pill holding it alone is
-44 + 2 + 2, the pill's own 48 — a circle, not an oval — and the wider
-pills hug their glass just as tight.
- */
+/** Top-right glass action pill (48dp tall). */
 @Composable
 fun GlassPill(modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     androidx.compose.foundation.layout.Row(
@@ -451,6 +534,7 @@ fun GlassPill(modifier: Modifier = Modifier, content: @Composable androidx.compo
         content = content,
     )
 }
+
 /** A page's top: optional glass back button and a large title. Draws under the status bar inset. */
 @Composable
 fun PageHeader(title: String, onBack: (() -> Unit)? = null, actions: (@Composable () -> Unit)? = null) {
@@ -469,7 +553,6 @@ fun PageHeader(title: String, onBack: (() -> Unit)? = null, actions: (@Composabl
         }
         Text(
             title,
-            // The Poster layout's titles are heavy and set a little tight, as on its pages.
             style = if (posterLayout()) MaterialTheme.typography.displaySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Black, letterSpacing = (-0.5).sp)
             else MaterialTheme.typography.displaySmall,
             modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp),
@@ -483,8 +566,7 @@ fun rememberLensSource(): com.kyant.backdrop.Backdrop? =
     if (liquidGlassOn()) LocalBackdrop.current else null
 
 /**
- * A raised piece of clear glass in [shape]: with a [source], what's under it swells and bends at
- * its rim with a colour fringe; without one, a clear face with a light sheen.
+ * A raised piece of clear optical glass in [shape] for the hopping navigation lens.
  */
 fun Modifier.raisedLens(source: com.kyant.backdrop.Backdrop?, shape: Shape, dark: Boolean): Modifier =
     if (source != null) this.drawBackdrop(
@@ -492,13 +574,30 @@ fun Modifier.raisedLens(source: com.kyant.backdrop.Backdrop?, shape: Shape, dark
         shape = { shape },
         effects = {
             val d = size.minDimension
-            lens(d * 0.24f, d * 0.23f, depthEffect = true, chromaticAberration = false)
+            lens(
+                refractionHeight = d * 0.26f,
+                refractionAmount = d * 0.42f,
+                depthEffect = true,
+                chromaticAberration = !GlassPerformance.lite,
+            )
         },
-        highlight = { Highlight.Default },
+        highlight = {
+            Highlight(
+                width = 1.dp,
+                blurRadius = 1.5.dp,
+                alpha = 0.95f,
+                style = HighlightStyle.Default(
+                    color = Color.White,
+                    blendMode = BlendMode.Plus,
+                    angle = 45f,
+                    falloff = 1.5f,
+                ),
+            )
+        },
         onDrawSurface = {
-            drawRect(Color.White.copy(alpha = if (dark) 0.03f else 0.10f))
-            drawRect(Brush.verticalGradient(0f to Color.White.copy(alpha = if (dark) 0.19f else 0.36f), 0.45f to Color.Transparent))
+            drawRect(Color.White.copy(alpha = if (dark) 0.04f else 0.12f))
+            drawRect(Brush.verticalGradient(0f to Color.White.copy(alpha = if (dark) 0.22f else 0.38f), 0.45f to Color.Transparent))
         },
     ) else this.clip(shape).background(
-        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.12f), Color.White.copy(alpha = 0.02f), Color.White.copy(alpha = 0.06f)))
+        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0.03f), Color.White.copy(alpha = 0.07f))),
     )

@@ -64,6 +64,7 @@ import com.opentune.ui.components.menuAnchor
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -207,93 +208,116 @@ fun SearchScreen(
 
     // The Poster layout: a heavy title over the bar, and the bar in clear glass.
     val poster = com.opentune.ui.components.posterLayout()
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-        if (poster && !searching) Text(
-            "Search",
-            style = MaterialTheme.typography.displaySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Black, letterSpacing = (-0.5).sp),
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp),
-        )
-        TextField(
-            value = fieldValue,
-            onValueChange = { fieldValue = it; vm.onQueryChange(it.text) },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)
-                .then(if (poster) Modifier.posterGlass(CircleShape) else Modifier.glass(CircleShape, MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f), touchResponse = false, role = com.opentune.ui.components.GlassRole.ICE))
-                .focusRequester(field)
-                .onFocusChanged { focused = it.isFocused },
-            singleLine = true,
-            shape = CircleShape,
-            placeholder = { Text(source.placeholder) },
-            leadingIcon = {
-                SearchLeadingIcon(explore != null && searching, onBack = leave,
-                    onSearch = { field.requestFocus(); keyboard?.show() })
-            },
-            trailingIcon = {
-                if (query.isNotEmpty()) {
-                    IconButton(onClick = { vm.onQueryChange("") }) { Icon(ImageVector.vectorResource(AppIcons.Close), "Clear") }
-                } else if (onRecognize != null) {
-                    IconButton(onClick = onRecognize) { Icon(ImageVector.vectorResource(AppIcons.GraphicEq), "Name a song playing nearby") }
-                }
-            },
-            colors = TextFieldDefaults.colors(
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-                focusedContainerColor = Color.Transparent,
-                unfocusedContainerColor = Color.Transparent,
-            ),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { submit(query) }),
-        )
-        // Where to look, while the bar is in use.
-        // They stay while focused themselves: moving down to them takes the focus off the bar.
-        androidx.compose.animation.AnimatedVisibility(
-            focused || sourcesFocused,
-            enter = androidx.compose.animation.fadeIn(tween(180)) + androidx.compose.animation.expandVertically(spring(dampingRatio = 1f, stiffness = 600f)),
-            exit = androidx.compose.animation.fadeOut(tween(140)) + androidx.compose.animation.shrinkVertically(spring(dampingRatio = 1f, stiffness = 600f)),
-        ) {
-            SourceBar(source, vm::setSource, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
-                .onFocusChanged { sourcesFocused = it.hasFocus })
-        }
-
-        link?.let { target ->
-            OpenLinkRow(target, query.trim(), onOpen = { submit(query) }, modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp))
-        }
-        when {
-            !searching -> explore?.invoke()
-            source == SearchSource.LIBRARY -> LibraryResults(query, library, libraryLists, contentPadding, currentVideoId, isPlaying, { focus.clearFocus(); onPlay(it) }, onPlayNext, onAddToQueue, { focus.clearFocus(); onOpenList(it) })
-            source == SearchSource.ADDONS -> AddonResults(
-                query, addons, recentAddon, contentPadding,
-                onPick = { vm.onQueryChange(it) },
-                onPlay = playHit,
-            )
-            submitted == null || submitted != query.trim() -> Typing(
-                query = query,
-                suggestions = suggestions,
-                recent = recent,
-                contentPadding = contentPadding,
-                onPick = ::submit,
-                onFill = vm::onQueryChange,
-                live = live,
-                currentVideoId = currentVideoId,
-                isPlaying = isPlaying,
-                onPlay = { focus.clearFocus(); onPlay(it) },
-                onPlayNext = onPlayNext,
-                onAddToQueue = onAddToQueue,
-                onBrowse = { focus.clearFocus(); onBrowse(it) },
-            )
-            else -> Column {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+    val zura = com.opentune.ui.theme.LocalZuraColors.current
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    var overlayHeight by remember { mutableStateOf(72.dp) }
+    com.opentune.ui.components.GlassPage(
+        modifier = Modifier.fillMaxSize(),
+        overlay = {
+            Column(
+                Modifier.fillMaxWidth()
+                    .onSizeChanged { size ->
+                        val measured = with(density) { size.height.toDp() }
+                        if (measured > 0.dp && measured != overlayHeight) overlayHeight = measured
+                    }
+                    .windowInsetsPadding(WindowInsets.statusBars),
+            ) {
+                if (poster && !searching) Text(
+                    "Search",
+                    style = MaterialTheme.typography.displaySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Black, letterSpacing = (-0.5).sp),
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp),
+                )
+                TextField(
+                    value = fieldValue,
+                    onValueChange = { fieldValue = it; vm.onQueryChange(it.text) },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).height(52.dp)
+                        .then(if (poster) Modifier.posterGlass(CircleShape) else Modifier.glass(CircleShape, touchResponse = false, role = com.opentune.ui.components.GlassRole.ICE))
+                        .focusRequester(field)
+                        .onFocusChanged { focused = it.isFocused },
+                    singleLine = true,
+                    shape = CircleShape,
+                    placeholder = { Text(source.placeholder, color = zura.textSecondary) },
+                    leadingIcon = {
+                        SearchLeadingIcon(explore != null && searching, onBack = leave,
+                            onSearch = { field.requestFocus(); keyboard?.show() })
+                    },
+                    trailingIcon = {
+                        if (query.isNotEmpty()) {
+                            IconButton(onClick = { vm.onQueryChange("") }) { Icon(ImageVector.vectorResource(AppIcons.Close), "Clear") }
+                        } else if (onRecognize != null) {
+                            IconButton(onClick = onRecognize) { Icon(ImageVector.vectorResource(AppIcons.GraphicEq), "Name a song playing nearby") }
+                        }
+                    },
+                    colors = TextFieldDefaults.colors(
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                        focusedContainerColor = Color.Transparent,
+                        unfocusedContainerColor = Color.Transparent,
+                    ),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { submit(query) }),
+                )
+                androidx.compose.animation.AnimatedVisibility(
+                    focused || sourcesFocused,
+                    enter = androidx.compose.animation.fadeIn(tween(180)) + androidx.compose.animation.expandVertically(spring(dampingRatio = 1f, stiffness = 600f)),
+                    exit = androidx.compose.animation.fadeOut(tween(140)) + androidx.compose.animation.shrinkVertically(spring(dampingRatio = 1f, stiffness = 600f)),
                 ) {
-                    items(SearchFilter.entries) { f ->
-                        FilterChip(selected = f == filter, onClick = { vm.setFilter(f) }, label = { Text(f.label) })
+                    SourceBar(source, vm::setSource, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
+                        .onFocusChanged { sourcesFocused = it.hasFocus })
+                }
+                link?.let { target ->
+                    OpenLinkRow(target, query.trim(), onOpen = { submit(query) }, modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp))
+                }
+            }
+        },
+        content = {
+            if (!zura.isAmoled) {
+                com.opentune.ui.components.OpticalEnvironment(
+                    variant = if (zura.isDark) com.opentune.ui.components.OpticalVariant.DARK_HEADER
+                    else com.opentune.ui.components.OpticalVariant.LIGHT_HEADER,
+                    modifier = Modifier.fillMaxWidth().height(220.dp).align(Alignment.TopCenter),
+                )
+            }
+            Column(Modifier.fillMaxSize().padding(top = overlayHeight)) {
+                when {
+                    !searching -> explore?.invoke()
+                    source == SearchSource.LIBRARY -> LibraryResults(query, library, libraryLists, contentPadding, currentVideoId, isPlaying, { focus.clearFocus(); onPlay(it) }, onPlayNext, onAddToQueue, { focus.clearFocus(); onOpenList(it) })
+                    source == SearchSource.ADDONS -> AddonResults(
+                        query, addons, recentAddon, contentPadding,
+                        onPick = { vm.onQueryChange(it) },
+                        onPlay = playHit,
+                    )
+                    submitted == null || submitted != query.trim() -> Typing(
+                        query = query,
+                        suggestions = suggestions,
+                        recent = recent,
+                        contentPadding = contentPadding,
+                        onPick = ::submit,
+                        onFill = vm::onQueryChange,
+                        live = live,
+                        currentVideoId = currentVideoId,
+                        isPlaying = isPlaying,
+                        onPlay = { focus.clearFocus(); onPlay(it) },
+                        onPlayNext = onPlayNext,
+                        onAddToQueue = onAddToQueue,
+                        onBrowse = { focus.clearFocus(); onBrowse(it) },
+                    )
+                    else -> Column {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            items(SearchFilter.entries) { f ->
+                                FilterChip(selected = f == filter, onClick = { vm.setFilter(f) }, label = { Text(f.label) })
+                            }
+                        }
+                        Results(results, contentPadding, currentVideoId, isPlaying, onPlay, onPlayNext, onAddToQueue, onBrowse, vm::retry,
+                            more = moreResults, onLoadMore = vm::loadMore)
                     }
                 }
-                Results(results, contentPadding, currentVideoId, isPlaying, onPlay, onPlayNext, onAddToQueue, onBrowse, vm::retry,
-                    more = moreResults, onLoadMore = vm::loadMore)
             }
-        }
-    }
+        },
+    )
 }
 
 /** Both states occupy the same slot; focus changes only the glyph, never the field's layout. */

@@ -1,5 +1,6 @@
 package com.opentune.ui.home
 
+import androidx.compose.ui.graphics.graphicsLayer
 import com.opentune.ui.theme.AppShapes
 
 import kotlinx.coroutines.launch
@@ -383,11 +384,27 @@ fun HomeScreen(
         val clean = com.opentune.data.reco.HomeLayout.withoutRepeats(ids.map { shelves[it.removePrefix(SHELF_ID).toInt()] })
         ids.zip(clean).toMap()
     }
+    val zura = com.opentune.ui.theme.LocalZuraColors.current
     com.opentune.ui.components.MarkRefreshBox(
         isRefreshing = refreshing,
         onRefresh = refreshHome,
         modifier = Modifier.fillMaxSize(),
     ) {
+        if (!zura.isAmoled) {
+            com.opentune.ui.components.OpticalEnvironment(
+                variant = if (zura.isDark) com.opentune.ui.components.OpticalVariant.DARK_HEADER
+                else com.opentune.ui.components.OpticalVariant.LIGHT_HEADER,
+                modifier = Modifier.fillMaxWidth().height(340.dp).align(Alignment.TopCenter)
+                    .graphicsLayer {
+                        if (listState.firstVisibleItemIndex == 0) {
+                            translationY = -listState.firstVisibleItemScrollOffset.toFloat()
+                            alpha = 1f
+                        } else {
+                            alpha = 0f
+                        }
+                    },
+            )
+        }
         LazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize().nestedScroll(covers.scrollWatch)) {
             item(key = "top") {
                 // A greeting for the time of day, by name when signed in, with the
@@ -439,7 +456,7 @@ fun HomeScreen(
                                 modifier = Modifier.padding(top = if (firstName != null) 4.dp else 0.dp),
                             )
                         } else if (firstName != null) {
-                            Text(com.opentune.ui.theme.tr(greeting), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                            Text(com.opentune.ui.theme.tr(greeting), style = MaterialTheme.typography.titleSmall, color = zura.accentText)
                             Text(
                                 firstName,
                                 style = MaterialTheme.typography.headlineLarge,
@@ -1086,7 +1103,7 @@ private fun ContinueListeningHero(song: Song, onPlay: () -> Unit) {
             Text(
                 "Continue listening",
                 style = MaterialTheme.typography.labelMedium,
-                color = zura.navActive,
+                color = zura.accentText,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
             )
             Text(
@@ -1156,7 +1173,7 @@ private fun RecentQuickGrid(tracks: List<Song>, actions: SongActions) {
                                 track.title,
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                                color = if (isCurrent) zura.navActive else zura.textPrimary,
+                                color = if (isCurrent) zura.accentText else zura.textPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )

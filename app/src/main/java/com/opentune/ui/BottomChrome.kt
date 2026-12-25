@@ -787,13 +787,13 @@ private fun DockPill(
         tween(260, easing = FastOutSlowInEasing),
         label = "lensAlpha"
     )
+    val zura = com.opentune.ui.theme.LocalZuraColors.current
     Box(modifier) {
     Box(
         Modifier
             .fillMaxSize()
-            .dockShadow(pill, soft = expressive)
-            .glass(pill, tint = ink.film ?: MaterialTheme.colorScheme.surfaceContainerHigh, role = com.opentune.ui.components.GlassRole.ICE)
-            .dockHighlight(pill)
+            .then(if (com.opentune.ui.components.liquidGlassOn()) Modifier else Modifier.dockShadow(pill, soft = expressive))
+            .glass(pill, tint = if (expressive) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Unspecified, role = com.opentune.ui.components.GlassRole.ICE)
             .clip(pill)
             .pointerInput(c.tabs.size, folded, slot) {
                 // Folded, the overlay inside owns every touch (it expands the dock).
@@ -922,8 +922,12 @@ private fun DockPill(
                         scaleY = 1f + 0.14f * h.coerceAtMost(0f)
                     }
                     .clip(pill)
-                    .background(Brush.verticalGradient(listOf(softPill.copy(alpha = 0.16f), softPill.copy(alpha = 0.07f))))
-                    .border(1.dp, Brush.verticalGradient(listOf(softPill.copy(alpha = 0.28f), softPill.copy(alpha = 0.04f))), pill),
+                    .background(
+                        Brush.verticalGradient(
+                            if (zura.isDark) listOf(Color.White.copy(alpha = 0.18f), Color.White.copy(alpha = 0.07f))
+                            else listOf(com.opentune.ui.theme.ZuraPalette.primaryBlue.copy(alpha = 0.12f), com.opentune.ui.theme.ZuraPalette.primaryBlue.copy(alpha = 0.06f)),
+                        ),
+                    ),
             ) else Box(
                 Modifier
                     .offset { IntOffset(left().roundToPx(), 0) }
@@ -1012,14 +1016,17 @@ private fun DockPill(
                     alpha = (motion.hop / 0.3f).coerceIn(0f, 1f) * lensAlpha * (1f - fold()).coerceIn(0f, 1f)
                 }
                 .raisedLens(lensSource, pill, dark)
-                .border(
-                    1.dp,
-                    Brush.linearGradient(
-                        0f to Color.White.copy(alpha = if (dark) 0.55f else 0.85f),
-                        0.5f to Color.White.copy(alpha = if (dark) 0.08f else 0.2f),
-                        1f to Color.White.copy(alpha = if (dark) 0.35f else 0.6f),
+                .then(
+                    if (lensSource != null) Modifier
+                    else Modifier.border(
+                        1.dp,
+                        Brush.linearGradient(
+                            0f to Color.White.copy(alpha = if (dark) 0.55f else 0.85f),
+                            0.5f to Color.White.copy(alpha = if (dark) 0.08f else 0.2f),
+                            1f to Color.White.copy(alpha = if (dark) 0.35f else 0.6f),
+                        ),
+                        pill,
                     ),
-                    pill,
                 ),
         )
     }

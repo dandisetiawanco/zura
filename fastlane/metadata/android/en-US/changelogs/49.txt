@@ -1,0 +1,5 @@
+ZURA Optical Glass Flagship Edition (1.3.0)
+- One signature optical glass material with curved edge refraction and white specular highlights.
+- ZURA Optical Blue environment behind Now Playing, lyrics, and mastheads.
+- Refined Light, Dark, and true-black AMOLED appearance options.
+- Upgraded mini player, floating navigation dock, and lyrics readability.

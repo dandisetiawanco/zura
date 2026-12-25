@@ -2189,13 +2189,12 @@ fun PlayerLayout(
                                     ) { it / 2 } + fadeOut(tween(360)),
                                 ) {
                                     Column(
-                                        if (style == PlayerStyle.CLASSIC && !landscape && !amoled && pane == Pane.COVER)
+                                        if (style == PlayerStyle.CLASSIC && !landscape && pane == Pane.COVER)
                                             Modifier.glass(
-                                                RoundedCornerShape(32.dp),
-                                                com.opentune.ui.theme.ZuraPalette.ocean.copy(alpha = 0.44f),
+                                                RoundedCornerShape(36.dp),
                                                 touchResponse = false,
                                                 role = com.opentune.ui.components.GlassRole.CRYSTAL,
-                                            ).padding(horizontal = 8.dp)
+                                            ).padding(horizontal = 16.dp, vertical = if (videoTakeover) 0.dp else 14.dp)
                                         else Modifier,
                                     ) {
                                         SeekBar(

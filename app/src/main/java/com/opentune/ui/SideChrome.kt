@@ -113,9 +113,8 @@ fun NavRail(
                 Modifier
                     .width(RAIL_WIDTH)
                     .height(slot * tabs.size + DOCK_INSET * 2)
-                    .dockShadow(DOCK_SHAPE)
-                    .glass(DOCK_SHAPE, tint = ink.film ?: MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .dockHighlight(DOCK_SHAPE)
+                    .then(if (com.opentune.ui.components.liquidGlassOn()) Modifier else Modifier.dockShadow(DOCK_SHAPE))
+                    .glass(DOCK_SHAPE, role = com.opentune.ui.components.GlassRole.ICE)
                     .padding(DOCK_INSET),
             ) {
                 val shown = selected?.takeIf { it in tabs.indices }
@@ -206,9 +205,8 @@ internal fun NowPlayingStrip(
         Column(
             Modifier
                 .width(STRIP_WIDTH)
-                .dockShadow(shape)
-                .glass(shape, tint = ink.film ?: MaterialTheme.colorScheme.surfaceContainerHigh)
-                .dockHighlight(shape)
+                .then(if (com.opentune.ui.components.liquidGlassOn()) Modifier else Modifier.dockShadow(shape))
+                .glass(shape, role = com.opentune.ui.components.GlassRole.ICE)
                 .padding(vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp),

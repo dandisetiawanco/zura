@@ -185,6 +185,8 @@ val PlaybackSettings.bitPerfectMode: BitPerfectOutput
 
 @Serializable
 enum class PlayerBackground(val label: String) {
+    /** Sculptural ZURA Optical Blue environment with curved light ribbons. */
+    OPTICAL("ZURA Optical"),
     /** The cover itself, blurred smooth and drifting slowly, as the album and playlist pages' headers. */
     BLUR("Cover blur"),
     /** Soft patches of several of the cover's colours, drifting into each other. */
@@ -227,15 +229,17 @@ data class ThemeSettings(
     val seedColor: Int = SEED_COLORS.first(),
     val paletteStyle: PaletteStyleOption = PaletteStyleOption.TonalSpot,
     /** True black surfaces in dark mode, for OLED screens. */
-    val pureBlack: Boolean = true,
+    val pureBlack: Boolean = false,
     /** Re-seed the whole app from the playing track's artwork. */
-    val colorFromArtwork: Boolean = true,
-    val playerBackground: PlayerBackground = PlayerBackground.BLUR,
+    val colorFromArtwork: Boolean = false,
+    val playerBackground: PlayerBackground = PlayerBackground.OPTICAL,
     val font: AppFont = AppFont.SYSTEM,
     val textWeight: TextWeight = TextWeight.MEDIUM,
     /** Private copied file ID, never an external storage path or URI. */
     val customFontId: String = "",
     val customFontName: String = "",
+    /** Tracks one-time migration to ZURA Optical Blue defaults. */
+    val opticalDefaults: Boolean = false,
 
     )
 
@@ -1300,7 +1304,7 @@ object AppSettings {
         connectivity = context.getSystemService(ConnectivityManager::class.java)
         audio = context.getSystemService(android.media.AudioManager::class.java)
         val saved = p.getString(K_STATE, null)?.let { runCatching { json.parseToJsonElement(it) }.getOrNull() }
-        val migrated = saved?.let(::migrateGlassStyle)
+        val migrated = saved?.let(::migrateGlassStyle)?.let(::migrateOpticalDefaults)
         val stored = migrated?.let { runCatching { json.decodeFromJsonElement(SettingsState.serializer(), it) }.getOrNull() }
         val initial = if (stored == null && p.all.isEmpty() && context.packageName == "com.ngoprek.zura") {
             SettingsState(
@@ -1308,7 +1312,9 @@ object AppSettings {
                     seedColor = 0xFF0866FF.toInt(),
                     pureBlack = false,
                     colorFromArtwork = false,
+                    playerBackground = PlayerBackground.OPTICAL,
                     font = AppFont.OUTFIT,
+                    opticalDefaults = true,
                 ),
                 ui = InterfaceSettings(
                     dockMotion = DockMotion.MINIMIZE,
@@ -1441,7 +1447,7 @@ object AppSettings {
                 paletteStyle = PaletteStyleOption.fromSaved(p.getString("palette_style", null)),
                 pureBlack = p.getBoolean("pure_black", true),
                 colorFromArtwork = p.getBoolean("color_from_artwork", true),
-                playerBackground = enumOf(PlayerBackground.entries.toTypedArray(), p.getString("player_background", null), PlayerBackground.BLUR),
+                playerBackground = enumOf(PlayerBackground.entries.toTypedArray(), p.getString("player_background", null), PlayerBackground.OPTICAL),
             ),
             sound = SoundSettings(
                 speed = p.getFloat("sound_speed", 1f),
@@ -1479,6 +1485,24 @@ fun migrateGlassStyle(saved: JsonElement): JsonElement {
         put("glassStyleVersion", JsonPrimitive(GLASS_STYLE_VERSION))
     }
     return JsonObject(root + ("ui" to JsonObject(movedUi)))
+}
+
+/** One-time move onto ZURA Optical Blue defaults without discarding explicit user theme picks. */
+fun migrateOpticalDefaults(saved: JsonElement): JsonElement {
+    val root = saved as? JsonObject ?: return saved
+    val theme = root["theme"] as? JsonObject ?: return saved
+    val done = (theme["opticalDefaults"] as? JsonPrimitive)?.content == "true"
+    if (done) return saved
+    val currentBg = (theme["playerBackground"] as? JsonPrimitive)?.content
+    val movedTheme = buildMap {
+        putAll(theme)
+        put("colorFromArtwork", JsonPrimitive(false))
+        if (currentBg == null || currentBg == PlayerBackground.BLUR.name) {
+            put("playerBackground", JsonPrimitive(PlayerBackground.OPTICAL.name))
+        }
+        put("opticalDefaults", JsonPrimitive(true))
+    }
+    return JsonObject(root + ("theme" to JsonObject(movedTheme)))
 }
 
 /** The settings the Material look changes, kept so turning it off gives them back as they were. */

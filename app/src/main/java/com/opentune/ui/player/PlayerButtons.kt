@@ -293,27 +293,25 @@ private fun CapsulePlay(isPlaying: Boolean, isBuffering: Boolean, animate: Boole
         label = "capsule",
     )
     val sheen = looping(isBuffering && animate, -0.4f, 1.4f, 1_100, reverse = false)
-    val h = 68.dp
-    val w = h + 42.dp * stretch
+    val h = 72.dp
+    val w = h + 16.dp * stretch
+    val discInk = com.opentune.ui.theme.ZuraPalette.ocean
     Box(
         Modifier
             .size(width = w.coerceAtLeast(49.dp), height = h)
             .graphicsLayer {
-                // Squashes a little as it stretches, like something soft.
                 val s = 1f - 0.06f * press
                 scaleX = s
-                scaleY = s * (1f - 0.05f * sin(PI.toFloat() * stretch.coerceIn(0f, 1f)))
+                scaleY = s * (1f - 0.04f * sin(PI.toFloat() * stretch.coerceIn(0f, 1f)))
             }
-            .glass(androidx.compose.foundation.shape.CircleShape, scheme.primary.copy(alpha = 0.94f), touchResponse = false, role = com.opentune.ui.components.GlassRole.AZURE)
             .drawBehindCompat { size ->
                 val radius = CornerRadius(size.height / 2f)
-                drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.12f), Color.Transparent)), cornerRadius = radius)
-                // A band of light sweeps across while the song loads.
+                drawRoundRect(Color.White, cornerRadius = radius)
                 if (isBuffering && animate) {
                     val x = sheen * size.width
                     drawRoundRect(
                         Brush.horizontalGradient(
-                            listOf(scheme.onPrimary.copy(alpha = 0f), scheme.onPrimary.copy(alpha = 0.28f), scheme.onPrimary.copy(alpha = 0f)),
+                            listOf(discInk.copy(alpha = 0f), discInk.copy(alpha = 0.22f), discInk.copy(alpha = 0f)),
                             startX = x - size.width * 0.35f,
                             endX = x + size.width * 0.35f,
                         ),
@@ -324,7 +322,7 @@ private fun CapsulePlay(isPlaying: Boolean, isBuffering: Boolean, animate: Boole
             .button(interaction, true, if (isPlaying) "Pause" else "Play", onClick),
         contentAlignment = Alignment.Center,
     ) {
-        PlayPauseGlyph(isPlaying, scheme.onPrimary, animate, Modifier.size(32.dp))
+        PlayPauseGlyph(isPlaying, discInk, animate, Modifier.size(34.dp))
     }
 }
 

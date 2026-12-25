@@ -171,7 +171,7 @@ fun SettingRow(
         }
         if (below != null) {
             Column(
-                Modifier.padding(start = if (icon != null || leading != null) 52.dp else 0.dp, top = 12.dp)
+                Modifier.padding(start = if ((icon != null || leading != null) && androidx.compose.ui.platform.LocalDensity.current.fontScale < 1.3f) 52.dp else 0.dp, top = 12.dp)
                     .then(if (enabled) Modifier else Modifier.inert()),
                 content = below,
             )
@@ -320,6 +320,41 @@ fun <T> PillSegmented(options: List<T>, selected: T, label: (T) -> String, onSel
     val measurer = rememberTextMeasurer()
     val labels = options.map { com.opentune.ui.theme.tr(label(it)) }
     BoxWithConstraints(modifier.fillMaxWidth()) {
+        if (density.fontScale >= 1.3f && maxWidth < 360.dp) {
+            Column(
+                Modifier.fillMaxWidth(),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+            ) {
+                options.forEach { option ->
+                    val active = option == selected
+                    Box(
+                        Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(
+                                if (active) c.primaryContainer
+                                else c.surfaceContainer
+                            )
+                            .then(
+                                Modifier.selectable(
+                                    selected = active,
+                                    onClick = { onSelect(option) },
+                                    role = androidx.compose.ui.semantics.Role.RadioButton,
+                                )
+                            )
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            com.opentune.ui.theme.tr(label(option)),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (active) c.onPrimaryContainer else c.onSurface,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        )
+                    }
+                }
+            }
+            return@BoxWithConstraints
+        }
         val segment = (maxWidth - 10.dp) / options.size
         val segWidthPx = with(density) { (segment - 8.dp).toPx().toInt().minus(1).coerceAtLeast(1) }
         val fitsLarge = labels.all { text ->

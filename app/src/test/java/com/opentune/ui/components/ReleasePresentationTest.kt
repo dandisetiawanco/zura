@@ -50,10 +50,10 @@ class ReleasePresentationTest {
                 UpdateDialog(release, onDismiss = {})
             }
         } }
-        compose.onNodeWithText("Update NepTune").assertIsDisplayed()
+        compose.onNodeWithText("Update ZURA").assertIsDisplayed()
         compose.onNodeWithText("Not now").assertIsDisplayed()
         compose.onNodeWithText("app-arm64-v8a-release.apk").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Update NepTune").assertIsDisplayed()
+        compose.onNodeWithText("Update ZURA").assertIsDisplayed()
         capture("update-large-text")
     }
 

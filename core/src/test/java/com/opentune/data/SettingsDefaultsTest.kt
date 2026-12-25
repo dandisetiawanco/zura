@@ -117,7 +117,7 @@ class SettingsDefaultsTest {
 
     @Test fun aPlayerBackgroundThatWasDroppedReadsBackAsTheDefault() {
         val settings = json.decodeFromString<SettingsState>("""{"theme":{"playerBackground":"PLAIN","pureBlack":false}}""")
-        assertEquals(com.opentune.data.settings.PlayerBackground.BLUR, settings.theme.playerBackground)
+        assertEquals(com.opentune.data.settings.PlayerBackground.OPTICAL, settings.theme.playerBackground)
         assertFalse(settings.theme.pureBlack)
         // Blur was dropped once and is back: an old choice of it holds again.
         assertEquals(

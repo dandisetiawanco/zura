@@ -55,8 +55,13 @@ object WhatsNew {
 
     /** Newest first. Add the coming version's notes at the top when releasing. */
     val NOTES: List<Pair<String, List<Note>>> = listOf(
+        "1.3.0" to listOf(
+            Note(AppIcons.BlurOn, "ZURA Optical Glass", "One signature optical glass material with curved edge refraction, white specular highlights, and automatic device-adaptive rendering."),
+            Note(AppIcons.Palette, "Optical Blue environment", "Sculptural blue optical light ribbons behind Now Playing, lyrics, and editorial mastheads, with dedicated Light, Dark, and true-black AMOLED tuning."),
+            Note(AppIcons.Lyrics, "Immersive lyrics & controls", "Floating crystal player slab, crisp pure-white active lyrics, and a refined mini player and navigation dock."),
+        ),
         "1.2.0" to listOf(
-            Note(AppIcons.BlurOn, "ZURA 2.0 Optical Glass", "Unified optical Liquid Glass engine with Performance, Balanced, and Ultra tiers tuned for smooth scrolling."),
+            Note(AppIcons.BlurOn, "ZURA Optical Glass", "Unified optical glass engine with automatic hardware-adaptive rendering for smooth scrolling."),
             Note(AppIcons.Palette, "ZURA Light, Dark, and AMOLED", "Semantic Glacier Light, Midnight Dark, and true black AMOLED surfaces with Meta-inspired Cobalt and Optical Cyan accents while preserving natural album artwork."),
             Note(AppIcons.Home, "Editorial Home and Mini Player", "Quick-access shortcuts, Continue Listening spotlight, compact 2-column recently played mosaic, and a refined mini player with rounded artwork and hairline progress."),
             Note(AppIcons.Speed, "120 Hz display pacing", "High refresh rate support defaults to up to 120 Hz on supported AMOLED displays with automatic fallback on 60 Hz devices and Battery Saver."),

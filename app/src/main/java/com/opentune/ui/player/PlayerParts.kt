@@ -216,6 +216,7 @@ fun PlayerBackdrop(
     val matched = if (ui.coverColorBackground && fullCover) seed else null
     // Pure black: no colours, no Canvas and no full cover, but a music video still
     // shows in the cover's place (it did before the video took that place).
+    val zura = com.opentune.ui.theme.LocalZuraColors.current
     val amoled = style == PlayerBackground.AMOLED
     // The cover's own colours, not the scheme's turned ones, so each background looks like the cover.
     // Read only while drawing (tones.now()), so a new song's colours easing in redraw the
@@ -225,12 +226,17 @@ fun PlayerBackdrop(
         if (matched == null && !amoled) {
             when (style) {
                 PlayerBackground.AMOLED -> Unit
+                PlayerBackground.OPTICAL -> com.opentune.ui.components.OpticalEnvironment(
+                    variant = if (zura.isAmoled) com.opentune.ui.components.OpticalVariant.AMOLED
+                    else com.opentune.ui.components.OpticalVariant.PLAYER,
+                    ambient = { tones.now().second },
+                    modifier = Modifier.matchParentSize(),
+                )
                 PlayerBackground.ECHO_GLOW -> EchoGlowBackground(animate && playing, Modifier.matchParentSize(), { tones.now().lights }, { tones.now().base })
                 PlayerBackground.BLUR -> {
                     if (!ui.reduceBlur && !com.opentune.ui.components.GlassPerformance.lite) {
                         CoverBlur(artworkUrl, false, Modifier.matchParentSize(), tones::now)
                     }
-                    if (!fullCover) Box(Modifier.matchParentSize().opticalBlue())
                 }
                 PlayerBackground.MESH -> MeshGradient(artworkUrl, animate, Modifier.matchParentSize())
                 PlayerBackground.GRADIENT -> {
@@ -1689,12 +1695,8 @@ fun MiniPlayer(
     // The Material look's card is one solid tonal surface, like the bar it sits on.
     val expressive = com.opentune.ui.theme.expressiveLook()
     val solid = MaterialTheme.colorScheme.surfaceContainerHigh
-    val tint by animateColorAsState(
-        if (expressive) solid
-        else androidx.compose.ui.graphics.lerp(solid, if (colourFromCover) seed ?: solid else solid, 0.14f).copy(alpha = 0.66f),
-        tween(360), label = "miniTint",
-    )
-    val replicaFace = androidx.compose.ui.graphics.lerp(solid, tint.copy(alpha = 1f), tint.alpha)
+    val tint = if (expressive) solid else Color.Unspecified
+    val replicaFace = if (expressive) solid else androidx.compose.ui.graphics.lerp(solid, if (colourFromCover) seed ?: solid else solid, 0.14f)
     val landing: Modifier = if (replica) Modifier else with(com.opentune.ui.components.PlayerMorph) { Modifier.miniLanding().hiddenWhilePulled() }
     if (inline) {
         Box(
@@ -1717,7 +1719,7 @@ fun MiniPlayer(
     }
 
     // One refined card geometry coherent with ZURA's floating dock.
-    val shape = if (expressive) AppShapes.large else RoundedCornerShape(22.dp)
+    val shape = if (expressive) AppShapes.large else RoundedCornerShape(24.dp)
     // Its swipes, pointed out once; not by the still copy inside the player card.
     val miniTip = com.opentune.ui.components.rememberTipTarget(
         com.opentune.data.tips.Tip.MINI_PLAYER,
@@ -1875,7 +1877,7 @@ private fun MiniRow(
         }
         // Sleek bottom-edge playback hairline: reads progress() only in draw phase (zero recompositions).
         androidx.compose.foundation.Canvas(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 18.dp).height(2.5.dp),
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 20.dp).height(2.dp),
         ) {
             val fraction = progress().coerceIn(0f, 1f)
             drawRoundRect(
@@ -1884,9 +1886,7 @@ private fun MiniRow(
             )
             if (fraction > 0.001f) {
                 drawRoundRect(
-                    brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
-                        listOf(zura.progressFill, zura.progressAccent),
-                    ),
+                    color = zura.progressAccent,
                     size = androidx.compose.ui.geometry.Size(size.width * fraction, size.height),
                     cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2f),
                 )

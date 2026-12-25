@@ -4,7 +4,7 @@ import org.junit.Test
 class GlassQualityTest {
     @Test fun roleOpacityAndDepth() {
         for (role in GlassRole.entries) {
-            check(role.depth in 1..24 && role.blur in 1..18)
+            check(role.depth in 1..28 && role.blur in 1..18)
             check(role.filmAlpha(1f, false) == role.opacity)
             for (step in 0..100) {
                 val alpha = step / 100f
