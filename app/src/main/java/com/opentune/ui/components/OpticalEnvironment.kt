@@ -30,6 +30,8 @@ enum class OpticalVariant {
     LYRICS,
     DARK_HEADER,
     LIGHT_HEADER,
+    DARK_CANVAS,
+    LIGHT_CANVAS,
     AMOLED,
 }
 
@@ -59,6 +61,9 @@ fun OpticalEnvironment(
         }
         OpticalVariant.LIGHT_HEADER, OpticalVariant.DARK_HEADER -> {
             HeaderOpticalGlow(variant, modifier)
+        }
+        OpticalVariant.LIGHT_CANVAS, OpticalVariant.DARK_CANVAS -> {
+            ContinuousOpticalCanvas(dark = variant == OpticalVariant.DARK_CANVAS, modifier = modifier)
         }
     }
 }
@@ -163,5 +168,71 @@ private fun HeaderOpticalGlow(variant: OpticalVariant, modifier: Modifier) {
                     drawRect(fade, blendMode = BlendMode.DstIn)
                 }
             },
+    )
+}
+
+/**
+ * Full-viewport continuous optical atmosphere for ZURA V3 Home, Library, Search, and Settings.
+ * Light mode radiates Crystal White with flowing Meta Blue and Cyan optical caustics;
+ * Dark mode creates an OLED-friendly Deep Sapphire optical field for refractive glass panels.
+ */
+@Composable
+private fun ContinuousOpticalCanvas(dark: Boolean, modifier: Modifier) {
+    Box(
+        modifier.drawWithCache {
+            val w = size.width
+            val h = size.height
+            if (w <= 0f || h <= 0f) return@drawWithCache onDrawBehind {}
+            val base = if (dark) {
+                Brush.verticalGradient(
+                    0f to Color(0xFF071633),
+                    0.35f to Color(0xFF050C1B),
+                    0.72f to Color(0xFF040914),
+                    1f to Color(0xFF061126),
+                )
+            } else {
+                Brush.verticalGradient(
+                    0f to Color(0xFFE7F0FF),
+                    0.34f to Color(0xFFF3F8FF),
+                    0.70f to Color(0xFFEBF3FF),
+                    1f to Color(0xFFE3EEFF),
+                )
+            }
+            val topRightCobalt = Brush.radialGradient(
+                0f to (if (dark) ZuraPalette.signatureBlue.copy(alpha = 0.34f) else ZuraPalette.signatureBlue.copy(alpha = 0.16f)),
+                0.55f to (if (dark) ZuraPalette.deepCobalt.copy(alpha = 0.14f) else ZuraPalette.electricBlue.copy(alpha = 0.07f)),
+                1f to Color.Transparent,
+                center = Offset(w * 0.88f, h * 0.08f),
+                radius = maxOf(w, h) * 0.62f,
+            )
+            val midLeftCyan = Brush.radialGradient(
+                0f to (if (dark) ZuraPalette.crystalCyan.copy(alpha = 0.16f) else ZuraPalette.crystalCyan.copy(alpha = 0.14f)),
+                0.55f to (if (dark) ZuraPalette.signatureBlue.copy(alpha = 0.08f) else ZuraPalette.iceBlue.copy(alpha = 0.12f)),
+                1f to Color.Transparent,
+                center = Offset(w * 0.10f, h * 0.36f),
+                radius = maxOf(w, h) * 0.56f,
+            )
+            val lowerRightSapphire = Brush.radialGradient(
+                0f to (if (dark) ZuraPalette.electricBlue.copy(alpha = 0.22f) else ZuraPalette.signatureBlue.copy(alpha = 0.13f)),
+                0.58f to (if (dark) ZuraPalette.opticalNavy.copy(alpha = 0.16f) else ZuraPalette.iceBlue.copy(alpha = 0.09f)),
+                1f to Color.Transparent,
+                center = Offset(w * 0.90f, h * 0.78f),
+                radius = maxOf(w, h) * 0.58f,
+            )
+            val bottomLeftGlow = Brush.radialGradient(
+                0f to (if (dark) ZuraPalette.crystalCyan.copy(alpha = 0.12f) else ZuraPalette.crystalCyan.copy(alpha = 0.10f)),
+                1f to Color.Transparent,
+                center = Offset(w * 0.18f, h * 0.92f),
+                radius = maxOf(w, h) * 0.44f,
+            )
+            onDrawBehind {
+                drawRect(base)
+                drawRect(topRightCobalt)
+                drawRect(midLeftCyan)
+                drawRect(lowerRightSapphire)
+                drawRect(bottomLeftGlow)
+                drawDither(0.018f)
+            }
+        },
     )
 }

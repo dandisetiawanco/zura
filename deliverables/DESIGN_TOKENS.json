@@ -1,103 +1,47 @@
 {
-  "brand": "ZURA",
-  "parentBrand": "Ngoprek Digital",
-  "designLanguage": "ZURA Optical",
-  "version": "2.0.0",
-  "appVersion": "2.0.0",
-  "versionCode": 50,
-  "applicationId": "com.ngoprek.zura",
-  "typography": {
-    "defaultFamily": "Outfit",
-    "weights": [400, 500, 600, 700],
-    "staticFontAssets": true,
-    "license": "SIL Open Font License 1.1",
-    "scaleSp": {
-      "heroHeading": [32, 38],
-      "sectionHeading": [22, 26],
-      "trackTitle": [16, 18],
-      "playerTitle": [26, 30],
-      "artistName": [14, 17],
-      "activeLyrics": [30, 36],
-      "inactiveLyrics": [26, 32],
-      "metadata": [12, 14]
-    }
-  },
+  "brand": "Ngoprek Digital",
+  "product": "ZURA",
+  "designSystem": "ZURA Signature V3",
+  "version": "3.0.0",
+  "versionCode": 51,
+  "appearanceMode": "automatic-system",
   "palette": {
-    "core": {
-      "signatureBlue": "#0866FF",
-      "electricBlue": "#007BFF",
-      "deepCobalt": "#0045D8",
-      "opticalNavy": "#001A4D",
-      "midnightBlue": "#071C3D",
-      "crystalCyan": "#00CFFF",
-      "iceBlue": "#B9E8FF",
-      "pureWhite": "#FFFFFF",
-      "porcelainWhite": "#F7F9FC",
-      "nearBlack": "#080C14",
-      "amoledBlack": "#000000"
-    },
-    "semantic": {
-      "successLight": "#0E9F6E",
-      "successDark": "#34D399",
-      "warningLight": "#D97706",
-      "warningDark": "#FBBF24",
-      "errorLight": "#DC2626",
-      "errorDark": "#F87171"
+    "signatureBlue": "#0866FF",
+    "electricBlue": "#007BFF",
+    "deepCobalt": "#0045D8",
+    "opticalNavy": "#001A4D",
+    "midnightBlue": "#071C3D",
+    "crystalCyan": "#00CFFF",
+    "iceBlue": "#B9E8FF",
+    "pureWhite": "#FFFFFF",
+    "porcelainWhite": "#F7F9FC",
+    "nearBlack": "#080C14",
+    "amoledBlack": "#000000"
+  },
+  "opticalMaterials": {
+    "crystal": { "opacity": 0.24, "depthDp": 26, "blurDp": 3, "chroma": true, "purpose": "Clear floating optical glass (Mini Player, Bottom Navigation, Light Spotlight)" },
+    "porcelain": { "opacity": 0.68, "depthDp": 14, "blurDp": 14, "chroma": false, "purpose": "Luminous white glass in Light / translucent sapphire glass in Dark" },
+    "sapphire": { "opacity": 0.44, "depthDp": 22, "blurDp": 10, "chroma": true, "purpose": "Unified deep sapphire glass slabs (Optical Queue, Liquid Lyrics, Dark Spotlight)" },
+    "frost": { "opacity": 0.62, "depthDp": 12, "blurDp": 16, "chroma": false, "purpose": "Readable diffusion glass (grouped Settings panels, Quick Picks, Speed Dial, Library tiles)" },
+    "lens": { "opacity": 0.34, "depthDp": 22, "blurDp": 4, "chroma": true, "purpose": "Interactive refractive controls (Quick Access Rail, Search Bar, Search Action)" },
+    "opticalSlab": { "opacity": 0.28, "depthDp": 28, "blurDp": 5, "chroma": true, "purpose": "Flagship unified Now Playing refractive glass object" }
+  },
+  "typography": {
+    "family": "Outfit",
+    "weights": [400, 500, 600, 700],
+    "scaleSp": {
+      "heroHeading": 34,
+      "sectionHeading": 24,
+      "playerTitle": 27,
+      "trackTitle": 16,
+      "artistName": 15,
+      "activeLyrics": 32,
+      "inactiveLyrics": 28,
+      "metadata": 13
     }
   },
-  "modes": {
-    "light": {
-      "bgCanvas": "#F7F9FC",
-      "bgSurface": "#FFFFFF",
-      "bgElevated": "#ECF2FA",
-      "borderSubtle": "#D6E2F2",
-      "textPrimary": "#080C14",
-      "textSecondary": "#2D3C54",
-      "textMuted": "#4F607A",
-      "accentPrimary": "#0866FF",
-      "accentText": "#0045D8",
-      "activeNavigation": "#0866FF",
-      "glassTint": "#F7F9FC"
-    },
-    "dark": {
-      "bgCanvas": "#080C14",
-      "bgSurface": "#0A1426",
-      "bgElevated": "#0D1B33",
-      "borderSubtle": "#172742",
-      "textPrimary": "#FFFFFF",
-      "textSecondary": "#BACCE6",
-      "textMuted": "#8AA2C7",
-      "accentPrimary": "#0866FF",
-      "accentText": "#66B5FF",
-      "activeNavigation": "#FFFFFF",
-      "glassTint": "#071C3D"
-    },
-    "amoled": {
-      "bgCanvas": "#000000",
-      "bgSurface": "#05080F",
-      "bgElevated": "#0A101C",
-      "borderSubtle": "#141E30",
-      "textPrimary": "#FFFFFF",
-      "textSecondary": "#BACCE6",
-      "textMuted": "#8AA2C7",
-      "accentPrimary": "#0866FF",
-      "accentText": "#66B5FF",
-      "activeNavigation": "#FFFFFF",
-      "glassTint": "#000000"
-    }
-  },
-  "opticalMaterial": {
-    "automatic": true,
-    "userQualitySelectors": false,
-    "roles": [
-      "OpticalSlab",
-      "Crystal",
-      "Ice",
-      "Azure",
-      "Porcelain",
-      "Midnight"
-    ],
-    "minLensApi": 33,
-    "minBlurApi": 31
+  "motion": {
+    "opticalRevealMs": 650,
+    "reducedMotionAware": true
   }
 }

@@ -242,6 +242,8 @@ data class ThemeSettings(
     val opticalDefaults: Boolean = false,
     /** Tracks one-time migration to ZURA Signature Optical V2 defaults. */
     val zuraOpticalV2: Boolean = false,
+    /** Tracks one-time migration to ZURA Signature V3 unified automatic Liquid Glass experience. */
+    val zuraOpticalV3: Boolean = false,
 
     )
 
@@ -1305,11 +1307,16 @@ object AppSettings {
         connectivity = context.getSystemService(ConnectivityManager::class.java)
         audio = context.getSystemService(android.media.AudioManager::class.java)
         val saved = p.getString(K_STATE, null)?.let { runCatching { json.parseToJsonElement(it) }.getOrNull() }
-        val migrated = saved?.let(::migrateGlassStyle)?.let(::migrateOpticalDefaults)?.let(::migrateZuraOpticalV2)
+        val migrated = saved
+            ?.let(::migrateGlassStyle)
+            ?.let(::migrateOpticalDefaults)
+            ?.let(::migrateZuraOpticalV2)
+            ?.let(::migrateZuraOpticalV3)
         val stored = migrated?.let { runCatching { json.decodeFromJsonElement(SettingsState.serializer(), it) }.getOrNull() }
         val initial = if (stored == null && p.all.isEmpty() && context.packageName == "com.ngoprek.zura") {
             SettingsState(
                 theme = ThemeSettings(
+                    mode = ThemeMode.SYSTEM,
                     dynamicColor = false,
                     seedColor = 0xFF0866FF.toInt(),
                     pureBlack = false,
@@ -1319,6 +1326,7 @@ object AppSettings {
                     textWeight = TextWeight.REGULAR,
                     opticalDefaults = true,
                     zuraOpticalV2 = true,
+                    zuraOpticalV3 = true,
                 ),
                 ui = InterfaceSettings(
                     dockMotion = DockMotion.MINIMIZE,
@@ -1551,6 +1559,58 @@ fun migrateZuraOpticalV2(saved: JsonElement): JsonElement {
             put("likeCoverColor", JsonPrimitive(false))
             put("miniPlayerTint", JsonPrimitive(false))
             put("coverGlow", JsonPrimitive(false))
+        }.let(::JsonObject)
+    } else null
+    val updated = buildMap {
+        putAll(root)
+        put("theme", JsonObject(movedTheme))
+        if (movedUi != null) put("ui", movedUi)
+    }
+    return JsonObject(updated)
+}
+
+/**
+ * One-time safe migration to ZURA Signature V3: enforces automatic system appearance
+ * (Crystal White in system Light, Deep Sapphire in system Dark) and unified Liquid Glass
+ * defaults without touching listening history, downloads, playlists, or account data.
+ */
+fun migrateZuraOpticalV3(saved: JsonElement): JsonElement {
+    val root = saved as? JsonObject ?: return saved
+    val theme = root["theme"] as? JsonObject ?: return saved
+    if ((theme["zuraOpticalV3"] as? JsonPrimitive)?.content == "true") return saved
+    val movedTheme = buildMap {
+        putAll(theme)
+        put("mode", JsonPrimitive(ThemeMode.SYSTEM.name))
+        put("dynamicColor", JsonPrimitive(false))
+        put("colorFromArtwork", JsonPrimitive(false))
+        put("pureBlack", JsonPrimitive(false))
+        put("seedColor", JsonPrimitive(0xFF0866FF.toInt()))
+        put("paletteStyle", JsonPrimitive(PaletteStyleOption.TonalSpot.name))
+        put("playerBackground", JsonPrimitive(PlayerBackground.OPTICAL.name))
+        put("font", JsonPrimitive(AppFont.OUTFIT.name))
+        put("opticalDefaults", JsonPrimitive(true))
+        put("zuraOpticalV2", JsonPrimitive(true))
+        put("zuraOpticalV3", JsonPrimitive(true))
+    }
+    val ui = root["ui"] as? JsonObject
+    val movedUi = if (ui != null) {
+        buildMap {
+            putAll(ui)
+            put("materialLook", JsonPrimitive(false))
+            put("glassStyle", JsonPrimitive(GlassStyle.WEB.name))
+            put("playerStyle", JsonPrimitive(PlayerStyle.CLASSIC.name))
+            put("controlStyle", JsonPrimitive(ControlStyle.BLOOM.name))
+            put("seekbarColor", JsonPrimitive(SeekbarColor.PLAIN.name))
+            put("seekbarWaveform", JsonPrimitive(false))
+            put("wavySeekbar", JsonPrimitive(false))
+            put("hideVolumeBar", JsonPrimitive(true))
+            put("hideOutputDevice", JsonPrimitive(true))
+            put("commentsButton", JsonPrimitive(false))
+            put("likeCoverColor", JsonPrimitive(false))
+            put("miniPlayerTint", JsonPrimitive(false))
+            put("artistPageTint", JsonPrimitive(false))
+            put("coverGlow", JsonPrimitive(false))
+            put("solidSystemBars", JsonPrimitive(false))
         }.let(::JsonObject)
     } else null
     val updated = buildMap {

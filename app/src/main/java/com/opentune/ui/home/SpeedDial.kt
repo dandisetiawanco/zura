@@ -56,6 +56,7 @@ import com.opentune.ui.opens
 import com.opentune.ui.cardMenu
 import com.opentune.ui.components.Artwork
 import com.opentune.ui.components.CardMenu
+import com.opentune.ui.components.glass
 import com.opentune.ui.components.readyOnPress
 import com.opentune.ui.components.CollectionContextMenu
 import com.opentune.ui.components.ItemCard
@@ -130,13 +131,20 @@ internal fun SpeedDialSection(
         }
         com.opentune.ui.components.PreloadCandidates("speed-dial", onPage)
         BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-            val tile = (maxWidth - SIDE * 2 - GAP * 2) / 3
-            // Reserve only occupied rows. A short page must not leave two blank rows
-            // between Speed dial and Quick picks; ease the height when paging.
+            val containerInset = 12.dp
+            val innerWidth = maxWidth - SIDE * 2 - containerInset * 2
+            val tile = (innerWidth - GAP * 2) / 3
+            // Reserve only occupied rows. Page 0 with >= 5 items displays a curated asymmetric
+            // lead 2x2 tile beside stacked tiles + a lower row for editorial album presence.
             val visibleCount = (shown.size - pager.currentPage * PER_PAGE).coerceIn(1, PER_PAGE)
-            val rows = (visibleCount + 2) / 3
-            // Read while laying out, not composing: the pager isn't composed again on each frame.
-            val pageHeight = animateDpAsState(tile * rows + GAP * (rows - 1), label = "speed-dial-height")
+            val asymmetricLead = pager.currentPage == 0 && visibleCount >= 5
+            val rows = if (asymmetricLead) {
+                if (visibleCount > 3) 3 else 2
+            } else {
+                (visibleCount + 2) / 3
+            }
+            val pageHeight = animateDpAsState(tile * rows + GAP * (rows - 1) + containerInset * 2, label = "speed-dial-height")
+            val frameShape = RoundedCornerShape(26.dp)
             HorizontalPager(
                 state = pager,
                 modifier = Modifier.fillMaxWidth().layout { measurable, constraints ->
@@ -148,14 +156,40 @@ internal fun SpeedDialSection(
                 pageSpacing = SIDE,
                 verticalAlignment = Alignment.Top,
             ) { page ->
-                Column(verticalArrangement = Arrangement.spacedBy(GAP)) {
-                    val pageItems = (shown.size - page * PER_PAGE).coerceIn(0, PER_PAGE)
-                    for (row in 0 until (pageItems + 2) / 3) {
+                val pageItems = shown.drop(page * PER_PAGE).take(PER_PAGE)
+                val curated = page == 0 && pageItems.size >= 5
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .glass(frameShape, touchResponse = false, role = com.opentune.ui.components.GlassRole.FROST)
+                        .padding(containerInset),
+                    verticalArrangement = Arrangement.spacedBy(GAP),
+                ) {
+                    if (curated) {
+                        val leadSize = tile * 2 + GAP
+                        Row(horizontalArrangement = Arrangement.spacedBy(GAP)) {
+                            SpeedDialTile(pageItems[0], { onItemClick(pageItems[0]) }, Modifier.size(leadSize), tip = holdTip)
+                            Column(verticalArrangement = Arrangement.spacedBy(GAP)) {
+                                SpeedDialTile(pageItems[1], { onItemClick(pageItems[1]) }, Modifier.size(tile))
+                                SpeedDialTile(pageItems[2], { onItemClick(pageItems[2]) }, Modifier.size(tile))
+                            }
+                        }
+                        val tail = pageItems.drop(3).take(3)
                         Row(horizontalArrangement = Arrangement.spacedBy(GAP)) {
                             for (column in 0 until 3) {
-                                val item = shown.getOrNull(page * PER_PAGE + row * 3 + column)
-                                if (item != null) SpeedDialTile(item, { onItemClick(item) }, Modifier.size(tile), tip = holdTip.takeIf { page == 0 && row == 0 && column == 0 })
+                                val item = tail.getOrNull(column)
+                                if (item != null) SpeedDialTile(item, { onItemClick(item) }, Modifier.size(tile))
                                 else Spacer(Modifier.size(tile))
+                            }
+                        }
+                    } else {
+                        for (row in 0 until (pageItems.size + 2) / 3) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(GAP)) {
+                                for (column in 0 until 3) {
+                                    val item = pageItems.getOrNull(row * 3 + column)
+                                    if (item != null) SpeedDialTile(item, { onItemClick(item) }, Modifier.size(tile), tip = holdTip.takeIf { page == 0 && row == 0 && column == 0 })
+                                    else Spacer(Modifier.size(tile))
+                                }
                             }
                         }
                     }

@@ -10,7 +10,9 @@ internal fun renderer(api: Int, accelerated: Boolean, reduceBlur: Boolean, refra
     }
 
 /**
- * Internal semantic optical material roles (not user-selectable glass modes).
+ * Internal semantic optical material roles for ZURA Signature V3 (not user-selectable).
+ * Six core roles: CRYSTAL, PORCELAIN, SAPPHIRE, FROST, LENS, OPTICAL_SLAB
+ * (with ICE, AZURE, MIDNIGHT retained as compatible aliases for existing call sites).
  * Only one backdrop pass is performed per surface.
  */
 enum class GlassRole(
@@ -23,64 +25,100 @@ enum class GlassRole(
     val highlightAlpha: Float,
     val usesLens: Boolean,
 ) {
+    /** Clear optical glass: floating mini player, navigation chrome, refractive framing. */
     CRYSTAL(
-        opacity = 0.26f,
+        opacity = 0.24f,
         depth = 26,
-        blur = 2,
-        amountFactor = 1.9f,
+        blur = 3,
+        amountFactor = 1.95f,
         chroma = true,
-        highlightWidthDp = 1.2f,
+        highlightWidthDp = 1.25f,
         highlightAlpha = 1.0f,
         usesLens = true,
     ),
+    /** Luminous white glass in Light mode / translucent sapphire crystal in Dark mode. */
+    PORCELAIN(
+        opacity = 0.68f,
+        depth = 14,
+        blur = 14,
+        amountFactor = 1.35f,
+        chroma = false,
+        highlightWidthDp = 0.9f,
+        highlightAlpha = 0.82f,
+        usesLens = true,
+    ),
+    /** Deep blue transparent optical glass: Optical Queue, Liquid Lyrics, sapphire spotlight. */
+    SAPPHIRE(
+        opacity = 0.44f,
+        depth = 22,
+        blur = 10,
+        amountFactor = 1.80f,
+        chroma = true,
+        highlightWidthDp = 1.25f,
+        highlightAlpha = 0.95f,
+        usesLens = true,
+    ),
+    /** Readable diffusion glass: grouped Settings surfaces, dialogs, search/library panels. */
+    FROST(
+        opacity = 0.62f,
+        depth = 12,
+        blur = 16,
+        amountFactor = 1.20f,
+        chroma = false,
+        highlightWidthDp = 0.8f,
+        highlightAlpha = 0.74f,
+        usesLens = false,
+    ),
+    /** Interactive refractive controls: quick-access rail, play lens, search action. */
+    LENS(
+        opacity = 0.34f,
+        depth = 22,
+        blur = 4,
+        amountFactor = 1.85f,
+        chroma = true,
+        highlightWidthDp = 1.15f,
+        highlightAlpha = 0.95f,
+        usesLens = true,
+    ),
+    /** Large unified flagship optical surface: Now Playing slab. */
     OPTICAL_SLAB(
         opacity = 0.28f,
         depth = 28,
         blur = 5,
         amountFactor = 2.0f,
         chroma = true,
-        highlightWidthDp = 1.6f,
+        highlightWidthDp = 1.65f,
         highlightAlpha = 1.0f,
         usesLens = true,
     ),
     ICE(
-        opacity = 0.46f,
+        opacity = 0.42f,
         depth = 16,
         blur = 6,
-        amountFactor = 1.5f,
+        amountFactor = 1.55f,
         chroma = false,
-        highlightWidthDp = 0.8f,
+        highlightWidthDp = 0.85f,
         highlightAlpha = 0.85f,
         usesLens = true,
     ),
     AZURE(
-        opacity = 0.52f,
+        opacity = 0.50f,
         depth = 18,
         blur = 4,
-        amountFactor = 1.6f,
+        amountFactor = 1.65f,
         chroma = true,
-        highlightWidthDp = 1.0f,
+        highlightWidthDp = 1.05f,
         highlightAlpha = 0.90f,
         usesLens = true,
     ),
-    PORCELAIN(
-        opacity = 0.90f,
-        depth = 8,
-        blur = 16,
-        amountFactor = 1.0f,
-        chroma = false,
-        highlightWidthDp = 0.6f,
-        highlightAlpha = 0.60f,
-        usesLens = false,
-    ),
     MIDNIGHT(
-        opacity = 0.56f,
-        depth = 14,
-        blur = 8,
-        amountFactor = 1.4f,
+        opacity = 0.54f,
+        depth = 16,
+        blur = 9,
+        amountFactor = 1.45f,
         chroma = false,
-        highlightWidthDp = 0.7f,
-        highlightAlpha = 0.55f,
+        highlightWidthDp = 0.8f,
+        highlightAlpha = 0.65f,
         usesLens = true,
     );
 

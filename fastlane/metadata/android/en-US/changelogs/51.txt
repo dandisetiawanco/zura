@@ -1,0 +1,9 @@
+ZURA Signature V3: Liquid Glass-native experience by Ngoprek Digital.
+
+- Automatic system appearance: Crystal White optical materials in Light mode and Deep Sapphire optical materials in Dark mode without redundant theme or glass pickers.
+- Redesigned Home architecture: continuous optical atmosphere, layered asymmetric listening spotlight, integrated optical quick-access rail, curated non-duplicate Recently Played collage, optical Quick Picks, and asymmetric Speed Dial.
+- Truly refractive floating Mini Player and coordinated Bottom Navigation lenses.
+- Rebuilt Sapphire Optical Queue: unified translucent glass slab, high-contrast track typography, subtle dividers, and integrated Shuffle, Repeat, and Autoplay controls.
+- Elevated Liquid Lyrics inside a calm continuous sapphire reading slab with smooth artwork transition.
+- Liquid Glass Settings with grouped optical surfaces, simplified organization, and extended optical consistency across Search and Library.
+- New 650ms ZURA Optical Reveal startup transition respecting system SplashScreen and reduced-motion preferences.

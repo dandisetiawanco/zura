@@ -231,7 +231,7 @@ fun SearchScreen(
                     value = fieldValue,
                     onValueChange = { fieldValue = it; vm.onQueryChange(it.text) },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).height(52.dp)
-                        .then(if (poster) Modifier.posterGlass(CircleShape) else Modifier.glass(CircleShape, touchResponse = false, role = com.opentune.ui.components.GlassRole.ICE))
+                        .then(if (poster) Modifier.posterGlass(CircleShape) else Modifier.glass(CircleShape, touchResponse = false, role = com.opentune.ui.components.GlassRole.LENS))
                         .focusRequester(field)
                         .onFocusChanged { focused = it.isFocused },
                     singleLine = true,
@@ -271,13 +271,14 @@ fun SearchScreen(
             }
         },
         content = {
-            if (!zura.isAmoled) {
-                com.opentune.ui.components.OpticalEnvironment(
-                    variant = if (zura.isDark) com.opentune.ui.components.OpticalVariant.DARK_HEADER
-                    else com.opentune.ui.components.OpticalVariant.LIGHT_HEADER,
-                    modifier = Modifier.fillMaxWidth().height(220.dp).align(Alignment.TopCenter),
-                )
-            }
+            com.opentune.ui.components.OpticalEnvironment(
+                variant = when {
+                    zura.isAmoled -> com.opentune.ui.components.OpticalVariant.AMOLED
+                    zura.isDark -> com.opentune.ui.components.OpticalVariant.DARK_CANVAS
+                    else -> com.opentune.ui.components.OpticalVariant.LIGHT_CANVAS
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
             Column(Modifier.fillMaxSize().padding(top = overlayHeight)) {
                 when {
                     !searching -> explore?.invoke()
@@ -407,14 +408,38 @@ private fun Typing(
                 }
             } else {
                 item {
-                    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val zura = com.opentune.ui.theme.LocalZuraColors.current
+                    Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 6.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("Recent searches", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                        TextButton(onClick = AppSettings::clearRecentSearches) { Text("Clear all") }
+                        TextButton(onClick = AppSettings::clearRecentSearches) {
+                            Text("Clear all", color = zura.accentText)
+                        }
                     }
                 }
-                items(recent) { q ->
-                    QueryRow(q, ImageVector.vectorResource(AppIcons.History), onClick = { onPick(q) }) {
-                        IconButton(onClick = { AppSettings.removeRecentSearch(q) }) { Icon(ImageVector.vectorResource(AppIcons.Close), "Remove") }
+                item {
+                    val zura = com.opentune.ui.theme.LocalZuraColors.current
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                            .glass(androidx.compose.foundation.shape.RoundedCornerShape(24.dp), touchResponse = false, role = com.opentune.ui.components.GlassRole.FROST)
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
+                            .padding(vertical = 4.dp),
+                    ) {
+                        recent.forEachIndexed { idx, q ->
+                            QueryRow(q, ImageVector.vectorResource(AppIcons.History), onClick = { onPick(q) }) {
+                                IconButton(onClick = { AppSettings.removeRecentSearch(q) }) { Icon(ImageVector.vectorResource(AppIcons.Close), "Remove") }
+                            }
+                            if (idx < recent.lastIndex) {
+                                Box(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp)
+                                        .height(0.75.dp)
+                                        .background(zura.divider.copy(alpha = if (zura.isDark) 0.45f else 0.60f)),
+                                )
+                            }
+                        }
                     }
                 }
             }

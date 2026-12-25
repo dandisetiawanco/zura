@@ -95,5 +95,22 @@ class ZuraDesignTest {
         assertEquals(false, migrated.ui.commentsButton)
         assertEquals(true, migrated.ui.hideVolumeBar)
         assertEquals(true, migrated.ui.hideOutputDevice)
+
+        val v2Custom = com.opentune.data.settings.AppSettings.json.parseToJsonElement(
+            """{"theme":{"mode":"DARK","pureBlack":true,"dynamicColor":true,"colorFromArtwork":true,"playerBackground":"BLUR"},"ui":{"materialLook":true,"playerStyle":"APPLE_MUSIC","artistPageTint":true,"solidSystemBars":true}}""",
+        )
+        val migratedV3 = com.opentune.data.settings.AppSettings.json.decodeFromJsonElement(
+            com.opentune.data.settings.SettingsState.serializer(),
+            com.opentune.data.settings.migrateZuraOpticalV3(v2Custom),
+        )
+        assertEquals(com.opentune.data.settings.ThemeMode.SYSTEM, migratedV3.theme.mode)
+        assertEquals(false, migratedV3.theme.pureBlack)
+        assertEquals(false, migratedV3.theme.dynamicColor)
+        assertEquals(false, migratedV3.theme.colorFromArtwork)
+        assertEquals(com.opentune.data.settings.PlayerBackground.OPTICAL, migratedV3.theme.playerBackground)
+        assertEquals(false, migratedV3.ui.materialLook)
+        assertEquals(com.opentune.data.settings.PlayerStyle.CLASSIC, migratedV3.ui.playerStyle)
+        assertEquals(false, migratedV3.ui.artistPageTint)
+        assertEquals(false, migratedV3.ui.solidSystemBars)
     }
 }

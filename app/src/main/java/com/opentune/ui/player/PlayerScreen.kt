@@ -1593,10 +1593,10 @@ fun PlayerLayout(
                                         if (state.ui.lyricScrubPreview && syncedForScrub != null) {
                                             { ms -> syncedForScrub.lines.lastOrNull { it.startMs <= ms + offsetMs }?.text?.takeIf { it.isNotBlank() } }
                                         } else null
-                                    val opticalShape = RoundedCornerShape(40.dp)
+                                    val opticalShape = RoundedCornerShape(42.dp)
                                     val haptics = com.opentune.ui.components.rememberHaptics()
                                     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
-                                        val compactHeight = maxHeight < 650.dp
+                                        val compactHeight = maxHeight < 680.dp
                                         val artSize = minOf(maxWidth * 0.68f, maxHeight * 0.34f).coerceIn(144.dp, 246.dp)
                                         Column(
                                             Modifier.fillMaxSize(),
@@ -2096,205 +2096,270 @@ fun PlayerLayout(
                                     )
                                     Spacer(Modifier.height(footRoom))
                                 } else {
-                                    // Compact Pure Lyrics & Queue header: minimal back chevron, 52dp cover,
-                                    // track title & artist, and a single contextual options icon.
+                                    // Unified Sapphire Optical Slab for Liquid Lyrics and Optical Queue:
+                                    // The Now Playing optical slab expands into a tall scrollable optical glass surface
+                                    // keeping the sculpted backdrop visible at the perimeter and diffused behind text.
                                     val inLyricsList = pane == Pane.LYRICS || (pane == Pane.COVER && lastList == Pane.LYRICS.name)
-                                    Row(
-                                        Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
+                                    val slabShape = RoundedCornerShape(34.dp)
+                                    val haptics = com.opentune.ui.components.rememberHaptics()
+                                    Column(
+                                        Modifier
+                                            .fillMaxSize()
+                                            .padding(top = 6.dp, bottom = 10.dp)
+                                            .glass(
+                                                slabShape,
+                                                touchResponse = false,
+                                                role = com.opentune.ui.components.GlassRole.SAPPHIRE,
+                                            ),
                                     ) {
-                                        Box(
-                                            Modifier
-                                                .size(44.dp)
-                                                .clip(CircleShape)
-                                                .clickable(onClickLabel = "Back to Now Playing") { expandCover() },
-                                            contentAlignment = Alignment.Center,
+                                        // Compact optical track header shared by Liquid Lyrics and Optical Queue.
+                                        Row(
+                                            Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 12.dp, bottom = 10.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
                                         ) {
-                                            Icon(
-                                                ImageVector.vectorResource(AppIcons.KeyboardArrowLeft),
-                                                "Back",
-                                                Modifier.size(26.dp),
-                                                tint = Color.White,
-                                            )
-                                        }
-                                        Spacer(Modifier.width(6.dp))
-                                        Artwork(
-                                            current.thumbnailUrl.artworkAt(ROW_ART_PX),
-                                            Modifier.size(52.dp)
-                                                .onGloballyPositioned {
-                                                    if (!hidden) {
-                                                        smallCover = it.boundsInRoot()
-                                                        flight.lastSmall = smallCover
-                                                    }
-                                                }
-                                                .graphicsLayer { alpha = if (flight.active) 0f else 1f }
-                                                .clip(RoundedCornerShape(10.dp))
-                                                .clickable(onClickLabel = "Show the cover") { expandCover() },
-                                            RoundedCornerShape(10.dp),
-                                        )
-                                        Spacer(Modifier.width(12.dp))
-                                        Column(
-                                            Modifier
-                                                .weight(1f)
-                                                .graphicsLayer { alpha = if (flight.active && bigTitle != null) 0f else 1f }
-                                                .quietTap("Back to Now Playing") { expandCover() },
-                                        ) {
-                                            Text(
-                                                current.title,
-                                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                                                color = Color.White,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
-                                            Text(
-                                                current.artist,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = Color.White.copy(alpha = 0.74f),
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
-                                        }
-                                        Spacer(Modifier.width(6.dp))
-                                        Box(
-                                            Modifier
-                                                .size(44.dp)
-                                                .clip(CircleShape)
-                                                .clickable {
-                                                    if (inLyricsList) lyricsMenuOpen.value = true else showMenu = true
-                                                },
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            Icon(
-                                                ImageVector.vectorResource(AppIcons.MoreHoriz),
-                                                if (inLyricsList) "Lyrics options" else "Queue options",
-                                                Modifier.size(24.dp),
-                                                tint = Color.White.copy(alpha = 0.90f),
-                                            )
-                                        }
-                                    }
-                                    // Between lyrics and queue the new list slides up from below on a soft
-                                    // spring while the old one lifts a little and fades, under a still header.
-                                    // Both stay composed once shown, and only their layers move: switching
-                                    // never builds a list (or scrolls the lyrics to their line) mid-slide.
-                                    // On the cover, mid-swipe: the list the swipe goes to. Leaving: the one that was up.
-                                    val list = pane.takeIf { it != Pane.COVER }
-                                        ?: if (flight.following) returnPane?.let {
-                                            runCatching {
-                                                Pane.valueOf(
-                                                    it
-                                                )
-                                            }.getOrNull()
-                                        }?.takeIf { it != Pane.COVER } ?: Pane.QUEUE
-                                        else runCatching { Pane.valueOf(lastList) }.getOrDefault(Pane.LYRICS)
-                                    val toQueue =
-                                        remember { androidx.compose.animation.core.Animatable(if (list == Pane.QUEUE) 1f else 0f) }
-                                    LaunchedEffect(list, state.ui.reduceAnimation) {
-                                        val target = if (list == Pane.QUEUE) 1f else 0f
-                                        if (state.ui.reduceAnimation) toQueue.snapTo(target)
-                                        else toQueue.animateTo(
-                                            target,
-                                            spring(
-                                                dampingRatio = 1f,
-                                                stiffness = 320f,
-                                                visibilityThreshold = 0.001f
-                                            )
-                                        )
-                                    }
-                                    var lyricsBuilt by remember { mutableStateOf(list == Pane.LYRICS) }
-                                    var queueBuilt by remember { mutableStateOf(list == Pane.QUEUE) }
-                                    if (list == Pane.LYRICS) lyricsBuilt = true else queueBuilt = true
-                                    // The other one is built a moment after this view opens, out of sight,
-                                    // so the first switch to it is as smooth as the rest.
-                                    // A moment, not long: opened in that gap, the other list was built on the
-                                    // first frame of its own opening.
-                                    LaunchedEffect(Unit) {
-                                        delay(200); lyricsBuilt = true; queueBuilt = true
-                                    }
-                                    Box(Modifier.weight(1f).fillMaxWidth()) {
-                                        for (shown in listOf(Pane.LYRICS, Pane.QUEUE)) {
-                                            if (!(if (shown == Pane.LYRICS) lyricsBuilt else queueBuilt)) continue
-                                            val queueSide = shown == Pane.QUEUE
-                                            Column(
-                                                Modifier.fillMaxSize()
-                                                    // The one in view is on top, and takes the touches.
-                                                    .zIndex(if (shown == list) 1f else 0f)
-                                                    .graphicsLayer {
-                                                        val q = toQueue.value
-                                                        val inView = if (queueSide) q else 1f - q
-                                                        alpha = inView
-                                                        // Faded per draw, not through a buffer the size of the pane,
-                                                        // which would cut the blurred lines off at the page margin.
-                                                        compositingStrategy =
-                                                            androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
-                                                        // The queue sits below the lyrics: going to it, the lyrics lift a
-                                                        // little as the queue rises in; coming back, the reverse. Placed by
-                                                        // the one value both share, so a switch mid-slide turns back
-                                                        // smoothly from wherever they are.
-                                                        translationY =
-                                                            if (queueSide) size.height * 0.18f * (1f - q) else -size.height * 0.06f * q
-                                                    },
+                                            Box(
+                                                Modifier
+                                                    .size(44.dp)
+                                                    .clip(CircleShape)
+                                                    .clickable(onClickLabel = "Back to Now Playing") { expandCover() },
+                                                contentAlignment = Alignment.Center,
                                             ) {
-                                                if (shown == Pane.LYRICS) {
-                                                    // Parked behind the cover, the lyrics follow once a second rather than
-                                                    // drawing every frame; they stay on their line, so coming in needs no scroll.
-                                                    // One clock that asks whether they're parked: handing over a different one
-                                                    // as they came out rebuilt the whole lyrics on the opening's first frame.
-                                                    val parkedNow by androidx.compose.runtime.rememberUpdatedState(
-                                                        hidden
-                                                    )
-                                                    val lyricsClock = remember(lyricsPosition) {
-                                                        { if (parkedNow) lyricsPosition() / HIDDEN_LYRICS_STEP_MS * HIDDEN_LYRICS_STEP_MS else lyricsPosition() }
+                                                Icon(
+                                                    ImageVector.vectorResource(AppIcons.KeyboardArrowLeft),
+                                                    "Back",
+                                                    Modifier.size(26.dp),
+                                                    tint = Color.White,
+                                                )
+                                            }
+                                            Spacer(Modifier.width(4.dp))
+                                            Artwork(
+                                                current.thumbnailUrl.artworkAt(ROW_ART_PX),
+                                                Modifier.size(50.dp)
+                                                    .onGloballyPositioned {
+                                                        if (!hidden) {
+                                                            smallCover = it.boundsInRoot()
+                                                            flight.lastSmall = smallCover
+                                                        }
                                                     }
-                                                    LyricsView(
-                                                        state.lyrics,
-                                                        lyricsClock,
-                                                        onSeek = {
-                                                            actions.seekTo(
-                                                                (it - offsetMs).coerceAtLeast(
-                                                                    0
-                                                                )
-                                                            )
+                                                    .graphicsLayer { alpha = if (flight.active) 0f else 1f }
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .clickable(onClickLabel = "Show the cover") { expandCover() },
+                                                RoundedCornerShape(12.dp),
+                                            )
+                                            Spacer(Modifier.width(12.dp))
+                                            Column(
+                                                Modifier
+                                                    .weight(1f)
+                                                    .graphicsLayer { alpha = if (flight.active && bigTitle != null) 0f else 1f }
+                                                    .quietTap("Back to Now Playing") { expandCover() },
+                                            ) {
+                                                Text(
+                                                    current.title,
+                                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                                    color = Color.White,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                                Text(
+                                                    current.artist,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = Color.White.copy(alpha = 0.78f),
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                            }
+                                            Spacer(Modifier.width(6.dp))
+                                            Box(
+                                                Modifier
+                                                    .size(44.dp)
+                                                    .clip(CircleShape)
+                                                    .clickable {
+                                                        if (inLyricsList) lyricsMenuOpen.value = true else showMenu = true
+                                                    },
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                Icon(
+                                                    ImageVector.vectorResource(AppIcons.MoreHoriz),
+                                                    if (inLyricsList) "Lyrics options" else "Queue options",
+                                                    Modifier.size(24.dp),
+                                                    tint = Color.White.copy(alpha = 0.92f),
+                                                )
+                                            }
+                                        }
+                                        Box(
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 18.dp)
+                                                .height(0.75.dp)
+                                                .background(Color.White.copy(alpha = 0.14f)),
+                                        )
+                                        val list = pane.takeIf { it != Pane.COVER }
+                                            ?: if (flight.following) returnPane?.let {
+                                                runCatching { Pane.valueOf(it) }.getOrNull()
+                                            }?.takeIf { it != Pane.COVER } ?: Pane.QUEUE
+                                            else runCatching { Pane.valueOf(lastList) }.getOrDefault(Pane.LYRICS)
+                                        val toQueue =
+                                            remember { androidx.compose.animation.core.Animatable(if (list == Pane.QUEUE) 1f else 0f) }
+                                        LaunchedEffect(list, state.ui.reduceAnimation) {
+                                            val target = if (list == Pane.QUEUE) 1f else 0f
+                                            if (state.ui.reduceAnimation) toQueue.snapTo(target)
+                                            else toQueue.animateTo(
+                                                target,
+                                                spring(
+                                                    dampingRatio = 1f,
+                                                    stiffness = 320f,
+                                                    visibilityThreshold = 0.001f
+                                                )
+                                            )
+                                        }
+                                        var lyricsBuilt by remember { mutableStateOf(list == Pane.LYRICS) }
+                                        var queueBuilt by remember { mutableStateOf(list == Pane.QUEUE) }
+                                        if (list == Pane.LYRICS) lyricsBuilt = true else queueBuilt = true
+                                        LaunchedEffect(Unit) {
+                                            delay(200); lyricsBuilt = true; queueBuilt = true
+                                        }
+                                        Box(Modifier.weight(1f).fillMaxWidth()) {
+                                            for (shown in listOf(Pane.LYRICS, Pane.QUEUE)) {
+                                                if (!(if (shown == Pane.LYRICS) lyricsBuilt else queueBuilt)) continue
+                                                val queueSide = shown == Pane.QUEUE
+                                                Column(
+                                                    Modifier.fillMaxSize()
+                                                        .zIndex(if (shown == list) 1f else 0f)
+                                                        .graphicsLayer {
+                                                            val q = toQueue.value
+                                                            val inView = if (queueSide) q else 1f - q
+                                                            alpha = inView
+                                                            compositingStrategy =
+                                                                androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
+                                                            translationY =
+                                                                if (queueSide) size.height * 0.14f * (1f - q) else -size.height * 0.05f * q
                                                         },
-                                                        modifier = Modifier.weight(1f).fillMaxWidth()
-                                                            .padding(top = 8.dp)
-                                                            .nestedScroll(lyricsScroll)
-                                                            .focusIn(!state.ui.reduceAnimation),
-                                                        reach = listLyrics,
-                                                        synced = state.ui.syncedLyrics,
-                                                        blur = state.ui.blurLyrics,
-                                                        shareSong = current,
-                                                        shareCanvas = state.canvasVideo,
-                                                        shareMotion = state.coverVideo,
-                                                        shareOffsetMs = offsetMs,
-                                                        onSyncLine = syncLine,
-                                                        playing = lyricsPlaying,
-                                                        seeks = lyricsSeeks,
-                                                        controlsVisible = !controlsHidden,
-                                                        showFloatingActions = false,
-                                                        actionsController = lyricsActions,
-                                                    )
-                                                } else {
-                                                    Text(
-                                                        com.opentune.ui.theme.tr("Queue"),
-                                                        style = MaterialTheme.typography.titleLarge,
-                                                        fontWeight = FontWeight.Bold,
-                                                        modifier = Modifier.padding(vertical = 8.dp)
-                                                    )
-                                                    QueuePane(
-                                                        queue = state.queue,
-                                                        currentIndex = state.currentIndex,
-                                                        upNext = state.upNext,
-                                                        isPlaying = state.isPlaying,
-                                                        shuffle = state.shuffle,
-                                                        smartShuffle = state.shuffleMode == com.opentune.playback.ShuffleMode.SMART,
-                                                        shuffled = state.shuffleMode == com.opentune.playback.ShuffleMode.ON && !state.shuffle,
-                                                        onPlayIndex = actions.playIndex,
-                                                        onRemoveIndex = actions.removeIndex,
-                                                        onMove = actions.moveIndex,
-                                                        onClearUpNext = actions.clearUpNext,
-                                                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                                                        appleWords = apple,
-                                                    )
+                                                ) {
+                                                    if (shown == Pane.LYRICS) {
+                                                        val parkedNow by androidx.compose.runtime.rememberUpdatedState(hidden)
+                                                        val lyricsClock = remember(lyricsPosition) {
+                                                            { if (parkedNow) lyricsPosition() / HIDDEN_LYRICS_STEP_MS * HIDDEN_LYRICS_STEP_MS else lyricsPosition() }
+                                                        }
+                                                        LyricsView(
+                                                            state.lyrics,
+                                                            lyricsClock,
+                                                            onSeek = {
+                                                                actions.seekTo((it - offsetMs).coerceAtLeast(0))
+                                                            },
+                                                            modifier = Modifier.weight(1f).fillMaxWidth()
+                                                                .padding(horizontal = 18.dp, vertical = 6.dp)
+                                                                .nestedScroll(lyricsScroll)
+                                                                .focusIn(!state.ui.reduceAnimation),
+                                                            reach = listLyrics,
+                                                            synced = state.ui.syncedLyrics,
+                                                            blur = state.ui.blurLyrics,
+                                                            shareSong = current,
+                                                            shareCanvas = state.canvasVideo,
+                                                            shareMotion = state.coverVideo,
+                                                            shareOffsetMs = offsetMs,
+                                                            onSyncLine = syncLine,
+                                                            playing = lyricsPlaying,
+                                                            seeks = lyricsSeeks,
+                                                            controlsVisible = !controlsHidden,
+                                                            showFloatingActions = false,
+                                                            actionsController = lyricsActions,
+                                                        )
+                                                    } else {
+                                                        val playbackCfg by AppSettings.playback.collectAsState()
+                                                        val shuffleOn = state.shuffleMode != com.opentune.playback.ShuffleMode.OFF
+                                                        val repeatOn = state.repeatMode != androidx.media3.common.Player.REPEAT_MODE_OFF
+                                                        val repeatIcon = ImageVector.vectorResource(
+                                                            if (state.repeatMode == androidx.media3.common.Player.REPEAT_MODE_ONE) AppIcons.RepeatOne else AppIcons.Repeat,
+                                                        )
+                                                        val repeatLabel = when (state.repeatMode) {
+                                                            androidx.media3.common.Player.REPEAT_MODE_ONE -> "Repeat one"
+                                                            androidx.media3.common.Player.REPEAT_MODE_ALL -> "Repeat all"
+                                                            else -> "Repeat off"
+                                                        }
+                                                        Row(
+                                                            Modifier
+                                                                .fillMaxWidth()
+                                                                .padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 4.dp),
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                                        ) {
+                                                            Text(
+                                                                com.opentune.ui.theme.tr("Queue"),
+                                                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                                                                color = Color.White,
+                                                            )
+                                                            Text(
+                                                                if (state.upNext.isEmpty()) "1 track" else "${state.upNext.size + 1} tracks",
+                                                                style = MaterialTheme.typography.labelMedium,
+                                                                color = com.opentune.ui.theme.ZuraPalette.iceBlue.copy(alpha = 0.85f),
+                                                            )
+                                                        }
+                                                        QueuePane(
+                                                            queue = state.queue,
+                                                            currentIndex = state.currentIndex,
+                                                            upNext = state.upNext,
+                                                            isPlaying = state.isPlaying,
+                                                            shuffle = state.shuffle,
+                                                            smartShuffle = state.shuffleMode == com.opentune.playback.ShuffleMode.SMART,
+                                                            shuffled = state.shuffleMode == com.opentune.playback.ShuffleMode.ON && !state.shuffle,
+                                                            onPlayIndex = actions.playIndex,
+                                                            onRemoveIndex = actions.removeIndex,
+                                                            onMove = actions.moveIndex,
+                                                            onClearUpNext = actions.clearUpNext,
+                                                            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 14.dp),
+                                                            appleWords = apple,
+                                                        )
+                                                        if (opticalFlagship && pane == Pane.QUEUE) {
+                                                            // Unified compact optical Queue control dock: Shuffle, Repeat, Autoplay, Lyrics/Queue switch.
+                                                            Box(
+                                                                Modifier
+                                                                    .fillMaxWidth()
+                                                                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                                                                contentAlignment = Alignment.Center,
+                                                            ) {
+                                                                Row(
+                                                                    Modifier
+                                                                        .clip(CircleShape)
+                                                                        .background(Color(0x7A041536))
+                                                                        .border(0.85.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+                                                                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                                                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                                                    verticalAlignment = Alignment.CenterVertically,
+                                                                ) {
+                                                                    OpticalQueueControl(
+                                                                        icon = PlayerIcons.Lyrics,
+                                                                        label = "Lyrics",
+                                                                        active = false,
+                                                                        onClick = { haptics.tick(); toggle(Pane.LYRICS) },
+                                                                    )
+                                                                    OpticalQueueControl(
+                                                                        icon = ImageVector.vectorResource(AppIcons.Shuffle),
+                                                                        label = "Shuffle",
+                                                                        active = shuffleOn,
+                                                                        onClick = { haptics.tick(); actions.toggleShuffle() },
+                                                                    )
+                                                                    OpticalQueueControl(
+                                                                        icon = repeatIcon,
+                                                                        label = repeatLabel,
+                                                                        active = repeatOn,
+                                                                        onClick = { haptics.tick(); actions.cycleRepeat() },
+                                                                    )
+                                                                    OpticalQueueControl(
+                                                                        icon = ImageVector.vectorResource(AppIcons.AllInclusive),
+                                                                        label = "Autoplay",
+                                                                        active = playbackCfg.autoplay,
+                                                                        onClick = { haptics.tick(); AppSettings.setAutoplay(!playbackCfg.autoplay) },
+                                                                    )
+                                                                    OpticalQueueControl(
+                                                                        icon = ImageVector.vectorResource(AppIcons.FormatListBulleted),
+                                                                        label = "Queue",
+                                                                        active = true,
+                                                                        onClick = { haptics.tick(); toggle(Pane.QUEUE) },
+                                                                    )
+                                                                }
+                                                            }
+                                                        }
+                                                    }
                                                 }
                                             }
                                         }
@@ -2355,6 +2420,7 @@ fun PlayerLayout(
                                         // page kept built underneath took those, and a tap there double-tap
                                         // seeked or buzzed, and a tap near the header's buttons could go astray.
                                         .then(if (outerPane != Pane.COVER) Modifier.pointerInput(Unit) { holdTouches() } else Modifier)
+                                        .then(if (outerPane == Pane.COVER && !flight.following) Modifier.clearAndSetSemantics { } else Modifier)
                                         .offset {
                                             if (parked) androidx.compose.ui.unit.IntOffset(
                                                 100_000,
@@ -2446,8 +2512,8 @@ fun PlayerLayout(
                                 }
                             }
                         }
-                        // Pure Lyrics removes all bottom deck clutter; flagship optical player hosts controls inside its unified slab.
-                        val showBottomControls = !controlsHidden && pane != Pane.LYRICS && !(opticalFlagship && pane == Pane.COVER)
+                        // Liquid Lyrics removes bottom deck clutter; Optical Now Playing & Queue host unified slab controls.
+                        val showBottomControls = !controlsHidden && pane != Pane.LYRICS && !(opticalFlagship && (pane == Pane.COVER || pane == Pane.QUEUE))
                         AnimatedVisibility(
                             showBottomControls,
                             enter = expandVertically(
@@ -4006,6 +4072,28 @@ private fun OpticalFooterAction(
             color = tint,
             maxLines = 1,
         )
+    }
+}
+
+/** Compact interactive icon inside the unified Sapphire Queue control dock. */
+@Composable
+private fun OpticalQueueControl(
+    icon: ImageVector,
+    label: String,
+    active: Boolean,
+    onClick: () -> Unit,
+) {
+    val bg = if (active) com.opentune.ui.theme.ZuraPalette.signatureBlue.copy(alpha = 0.85f) else Color.Transparent
+    val tint = if (active) Color.White else Color.White.copy(alpha = 0.78f)
+    Box(
+        modifier = Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(bg)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, label, Modifier.size(21.dp), tint = tint)
     }
 }
 

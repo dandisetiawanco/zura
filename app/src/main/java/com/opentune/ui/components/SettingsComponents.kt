@@ -69,14 +69,14 @@ fun GroupLabel(text: String, modifier: Modifier = Modifier) {
     }
     Text(
         com.opentune.ui.theme.tr(text).uppercase(),
-        style = MaterialTheme.typography.labelLarge,
+        style = MaterialTheme.typography.labelMedium,
         fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.padding(start = 28.dp, end = 28.dp, top = 28.dp, bottom = 10.dp),
+        color = com.opentune.ui.theme.LocalZuraColors.current.accentText,
+        modifier = modifier.padding(start = 26.dp, end = 26.dp, top = 24.dp, bottom = 8.dp),
     )
 }
 
-/** A rounded card holding rows, with hairline dividers between them. */
+/** A grouped optical glass surface holding related settings rows with subtle internal dividers. */
 @Composable
 fun GroupCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     // The Poster layout lists its rows straight on the page, with hairlines between, no card.
@@ -84,15 +84,12 @@ fun GroupCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.()
         Column(modifier.fillMaxWidth().padding(horizontal = 8.dp), content = content)
         return
     }
-    val zura = com.opentune.ui.theme.LocalZuraColors.current
-    val shape = AppShapes.medium
+    val shape = RoundedCornerShape(24.dp)
     Column(
         modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .border(0.75.dp, zura.divider, shape),
+            .glass(shape, touchResponse = false, role = GlassRole.FROST),
         content = content,
     )
 }

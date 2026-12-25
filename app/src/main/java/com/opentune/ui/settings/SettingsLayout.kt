@@ -17,9 +17,7 @@ internal class SettingsCategory(
  * tapped, by heading. Search always shows every match.
  */
 internal val FOLDED_GROUPS = mapOf(
-    "Seek bar" to 2,
     "Between songs" to 3,
-    "Pages" to 3,
     "Music videos" to 3,
     "On the player" to 3,
 )
@@ -90,36 +88,23 @@ internal val SETTINGS_CATEGORIES = listOf(
         ),
     ),
     SettingsCategory(
-        "look", "Appearance", "Theme, AMOLED, colour, page layout, language and icon", AppIcons.Palette,
+        "player", "Player controls", "Gestures, animated covers, seek bar readout and audio details", AppIcons.Album,
         listOf(
-            "Theme" to listOf("Theme", "Fonts & readability"),
-            "Contrast" to listOf("Reduce transparency", "Solid system bars"),
-            "Colour" to listOf("Color from artwork", "Material You", "Accent color", "Palette style", "Mini player takes the cover's colour"),
-            "Pages" to listOf(
-                "Page layout", "Page buttons", "Full-screen playlist covers", "Playlist page background", "Liked Music cover",
-                "Artist pages take the photo's colour", "Artist page shade", "Artist signatures", "Choice menus",
-            ),
-            "Language and icon" to listOf("App language", "App icon"),
-        ),
-    ),
-    SettingsCategory(
-        "player", "Player", "Layout, background, cover art, Canvas, seek bar and what it shows", AppIcons.Album,
-        listOf(
-            "Layout" to listOf("Player layout", "Player background", "Player buttons", "Player beside the page"),
-            "Cover art" to listOf("Full-screen cover art", "Match background to cover", "Cover corners", "Glow under the cover", "Song change", "Album covers"),
+            "Layout" to listOf("Player beside the page"),
+            "Cover art" to listOf("Song change", "Album covers"),
             "Animated covers and Canvas" to listOf("Animated covers", "Moving cover art", "Animated covers on Wi-Fi only", "Moving covers on Home"),
-            "Seek bar" to listOf("Wavy seek bar", "Seek bar waveform", "Lyric preview while seeking", "Seek bar thickness", "Seek bar handle", "Seek bar colour", "Seek bar time", "Song part marks"),
-            "On the player" to listOf("Lyrics preview", "Audio quality label", "Audio details page", "Skip to chorus", "Like button colour", "Double-tap to skip 10 seconds", "Show stats for nerds"),
+            "Seek bar" to listOf("Lyric preview while seeking", "Seek bar time", "Song part marks"),
+            "On the player" to listOf("Lyrics preview", "Audio quality label", "Audio details page", "Skip to chorus", "Double-tap to skip 10 seconds", "Show stats for nerds"),
             "Hide from the player" to listOf("Hide volume bar", "Hide device volume bar", "Hide song status", "Hide output device"),
         ),
     ),
     SettingsCategory(
-        "motion", "Motion and feel", "Animations, haptics, smoothness and battery", AppIcons.Animation,
+        "accessibility", "Accessibility & language", "Readability, reduced motion, haptics, language and tips", AppIcons.Tune,
         listOf(
-            "Dock" to listOf("Dock animation", "Dock lens", "Dock slides away"),
-            "Pages and player" to listOf("Opening animation", "Page transitions", "Liquid song start"),
-            "Feel" to listOf("Haptic feedback", "Show tips", "Show tips again"),
-            "Smoothness" to listOf("Performance profile", "High performance mode", "Lite mode", "Reduce animation", "Lite three-dot menu"),
+            "Accessibility" to listOf("Reduce transparency", "Reduce animation", "Fonts & readability", "Lite three-dot menu"),
+            "Feel and startup" to listOf("Haptic feedback", "Opening animation", "High performance mode"),
+            "Language and icon" to listOf("App language", "App icon"),
+            "Tips" to listOf("Show tips", "Show tips again"),
         ),
     ),
     SettingsCategory(
@@ -173,10 +158,9 @@ internal val SETTINGS_CATEGORIES = listOf(
 /** How the main Settings page groups its pages: what's yours, how it sounds, how it looks, the app. */
 internal val SETTINGS_HOME = listOf(
     "You" to listOf("account", "history"),
-    "Listening" to listOf("audio", "playback", "lyrics"),
-    "Look and feel" to listOf("look", "player", "motion"),
+    "Listening" to listOf("audio", "playback", "lyrics", "player"),
     "Your music" to listOf("library", "data"),
-    "App" to listOf("updates", "about"),
+    "Accessibility & app" to listOf("accessibility", "updates", "about"),
 )
 
 /** For a setting no category names: the page its old section belongs on. */
@@ -184,7 +168,7 @@ internal val SECTION_HOME = mapOf(
     "Account" to "account",
     "Audio quality" to "audio",
     "Playback" to "playback",
-    "Appearance" to "look",
+    "Appearance" to "accessibility",
     "Lyrics" to "lyrics",
     "New releases" to "library",
     "Content" to "library",

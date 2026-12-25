@@ -20,6 +20,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
@@ -82,6 +83,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.layout
@@ -261,15 +263,28 @@ fun QueuePane(
         queue.getOrNull(currentIndex)?.let { current ->
             item(key = "now-label") { PaneLabel("Now playing") }
             item(key = "now") {
-                QueueRow(current, isCurrent = true, isPlaying = isPlaying, handle = false, onClick = {}, onRemove = null)
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color(0x3D0866FF))
+                        .border(0.85.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(16.dp))
+                        .padding(horizontal = 8.dp),
+                ) {
+                    QueueRow(current, isCurrent = true, isPlaying = isPlaying, handle = false, onClick = {}, onRemove = null)
+                }
             }
         }
         item(key = "autoplay") {
-            Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(ImageVector.vectorResource(AppIcons.AllInclusive), null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurface)
-                Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                    Text(if (appleWords && autoplay && !shuffle && !shuffled && !smartShuffle) "AutoPlay" else "Up next",
-                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(ImageVector.vectorResource(AppIcons.AllInclusive), null, Modifier.size(22.dp), tint = com.opentune.ui.theme.ZuraPalette.iceBlue)
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text(
+                        if (appleWords && autoplay && !shuffle && !shuffled && !smartShuffle) "AutoPlay" else "Up next",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White,
+                    )
                     Text(
                         when {
                             shuffle -> "Shuffled · turn shuffle off to reorder"
@@ -279,8 +294,8 @@ fun QueuePane(
                             autoplay -> "Similar music keeps playing after these"
                             else -> "Playback stops after these"
                         },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White.copy(alpha = 0.72f),
                     )
                 }
                 QueueMenu(
@@ -360,6 +375,9 @@ fun QueuePane(
                     ),
             ) {
                 Column {
+                    if (pos > 0) {
+                        Box(Modifier.fillMaxWidth().padding(start = 66.dp, end = 8.dp).height(0.7.dp).background(Color.White.copy(alpha = 0.11f)))
+                    }
                     QueueRow(song, isCurrent = false, isPlaying = false, handle = canDrag, onClick = { onPlayIndex(index) }, onRemove = { onRemoveIndex(index) })
                 }
             }
@@ -424,39 +442,57 @@ private fun QueueMenu(songs: List<Song>, canClear: Boolean, onClear: () -> Unit)
 
 @Composable
 private fun PaneLabel(text: String) {
-    Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, bottom = 6.dp))
+    Text(
+        text,
+        style = MaterialTheme.typography.labelLarge,
+        color = com.opentune.ui.theme.ZuraPalette.iceBlue.copy(alpha = 0.88f),
+        fontWeight = FontWeight.Medium,
+        modifier = Modifier.padding(top = 6.dp, bottom = 6.dp),
+    )
 }
 
 @Composable
 private fun QueueRow(song: Song, isCurrent: Boolean, isPlaying: Boolean, handle: Boolean, onClick: () -> Unit, onRemove: (() -> Unit)?) {
     Row(
-        Modifier.fillMaxWidth().height(QUEUE_ROW).clip(AppShapes.small).clickable(onClick = onClick),
+        Modifier.fillMaxWidth().height(QUEUE_ROW).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (handle) Icon(ImageVector.vectorResource(AppIcons.DragHandle), "Drag to reorder", Modifier.padding(end = 10.dp).size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Box(Modifier.size(50.dp)) {
-            Artwork(song.thumbnailUrl.artworkAt(ROW_ART_PX), Modifier.fillMaxHeight().width(50.dp), AppShapes.extraSmall)
+        if (handle) Icon(ImageVector.vectorResource(AppIcons.DragHandle), "Drag to reorder", Modifier.padding(end = 10.dp).size(20.dp), tint = Color.White.copy(alpha = 0.56f))
+        Box(Modifier.size(48.dp)) {
+            Artwork(song.thumbnailUrl.artworkAt(ROW_ART_PX), Modifier.fillMaxHeight().width(48.dp), RoundedCornerShape(10.dp))
         }
-        Column(Modifier.weight(1f).padding(start = 14.dp)) {
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (song.smartShuffle) {
-                    Icon(ImageVector.vectorResource(AppIcons.AutoAwesome), "Added by smart shuffle", Modifier.padding(end = 6.dp).size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                    Icon(ImageVector.vectorResource(AppIcons.AutoAwesome), "Added by smart shuffle", Modifier.padding(end = 6.dp).size(15.dp), tint = com.opentune.ui.theme.ZuraPalette.crystalCyan)
                 }
-                // Songs queued by hand stay next whatever is started; autoplay's come after everything.
                 when (song.queueTier) {
                     com.opentune.data.model.QueueTier.USER ->
-                        Icon(ImageVector.vectorResource(AppIcons.PlaylistAdd), "Queued by you", Modifier.padding(end = 6.dp).size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                        Icon(ImageVector.vectorResource(AppIcons.PlaylistAdd), "Queued by you", Modifier.padding(end = 6.dp).size(15.dp), tint = com.opentune.ui.theme.ZuraPalette.crystalCyan)
                     com.opentune.data.model.QueueTier.AUTOPLAY ->
-                        Icon(ImageVector.vectorResource(AppIcons.AllInclusive), "Added by autoplay", Modifier.padding(end = 6.dp).size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(ImageVector.vectorResource(AppIcons.AllInclusive), "Added by autoplay", Modifier.padding(end = 6.dp).size(15.dp), tint = Color.White.copy(alpha = 0.62f))
                     com.opentune.data.model.QueueTier.CONTEXT -> Unit
                 }
-                Text(song.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    song.title,
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.5.sp),
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
-            Text(song.artist, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                song.artist,
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                color = Color.White.copy(alpha = 0.76f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
-        if (isCurrent) NowPlayingBars(isPlaying, MaterialTheme.colorScheme.onSurface, Modifier.padding(horizontal = 12.dp))
+        if (isCurrent) NowPlayingBars(isPlaying, Color.White, Modifier.padding(horizontal = 10.dp))
         if (onRemove != null) {
-            IconButton(onClick = onRemove) { Icon(ImageVector.vectorResource(AppIcons.Close), "Remove from queue", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+            IconButton(onClick = onRemove) { Icon(ImageVector.vectorResource(AppIcons.Close), "Remove from queue", tint = Color.White.copy(alpha = 0.64f)) }
         }
     }
 }

@@ -27,6 +27,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.windowInsetsTopHeight
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.opentune.ui.components.glass
 import com.opentune.ui.components.iconRes
 import androidx.compose.foundation.layout.Arrangement
@@ -549,7 +551,7 @@ fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, nav: Libr
         if (recentSongs.isNotEmpty()) {
             item(key = "recent-head") {
                 SectionHeader("Recently played", action = {
-                    TextButton(onClick = nav.history) { Text("Show all", style = MaterialTheme.typography.labelLarge) }
+                    TextButton(onClick = nav.history) { Text("Show all", style = MaterialTheme.typography.labelLarge, color = com.opentune.ui.theme.LocalZuraColors.current.accentText) }
                 })
             }
             item(key = "recent-row") {
@@ -576,7 +578,7 @@ fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, nav: Libr
                             else Icon(ImageVector.vectorResource(AppIcons.Refresh), "Refresh YouTube Music playlists", Modifier.size(20.dp))
                         }
                     }
-                    TextButton(onClick = showAllPlaylists) { Text(if (libraryUi.playlistList) "View all" else "Show all", style = MaterialTheme.typography.labelLarge) }
+                    TextButton(onClick = showAllPlaylists) { Text(if (libraryUi.playlistList) "View all" else "Show all", style = MaterialTheme.typography.labelLarge, color = com.opentune.ui.theme.LocalZuraColors.current.accentText) }
                 }
             })
         }
@@ -613,7 +615,7 @@ fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, nav: Libr
         if (followedArtists.isNotEmpty()) {
             item(key = "artists-head") {
                 SectionHeader("Artists", action = {
-                    TextButton(onClick = showAllArtists) { Text("Show all", style = MaterialTheme.typography.labelLarge) }
+                    TextButton(onClick = showAllArtists) { Text("Show all", style = MaterialTheme.typography.labelLarge, color = com.opentune.ui.theme.LocalZuraColors.current.accentText) }
                 })
             }
             item(key = "artists-row") {
@@ -771,19 +773,40 @@ fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, nav: Libr
         FaceWash(1, pagerState) { TabWash(1, shownPlaylists, playlistsListState, still) }
         if (spotifyOn) FaceWash(4, pagerState) { TabWash(4, spotifyRows, spotifyListState, still) }
     }
+    val zuraLib = com.opentune.ui.theme.LocalZuraColors.current
+    val libraryBackdrop = rememberLayerBackdrop()
+    val libraryBackdropActive = com.opentune.ui.components.backdropBlurOn()
     val framed: @Composable () -> Unit = {
         Box(Modifier.fillMaxSize()) {
-            androidx.compose.foundation.pager.HorizontalPager(
-                state = pagerState,
-                modifier = Modifier.fillMaxSize().testTag(LIBRARY_FACES_TAG),
-                beyondViewportPageCount = 1,
-            ) { face ->
-                when (face) {
-                    0 -> libraryFace()
-                    1 -> playlistsFace()
-                    2 -> artistsFace()
-                    3 -> smartFace()
-                    else -> spotifyFace()
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .then(if (libraryBackdropActive) Modifier.layerBackdrop(libraryBackdrop) else Modifier),
+            ) {
+                com.opentune.ui.components.OpticalEnvironment(
+                    variant = when {
+                        zuraLib.isAmoled -> com.opentune.ui.components.OpticalVariant.AMOLED
+                        zuraLib.isDark -> com.opentune.ui.components.OpticalVariant.DARK_CANVAS
+                        else -> com.opentune.ui.components.OpticalVariant.LIGHT_CANVAS
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.opentune.ui.components.LocalBackdrop provides libraryBackdrop.takeIf { libraryBackdropActive },
+            ) {
+                androidx.compose.foundation.pager.HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxSize().testTag(LIBRARY_FACES_TAG),
+                    beyondViewportPageCount = 1,
+                ) { face ->
+                    when (face) {
+                        0 -> libraryFace()
+                        1 -> playlistsFace()
+                        2 -> artistsFace()
+                        3 -> smartFace()
+                        else -> spotifyFace()
+                    }
                 }
             }
             // The header floats over the faces, transparent: their content scrolls under its glass.

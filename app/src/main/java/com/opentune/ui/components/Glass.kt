@@ -141,11 +141,57 @@ private const val FROST_SATURATION = 1.35f
 
 private fun ZuraSemanticColors.roleFilm(role: GlassRole): Color = when (role) {
     GlassRole.CRYSTAL -> glassFilmCrystal
+    GlassRole.PORCELAIN -> glassFilmPorcelain
+    GlassRole.SAPPHIRE -> glassFilmSapphire
+    GlassRole.FROST -> glassFilmFrost
+    GlassRole.LENS -> glassFilmLens
     GlassRole.OPTICAL_SLAB -> Color(0x4703163B)
     GlassRole.ICE -> glassFilmIce
     GlassRole.AZURE -> glassFilmAzure
-    GlassRole.PORCELAIN -> glassFilmPorcelain
     GlassRole.MIDNIGHT -> glassFilmMidnight
+}
+
+/**
+ * Draws deep diffused Sapphire optical depth for Queue, Liquid Lyrics, and sapphire slabs.
+ * Guarantees crisp white typography over refractive optical backdrops.
+ */
+private fun DrawScope.drawSapphireSlabOverlay() {
+    val w = size.width
+    val h = size.height
+    if (w <= 0f || h <= 0f) return
+    drawRect(
+        Brush.verticalGradient(
+            0f to Color(0x52041940),
+            0.35f to Color(0x66031434),
+            0.75f to Color(0x78020F29),
+            1f to Color(0x88020B20),
+        ),
+    )
+    drawRect(
+        Brush.radialGradient(
+            0f to Color.White.copy(alpha = 0.22f),
+            0.46f to ZuraPalette.iceBlue.copy(alpha = 0.10f),
+            1f to Color.Transparent,
+            center = Offset(w * 0.20f, -h * 0.08f),
+            radius = maxOf(w, h) * 0.68f,
+        ),
+    )
+    drawRect(
+        Brush.radialGradient(
+            0f to ZuraPalette.crystalCyan.copy(alpha = 0.14f),
+            1f to Color.Transparent,
+            center = Offset(w * 0.88f, h * 0.96f),
+            radius = maxOf(w, h) * 0.52f,
+        ),
+    )
+    drawRect(
+        Brush.verticalGradient(
+            0f to Color.White.copy(alpha = 0.18f),
+            0.06f to Color.Transparent,
+            0.92f to Color.Transparent,
+            1f to ZuraPalette.iceBlue.copy(alpha = 0.12f),
+        ),
+    )
 }
 
 /**
@@ -300,39 +346,59 @@ fun Modifier.glass(
             onDispose { GlassPerformance.glassShowing-- }
         }
     }
-    val shadowColor = if (dark || role == GlassRole.OPTICAL_SLAB) ZuraPalette.opticalNavy else ZuraPalette.deepCobalt
+    val shadowColor = if (dark || role == GlassRole.OPTICAL_SLAB || role == GlassRole.SAPPHIRE) ZuraPalette.opticalNavy else ZuraPalette.deepCobalt
     val shadowAlpha = when {
-        role == GlassRole.OPTICAL_SLAB -> 0.52f
+        role == GlassRole.OPTICAL_SLAB -> 0.54f
+        role == GlassRole.SAPPHIRE -> 0.46f
         dark -> 0.40f
-        else -> 0.16f
+        else -> 0.14f
     }
     val shadowRadius = when {
-        role == GlassRole.OPTICAL_SLAB && !lite -> 28.dp
+        (role == GlassRole.OPTICAL_SLAB || role == GlassRole.SAPPHIRE) && !lite -> 28.dp
         lite -> 12.dp
         else -> 22.dp
     }
-    val causticTint = role == GlassRole.CRYSTAL || role == GlassRole.AZURE || role == GlassRole.OPTICAL_SLAB
+    val causticTint = role == GlassRole.CRYSTAL || role == GlassRole.AZURE || role == GlassRole.OPTICAL_SLAB || role == GlassRole.SAPPHIRE || role == GlassRole.LENS
+    val crystalRim = remember(dark) {
+        if (dark) {
+            Brush.linearGradient(
+                0f to Color.White.copy(alpha = 0.68f),
+                0.35f to ZuraPalette.iceBlue.copy(alpha = 0.30f),
+                0.70f to ZuraPalette.crystalCyan.copy(alpha = 0.22f),
+                1f to Color.White.copy(alpha = 0.45f),
+            )
+        } else {
+            Brush.linearGradient(
+                0f to Color.White.copy(alpha = 0.96f),
+                0.32f to ZuraPalette.iceBlue.copy(alpha = 0.55f),
+                0.68f to ZuraPalette.signatureBlue.copy(alpha = 0.22f),
+                1f to Color.White.copy(alpha = 0.84f),
+            )
+        }
+    }
     val slabRim = remember {
         Brush.linearGradient(
-            0f to Color.White.copy(alpha = 0.88f),
-            0.26f to ZuraPalette.iceBlue.copy(alpha = 0.44f),
-            0.54f to ZuraPalette.crystalCyan.copy(alpha = 0.30f),
-            0.80f to Color.White.copy(alpha = 0.22f),
-            1f to Color.White.copy(alpha = 0.74f),
+            0f to Color.White.copy(alpha = 0.90f),
+            0.26f to ZuraPalette.iceBlue.copy(alpha = 0.48f),
+            0.54f to ZuraPalette.crystalCyan.copy(alpha = 0.34f),
+            0.80f to Color.White.copy(alpha = 0.24f),
+            1f to Color.White.copy(alpha = 0.78f),
         )
     }
 
     if (backdrop != null && liquidOn) {
-        val useInnerShadow = (role == GlassRole.CRYSTAL || role == GlassRole.AZURE || role == GlassRole.OPTICAL_SLAB) && !lite
+        val useInnerShadow = (role == GlassRole.CRYSTAL || role == GlassRole.AZURE || role == GlassRole.OPTICAL_SLAB || role == GlassRole.SAPPHIRE || role == GlassRole.LENS) && !lite
         val styled = body.drawBackdrop(
             backdrop = backdrop,
             shape = { shape },
             effects = {
                 vibrancy()
-                if (role == GlassRole.AZURE) {
-                    colorControls(saturation = 1.5f)
-                } else if (role == GlassRole.OPTICAL_SLAB) {
-                    colorControls(saturation = 1.24f)
+                when (role) {
+                    GlassRole.AZURE -> colorControls(saturation = 1.5f)
+                    GlassRole.OPTICAL_SLAB -> colorControls(saturation = 1.26f)
+                    GlassRole.SAPPHIRE -> colorControls(saturation = 1.20f)
+                    GlassRole.CRYSTAL, GlassRole.LENS -> colorControls(saturation = if (dark) 1.24f else 1.18f)
+                    else -> Unit
                 }
                 blur(role.blur.dp.toPx())
                 val shortSide = size.minDimension
@@ -365,34 +431,41 @@ fun Modifier.glass(
             shadow = {
                 Shadow(
                     radius = shadowRadius,
-                    offset = DpOffset(0.dp, if (role == GlassRole.OPTICAL_SLAB) 12.dp else 8.dp),
+                    offset = DpOffset(0.dp, if (role == GlassRole.OPTICAL_SLAB || role == GlassRole.SAPPHIRE) 12.dp else 8.dp),
                     color = shadowColor,
                     alpha = shadowAlpha,
                 )
             },
             innerShadow = if (useInnerShadow) ({
                 InnerShadow(
-                    radius = if (role == GlassRole.OPTICAL_SLAB) 18.dp else 12.dp,
+                    radius = if (role == GlassRole.OPTICAL_SLAB || role == GlassRole.SAPPHIRE) 18.dp else 12.dp,
                     offset = DpOffset(0.dp, 4.dp),
                     color = ZuraPalette.opticalNavy,
-                    alpha = if (role == GlassRole.OPTICAL_SLAB) 0.36f else if (dark) 0.30f else 0.12f,
+                    alpha = when {
+                        role == GlassRole.OPTICAL_SLAB || role == GlassRole.SAPPHIRE -> 0.36f
+                        dark -> 0.30f
+                        else -> 0.10f
+                    },
                 )
             }) else null,
             onDrawSurface = {
                 drawRect(frostFilm)
-                if (role == GlassRole.OPTICAL_SLAB) {
-                    drawOpticalSlabOverlay()
-                } else {
-                    if (role == GlassRole.ICE && !dark) {
-                        drawRect(ZuraPalette.iceBlue.copy(alpha = 0.08f))
+                when (role) {
+                    GlassRole.OPTICAL_SLAB -> drawOpticalSlabOverlay()
+                    GlassRole.SAPPHIRE -> drawSapphireSlabOverlay()
+                    else -> {
+                        if (!dark && (role == GlassRole.ICE || role == GlassRole.CRYSTAL || role == GlassRole.LENS || role == GlassRole.PORCELAIN)) {
+                            drawRect(ZuraPalette.iceBlue.copy(alpha = 0.10f))
+                        }
+                        drawOpticalSheen(dark = dark, causticTint = causticTint, touch = touch, press = press)
                     }
-                    drawOpticalSheen(dark = dark, causticTint = causticTint, touch = touch, press = press)
                 }
             },
         )
-        return when {
-            role == GlassRole.OPTICAL_SLAB -> styled.border(1.1.dp, slabRim, shape)
-            !dark && (role == GlassRole.ICE || role == GlassRole.PORCELAIN) -> styled.border(0.6.dp, lightHairlineColor, shape)
+        return when (role) {
+            GlassRole.OPTICAL_SLAB, GlassRole.SAPPHIRE -> styled.border(1.2.dp, slabRim, shape)
+            GlassRole.CRYSTAL, GlassRole.LENS, GlassRole.PORCELAIN -> styled.border(0.95.dp, crystalRim, shape)
+            GlassRole.ICE, GlassRole.FROST -> styled.border(0.75.dp, if (dark) hairline else crystalRim, shape)
             else -> styled
         }
     }
@@ -408,37 +481,47 @@ fun Modifier.glass(
             shadow = {
                 Shadow(
                     radius = shadowRadius,
-                    offset = DpOffset(0.dp, if (role == GlassRole.OPTICAL_SLAB) 12.dp else 8.dp),
+                    offset = DpOffset(0.dp, if (role == GlassRole.OPTICAL_SLAB || role == GlassRole.SAPPHIRE) 12.dp else 8.dp),
                     color = shadowColor,
                     alpha = shadowAlpha,
                 )
             },
             onDrawSurface = {
                 drawRect(frostFilm)
-                if (role == GlassRole.OPTICAL_SLAB) {
-                    drawOpticalSlabOverlay()
-                } else {
-                    if (role == GlassRole.ICE && !dark) {
-                        drawRect(ZuraPalette.iceBlue.copy(alpha = 0.08f))
+                when (role) {
+                    GlassRole.OPTICAL_SLAB -> drawOpticalSlabOverlay()
+                    GlassRole.SAPPHIRE -> drawSapphireSlabOverlay()
+                    else -> {
+                        if (!dark && (role == GlassRole.ICE || role == GlassRole.CRYSTAL || role == GlassRole.LENS || role == GlassRole.PORCELAIN)) {
+                            drawRect(ZuraPalette.iceBlue.copy(alpha = 0.10f))
+                        }
+                        drawOpticalSheen(dark = dark, causticTint = causticTint)
                     }
-                    drawOpticalSheen(dark = dark, causticTint = causticTint)
                 }
             },
-        ).border(if (role == GlassRole.OPTICAL_SLAB) 1.1.dp else 0.6.dp, if (role == GlassRole.OPTICAL_SLAB) slabRim else hairline, shape)
+        ).border(
+            if (role == GlassRole.OPTICAL_SLAB || role == GlassRole.SAPPHIRE) 1.2.dp else 0.9.dp,
+            if (role == GlassRole.OPTICAL_SLAB || role == GlassRole.SAPPHIRE) slabRim else crystalRim,
+            shape,
+        )
     }
     val base = this.clip(shape)
     val filled = if (haze == null || !sample) {
-        val solidBack = if (role == GlassRole.OPTICAL_SLAB) Color(0x9E061B44)
-            else if (role == GlassRole.PORCELAIN) MaterialTheme.colorScheme.surface
-            else MaterialTheme.colorScheme.surfaceContainerHigh
-        val face = if (role == GlassRole.OPTICAL_SLAB) solidBack
+        val solidBack = when (role) {
+            GlassRole.OPTICAL_SLAB -> Color(0x9E061B44)
+            GlassRole.SAPPHIRE -> Color(0xC905173B)
+            GlassRole.CRYSTAL, GlassRole.LENS -> if (dark) Color(0xDF07193B) else Color(0xEAF5F9FF)
+            GlassRole.FROST, GlassRole.PORCELAIN -> if (dark) Color(0xD6081834) else Color(0xE0F6FAFF)
+            else -> MaterialTheme.colorScheme.surfaceContainerHigh
+        }
+        val face = if (role == GlassRole.OPTICAL_SLAB || role == GlassRole.SAPPHIRE || role == GlassRole.CRYSTAL || role == GlassRole.LENS || role == GlassRole.FROST || role == GlassRole.PORCELAIN) solidBack
             else if (frostFilm.alpha < 1f) lerp(solidBack, faceColor.copy(alpha = 1f), frostFilm.alpha)
             else faceColor
         base.background(face).drawWithContent {
-            if (role == GlassRole.OPTICAL_SLAB) {
-                drawOpticalSlabOverlay()
-            } else if (!ui.materialLook) {
-                drawOpticalSheen(dark = dark, causticTint = false)
+            when (role) {
+                GlassRole.OPTICAL_SLAB -> drawOpticalSlabOverlay()
+                GlassRole.SAPPHIRE -> drawSapphireSlabOverlay()
+                else -> if (!ui.materialLook) drawOpticalSheen(dark = dark, causticTint = causticTint)
             }
             drawContent()
         }
@@ -453,16 +536,21 @@ fun Modifier.glass(
                 noiseFactor = 0f,
             ),
         ).drawWithContent {
-            if (role == GlassRole.OPTICAL_SLAB) drawOpticalSlabOverlay()
-            else drawOpticalSheen(dark = dark, causticTint = false)
+            when (role) {
+                GlassRole.OPTICAL_SLAB -> drawOpticalSlabOverlay()
+                GlassRole.SAPPHIRE -> drawSapphireSlabOverlay()
+                else -> drawOpticalSheen(dark = dark, causticTint = causticTint)
+            }
             drawContent()
         }
     }
     if (ui.materialLook && (haze == null || !sample)) return filled
-    val fallbackBorder = if (role == GlassRole.OPTICAL_SLAB) slabRim
-        else if (!dark && (role == GlassRole.ICE || role == GlassRole.PORCELAIN)) Brush.linearGradient(listOf(lightHairlineColor, lightHairlineColor))
-        else hairline
-    return filled.border(if (role == GlassRole.OPTICAL_SLAB) 1.25.dp else 0.75.dp, fallbackBorder, shape)
+    val fallbackBorder = when (role) {
+        GlassRole.OPTICAL_SLAB, GlassRole.SAPPHIRE -> slabRim
+        GlassRole.CRYSTAL, GlassRole.LENS, GlassRole.PORCELAIN, GlassRole.FROST -> crystalRim
+        else -> if (!dark && role == GlassRole.ICE) crystalRim else hairline
+    }
+    return filled.border(if (role == GlassRole.OPTICAL_SLAB || role == GlassRole.SAPPHIRE) 1.25.dp else 0.9.dp, fallbackBorder, shape)
 }
 
 /**

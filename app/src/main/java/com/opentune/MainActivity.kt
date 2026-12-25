@@ -177,7 +177,16 @@ class MainActivity : ComponentActivity(), PipHost {
             }
             val song by vm.currentSong.collectAsState()
             val inPip by PictureInPicture.active.collectAsState()
-            OpenTuneTheme(theme, artworkSeed = rememberArtworkSeed(song?.thumbnailUrl)) {
+            // ZURA V3 ships one unified Liquid Glass experience following OS Light/Dark automatically.
+            val effectiveTheme = theme.copy(
+                mode = com.opentune.data.settings.ThemeMode.SYSTEM,
+                dynamicColor = false,
+                colorFromArtwork = false,
+                pureBlack = false,
+                seedColor = 0xFF0866FF.toInt(),
+                playerBackground = com.opentune.data.settings.PlayerBackground.OPTICAL,
+            )
+            OpenTuneTheme(effectiveTheme, artworkSeed = rememberArtworkSeed(song?.thumbnailUrl)) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     // In the small window only the picture shows; the app is kept just as it was underneath.
                     HeldInPictureInPicture(inPip, inWindow = { isInPictureInPictureMode }) {

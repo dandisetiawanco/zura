@@ -119,7 +119,7 @@ private val CAPSULE_INSET = 4.dp
 private const val ROOMY_TABS = 3
 
 /** Between the now-playing card and the dock, and between the dock and Search. */
-private val CARD_GAP = 10.dp
+private val CARD_GAP = 8.dp
 private val SEARCH_GAP = 10.dp
 
 /** Room around the sinking dock for its shadow, which the blur's layer would otherwise cut off. */
@@ -788,12 +788,13 @@ private fun DockPill(
         label = "lensAlpha"
     )
     val zura = com.opentune.ui.theme.LocalZuraColors.current
+    val dockTint = if (expressive) MaterialTheme.colorScheme.surfaceContainerHigh else if (zura.isDark) Color(0x5206193B) else Color(0x61EFF6FF)
     Box(modifier) {
     Box(
         Modifier
             .fillMaxSize()
             .then(if (com.opentune.ui.components.liquidGlassOn()) Modifier else Modifier.dockShadow(pill, soft = expressive))
-            .glass(pill, tint = if (expressive) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Unspecified, role = com.opentune.ui.components.GlassRole.ICE)
+            .glass(pill, tint = dockTint, role = com.opentune.ui.components.GlassRole.CRYSTAL)
             .clip(pill)
             .pointerInput(c.tabs.size, folded, slot) {
                 // Folded, the overlay inside owns every touch (it expands the dock).
@@ -1214,6 +1215,8 @@ internal fun SearchOrb(selected: Boolean, modifier: Modifier = Modifier, onLongP
         if (selected) MaterialTheme.colorScheme.onPrimary else ink.search,
         label = "orbFg"
     )
+    val zuraSearch = com.opentune.ui.theme.LocalZuraColors.current
+    val searchTint = if (com.opentune.ui.theme.expressiveLook()) MaterialTheme.colorScheme.surfaceContainerHigh else if (zuraSearch.isDark) Color(0x5206193B) else Color(0x61EFF6FF)
     Box(
         modifier
             .sizeIn(maxWidth = CHROME_TAB_HEIGHT, maxHeight = CHROME_TAB_HEIGHT)
@@ -1221,7 +1224,7 @@ internal fun SearchOrb(selected: Boolean, modifier: Modifier = Modifier, onLongP
             .tipAnchor(recognizeTip)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .dockShadow(CircleShape, soft = com.opentune.ui.theme.expressiveLook())
-            .glass(CircleShape, tint = ink.film ?: MaterialTheme.colorScheme.surfaceContainerHigh, role = com.opentune.ui.components.GlassRole.ICE)
+            .glass(CircleShape, tint = searchTint, role = com.opentune.ui.components.GlassRole.LENS)
             .dockHighlight(CircleShape)
             .padding(DOCK_INSET)
             .clip(CircleShape)
@@ -1261,12 +1264,14 @@ private fun TabOrb(
         label = "tabOrbScale"
     )
     val ink = dockInk()
+    val zuraOrb = com.opentune.ui.theme.LocalZuraColors.current
+    val orbTint = if (com.opentune.ui.theme.expressiveLook()) MaterialTheme.colorScheme.surfaceContainerHigh else if (zuraOrb.isDark) Color(0x5206193B) else Color(0x61EFF6FF)
     Box(
         modifier
             .size(MINI_ROW)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .dockShadow(CircleShape, soft = com.opentune.ui.theme.expressiveLook())
-            .glass(CircleShape, tint = ink.film ?: MaterialTheme.colorScheme.surfaceContainerHigh, role = com.opentune.ui.components.GlassRole.ICE)
+            .glass(CircleShape, tint = orbTint, role = com.opentune.ui.components.GlassRole.LENS)
             .dockHighlight(CircleShape)
             .clip(CircleShape)
             .clickable(
@@ -1326,31 +1331,33 @@ internal fun dockInk(): DockInk {
         rimTop = Color.Transparent, rimBottom = Color.Transparent,
         film = scheme.surfaceContainerHigh, shade = null,
     )
+    val dark = zura.isDark
+    val active = if (dark) Color.White else com.opentune.ui.theme.ZuraPalette.deepCobalt
+    val off = zura.navInactive
+    val lensTop = if (dark) Color(0xCC0B3782) else Color(0x2B0866FF)
+    val lensBottom = if (dark) Color(0x9E06245C) else Color(0x140866FF)
     val liquid = LocalBackdrop.current != null && liquidGlassOn()
     if (!liquid) {
-        val active = zura.navActive
-        val off = zura.navInactive
         return DockInk(
             on = active,
             off = off,
-            search = scheme.onSurface,
-            lensTop = zura.navActiveContainer.copy(alpha = if (zura.isDark) 0.92f else 0.96f),
-            lensBottom = zura.navActiveContainer.copy(alpha = if (zura.isDark) 0.78f else 0.86f),
-            rimTop = active.copy(alpha = if (zura.isDark) 0.36f else 0.28f),
-            rimBottom = active.copy(alpha = 0.08f),
+            search = zura.textPrimary,
+            lensTop = lensTop,
+            lensBottom = lensBottom,
+            rimTop = if (dark) Color.White.copy(alpha = 0.34f) else com.opentune.ui.theme.ZuraPalette.signatureBlue.copy(alpha = 0.32f),
+            rimBottom = if (dark) com.opentune.ui.theme.ZuraPalette.crystalCyan.copy(alpha = 0.16f) else com.opentune.ui.theme.ZuraPalette.signatureBlue.copy(alpha = 0.12f),
             film = zura.glassSurfaceDense,
             shade = null,
         )
     }
-    val dark = zura.isDark
     return DockInk(
-        on = zura.navActive,
-        off = zura.navInactive,
+        on = active,
+        off = off,
         search = zura.textPrimary,
-        lensTop = zura.navActiveContainer.copy(alpha = if (dark) 0.94f else 0.96f),
-        lensBottom = zura.navActiveContainer.copy(alpha = if (dark) 0.80f else 0.86f),
-        rimTop = zura.glassSpecularTop.copy(alpha = if (dark) 0.36f else 0.62f),
-        rimBottom = zura.glassSpecularBottom.copy(alpha = if (dark) 0.16f else 0.12f),
+        lensTop = lensTop,
+        lensBottom = lensBottom,
+        rimTop = if (dark) zura.glassSpecularTop.copy(alpha = 0.36f) else com.opentune.ui.theme.ZuraPalette.signatureBlue.copy(alpha = 0.34f),
+        rimBottom = if (dark) zura.glassSpecularBottom.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.60f),
         film = zura.glassSurface.copy(alpha = if (dark) 0.72f else 0.86f),
         shade = null,
     )

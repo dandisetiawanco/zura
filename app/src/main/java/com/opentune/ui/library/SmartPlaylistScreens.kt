@@ -299,18 +299,58 @@ internal fun SmartPlaylistsRow(onOpen: (String) -> Unit, onNew: () -> Unit, tile
     }
 }
 
-/** A gradient of a smart playlist's own, from its name. */
+/** ZURA optical blue-cyan spectrum gradient for smart playlists (zero accidental brown/olive hues). */
 private fun smartBrush(title: String): Brush {
-    val hue = (title.lowercase().hashCode().toUInt() % 360u).toFloat()
-    return Brush.linearGradient(listOf(Color.hsv(hue, 0.55f, 0.75f), Color.hsv((hue + 50f) % 360f, 0.65f, 0.45f)))
+    val t = (title.lowercase().hashCode().toUInt() % 100u).toFloat() / 100f
+    val startHue = 198f + t * 28f
+    val endHue = 216f + t * 20f
+    return Brush.linearGradient(
+        listOf(
+            Color.hsv(startHue, 0.78f, 0.88f),
+            Color.hsv(endHue, 0.88f, 0.48f),
+        ),
+    )
 }
 
-/** A smart playlist's tile: a gradient of its own from its name, and the sparkle mark. */
+/** A smart playlist's tile: optical glass frame with ZURA blue-cyan lens identity. */
 @Composable
 internal fun SmartTile(title: String, subtitle: String, onClick: () -> Unit, modifier: Modifier, icon: ImageVector = ImageVector.vectorResource(AppIcons.AutoAwesome)) {
-    Column(modifier.clip(MaterialTheme.shapes.medium).menuClickable(onClick = onClick, onLongClick = null).padding(6.dp)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(MaterialTheme.shapes.medium).background(smartBrush(title)), Alignment.Center) {
-            Icon(icon, null, Modifier.size(56.dp), tint = Color.White)
+    val zura = com.opentune.ui.theme.LocalZuraColors.current
+    val isCreate = title.equals("New smart playlist", ignoreCase = true)
+    val tileShape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)
+    Column(modifier.clip(tileShape).menuClickable(onClick = onClick, onLongClick = null).padding(6.dp)) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .then(
+                    if (isCreate) {
+                        Modifier
+                            .glass(tileShape, touchResponse = false, role = com.opentune.ui.components.GlassRole.FROST)
+                            .clip(tileShape)
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(
+                                        com.opentune.ui.theme.ZuraPalette.signatureBlue.copy(alpha = if (zura.isDark) 0.34f else 0.16f),
+                                        com.opentune.ui.theme.ZuraPalette.crystalCyan.copy(alpha = if (zura.isDark) 0.16f else 0.10f),
+                                    ),
+                                ),
+                            )
+                    } else {
+                        Modifier
+                            .clip(tileShape)
+                            .background(smartBrush(title))
+                            .border(0.85.dp, Color.White.copy(alpha = 0.28f), tileShape)
+                    },
+                ),
+            Alignment.Center,
+        ) {
+            Icon(
+                icon,
+                null,
+                Modifier.size(48.dp),
+                tint = if (isCreate) (if (zura.isDark) com.opentune.ui.theme.ZuraPalette.iceBlue else com.opentune.ui.theme.ZuraPalette.deepCobalt) else Color.White,
+            )
         }
         Text(title, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -40,6 +40,8 @@ import com.opentune.data.model.artworkAt
 import com.opentune.data.settings.AppSettings
 import com.opentune.i18n.Tr
 import com.opentune.ui.components.Artwork
+import com.opentune.ui.components.GlassRole
+import com.opentune.ui.components.glass
 import com.opentune.ui.components.pressable
 import com.opentune.ui.theme.Icon
 import com.opentune.ui.theme.Text
@@ -95,14 +97,16 @@ internal fun LibraryShortcuts(
         val most = if (!wide) 2 else com.opentune.ui.gridColumns(maxWidth.value, minCellDp = 200f, spacingDp = GAP.value)
         Column(verticalArrangement = Arrangement.spacedBy(GAP)) {
             Row(horizontalArrangement = Arrangement.spacedBy(GAP)) {
+                val primaryBlue = com.opentune.ui.theme.ZuraPalette.signatureBlue
+                val cyanAccent = com.opentune.ui.theme.ZuraPalette.crystalCyan
                 LeadTile(
                     liked, likedCovers, Modifier.weight(1f), wide,
-                    badge = Brush.linearGradient(listOf(LIKED_VIOLET, LIKED_PINK)), onBadge = Color.White, wash = LIKED_VIOLET, tone = 0,
+                    badge = Brush.linearGradient(listOf(primaryBlue, cyanAccent)), onBadge = Color.White, wash = primaryBlue, tone = 0,
                 )
-                val accent = MaterialTheme.colorScheme.primary
+                val deepCobalt = com.opentune.ui.theme.ZuraPalette.deepCobalt
                 LeadTile(
                     downloads, downloadCovers, Modifier.weight(1f), wide,
-                    badge = Brush.linearGradient(listOf(accent, accent)), onBadge = MaterialTheme.colorScheme.onPrimary, wash = accent, tone = 1,
+                    badge = Brush.linearGradient(listOf(deepCobalt, primaryBlue)), onBadge = Color.White, wash = deepCobalt, tone = 1,
                 )
             }
             evenRows(others.size, most).fold(0) { start, count ->
@@ -158,10 +162,11 @@ internal fun LeadTile(
     val tile = modifier
         .height(if (wide) LEAD_HEIGHT_WIDE else LEAD_HEIGHT)
         .tap(item.onClick)
-        .clip(LEAD_SHAPE)
-        .background(surface)
-        // The tile's own colour, faint, from its top corner.
-        .then(if (card != null) Modifier else Modifier.background(Brush.linearGradient(listOf(wash.copy(alpha = if (dark) 0.2f else 0.14f), wash.copy(alpha = 0f)))))
+        .then(
+            if (card != null) Modifier.clip(LEAD_SHAPE).background(surface)
+            else Modifier.glass(LEAD_SHAPE, touchResponse = false, role = GlassRole.FROST)
+                .background(Brush.linearGradient(listOf(wash.copy(alpha = if (dark) 0.16f else 0.10f), wash.copy(alpha = 0f)))),
+        )
         .padding(14.dp)
     val mark = @Composable {
         Box(Modifier.size(40.dp).clip(if (card != null) androidx.compose.foundation.shape.CircleShape else AppShapes.small)
@@ -220,8 +225,10 @@ private fun QuietTile(item: LibraryShortcut, modifier: Modifier) {
         modifier
             .height(TILE_HEIGHT)
             .tap(item.onClick)
-            .clip(TILE_SHAPE)
-            .background(card?.first ?: MaterialTheme.colorScheme.surfaceContainer)
+            .then(
+                if (card != null) Modifier.clip(TILE_SHAPE).background(card.first)
+                else Modifier.glass(TILE_SHAPE, touchResponse = false, role = GlassRole.FROST),
+            )
             .padding(start = 10.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

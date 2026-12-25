@@ -55,41 +55,44 @@ class SettingsScreenshotTest {
 
     @Test fun categoriesThenAPage() {
         save("settings-home")
-        compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction()).performScrollToNode(androidx.compose.ui.test.hasText("Appearance"))
-        compose.onNodeWithText("Appearance").performClick()
+        // ZURA V3 removes redundant manual Appearance/Theme customization pages.
+        compose.onNodeWithText("Appearance").assertDoesNotExist()
+        list().performScrollToNode(hasText("Accessibility & language"))
+        compose.onNodeWithText("Accessibility & language").performClick()
         compose.mainClock.advanceTimeBy(600)
         compose.waitForIdle()
-        compose.onNodeWithText("Theme").assertIsDisplayed()
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("COLOUR", ignoreCase = true))
-        compose.onNodeWithText("COLOUR", ignoreCase = true).assertExists()
-        save("settings-look")
+        compose.onNodeWithText("Reduce transparency").assertIsDisplayed()
+        list().performScrollToNode(hasText("App language"))
+        compose.onNodeWithText("App language").assertExists()
+        save("settings-accessibility")
     }
 
     @Test fun searchFindsAcrossPages() {
-        compose.onNodeWithText("Search settings").performTextInput("jelly")
+        compose.onNodeWithText("Search settings").performTextInput("automix")
         compose.waitForIdle()
-        assertTrue(compose.onAllNodesWithText("Dock lens").fetchSemanticsNodes().isNotEmpty())
-        assertTrue(compose.onAllNodesWithText("Motion and feel · Dock", ignoreCase = true).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(compose.onAllNodesWithText("Automix").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(compose.onAllNodesWithText("Playback · Between songs", ignoreCase = true).fetchSemanticsNodes().isNotEmpty())
         // Each setting lives on one page only.
-        assertTrue(compose.onAllNodesWithText("Dock lens").fetchSemanticsNodes().size == 1)
+        assertTrue(compose.onAllNodesWithText("Automix").fetchSemanticsNodes().size == 1)
         save("settings-search")
     }
 
-    @Test fun seekBarSettingsFoldUntilSeeMore() {
-        list().performScrollToNode(hasText("Player"))
-        compose.onNodeWithText("Player").performClick()
+    @Test fun playbackBetweenSongsFoldsUntilSeeMore() {
+        list().performScrollToNode(hasText("Playback"))
+        compose.onNodeWithText("Playback").performClick()
         compose.mainClock.advanceTimeBy(600)
         compose.waitForIdle()
-        list().performScrollToNode(hasText("Wavy seek bar"))
-        compose.onNodeWithText("Wavy seek bar").assertIsDisplayed()
-        compose.onNodeWithText("Seek bar thickness").assertDoesNotExist()
-        list().performScrollToNode(hasText("See 6 more"))
-        compose.onNodeWithText("See 6 more").performClick()
+        list().performScrollToNode(hasText("Automix"))
+        compose.onNodeWithText("Automix").assertIsDisplayed()
+        compose.onNodeWithText("Skip silence").assertDoesNotExist()
+        list().performScrollToNode(hasText("See", substring = true))
+        compose.onNode(hasText("See", substring = true)).performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Seek bar thickness").assertExists()
+        list().performScrollToNode(hasText("Skip silence"))
+        compose.onNodeWithText("Skip silence").assertExists()
         list().performScrollToNode(hasText("See less"))
         compose.onNodeWithText("See less").assertIsDisplayed()
-        save("settings-seek-bar")
+        save("settings-playback")
     }
 
     @Test fun backFromAPageKeepsTheListWhereItWas() {
@@ -106,27 +109,10 @@ class SettingsScreenshotTest {
         compose.onNodeWithText("Search settings").assertIsNotDisplayed()
     }
 
-    /** The Apple Music inspired player has buttons of its own: the button design can't be picked there. */
-    @Test fun playerButtonsAreOffWithTheAppleInspiredPlayer() {
-        val apple = com.opentune.data.settings.PlayerStyle.APPLE_MUSIC
-        val designs = com.opentune.data.settings.ControlStyle.entries
-        // A design's own name, not the chosen one shown as the row's value.
-        val other = designs.first { it != AppSettings.ui.value.controlStyle }.label
-        AppSettings.updateUi { it.copy(playerStyle = apple) }
-        compose.onNodeWithText("Search settings").performTextInput("Player buttons")
+    @Test fun redundantThemeAndGlassPresetsAreRemoved() {
+        compose.onNodeWithText("Search settings").performTextInput("Material You")
         compose.waitForIdle()
-        compose.onNodeWithText("Not with the Apple Music inspired player, which has buttons of its own").assertExists()
-        compose.onNode(hasText("Player buttons") and !androidx.compose.ui.test.hasSetTextAction()).performClick()
-        compose.mainClock.advanceTimeBy(600)
-        compose.waitForIdle()
-        compose.onNodeWithText(other).assertDoesNotExist()
-        // Back on another layout, the choice opens as before.
-        AppSettings.updateUi { it.copy(playerStyle = com.opentune.data.settings.PlayerStyle.CLASSIC) }
-        compose.waitForIdle()
-        compose.onNode(hasText("Player buttons") and !androidx.compose.ui.test.hasSetTextAction()).performClick()
-        compose.mainClock.advanceTimeBy(600)
-        compose.waitForIdle()
-        assertTrue(compose.onAllNodesWithText(other).fetchSemanticsNodes().isNotEmpty())
+        compose.onNodeWithText("No settings match \"Material You\".").assertExists()
     }
 
     private fun list() = compose.onNode(hasScrollToNodeAction())

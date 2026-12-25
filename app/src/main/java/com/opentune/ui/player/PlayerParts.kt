@@ -1714,7 +1714,8 @@ fun MiniPlayer(
     val expressive = com.opentune.ui.theme.expressiveLook()
     val zura = com.opentune.ui.theme.LocalZuraColors.current
     val solid = MaterialTheme.colorScheme.surfaceContainerHigh
-    val tint = if (expressive) solid else zura.glassSurfaceDense.copy(alpha = if (zura.isDark) 0.78f else 0.90f)
+    // Balanced optical crystal glass: refracts underlying artwork on GPU while keeping track metadata sharp.
+    val tint = if (expressive) solid else if (zura.isDark) Color(0x8C06193B) else Color(0xB8F1F7FF)
     val replicaFace = if (expressive) solid else androidx.compose.ui.graphics.lerp(solid, if (colourFromCover) seed ?: solid else solid, 0.14f)
     val landing: Modifier = if (replica) Modifier else with(com.opentune.ui.components.PlayerMorph) { Modifier.miniLanding().hiddenWhilePulled() }
     if (inline) {
