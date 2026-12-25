@@ -64,3 +64,4 @@ website-reports/
 /ios/test.log
 
 /release-staging/
+/deliverables/SHA256SUMS.txt
