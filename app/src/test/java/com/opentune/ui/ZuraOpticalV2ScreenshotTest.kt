@@ -228,7 +228,8 @@ class ZuraOpticalV2ScreenshotTest {
         }
         compose.mainClock.advanceTimeBy(1_200)
         compose.waitForIdle()
-        compose.onNodeWithText("Recently played").assertExists()
+        compose.onNodeWithText("Recent listening").assertExists()
+        compose.onNodeWithContentDescription("Recently played").assertExists()
         compose.onNodeWithText("Liked").assertExists()
         compose.onNodeWithText("Downloads").assertExists()
         save(name)

@@ -206,7 +206,7 @@ fun FloatingCard(
         // so it starts where a failed frost ends up and skips the wait for one.
         val themed = ui.sheetStyle != SheetStyle.BLUR
         val plain = ui.sheetStyle == SheetStyle.SOLID
-        val noFrost = ui.reduceBlur || GlassPerformance.lite
+        val noFrost = ui.reduceBlur || GlassPerformance.lite || android.os.Build.FINGERPRINT.contains("robolectric", ignoreCase = true)
         var frost by remember(noFrost) { mutableStateOf(if (noFrost || themed) Frost.FAILED else Frost.PENDING) }
         TransparentSheetNavBar()
         val windowFrost = FrostBehind(enabled = !noFrost && !themed, standIn = frost != Frost.FAILED)

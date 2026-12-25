@@ -84,8 +84,12 @@ class QueueDragEdgeScrollTest {
         compose.waitForIdle()
         compose.onRoot().performTouchInput { swipeUp(startY = bottom - 10f, endY = top + 10f, durationMillis = 600) }
         compose.waitForIdle()
-        val held = compose.runOnIdle { queue.value.indices.first { i -> i > 20 && runCatching { compose.onNodeWithText("Song $i").fetchSemanticsNode() }.isSuccess }.let { "Song $it" } }
         val top = compose.onRoot().fetchSemanticsNode().boundsInRoot.top
+        val held = compose.runOnIdle {
+            queue.value.indices.first { i ->
+                i > 20 && runCatching { compose.onNodeWithText("Song $i").fetchSemanticsNode().positionInRoot.y >= top + 64f }.getOrDefault(false)
+            }.let { "Song $it" }
+        }
         val start = compose.onNodeWithText(held).fetchSemanticsNode().boundsInRoot.center.y
         compose.mainClock.autoAdvance = false
         compose.onNodeWithText(held).performTouchInput {

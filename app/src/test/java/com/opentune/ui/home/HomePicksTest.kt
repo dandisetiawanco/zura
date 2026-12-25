@@ -6,6 +6,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -38,10 +41,12 @@ class HomePicksTest {
             }
         }
         compose.onNodeWithText("Quick picks").assertExists()
-        compose.onNodeWithText("Song 1").assertExists()
+        assertTrue(compose.onAllNodesWithText("Song 1").fetchSemanticsNodes().isNotEmpty())
         compose.waitForIdle()
         val heading = compose.onNodeWithText("Quick picks").fetchSemanticsNode().boundsInRoot
-        val history = compose.onNodeWithContentDescription("Recently played").fetchSemanticsNode().boundsInRoot
+        val historyNodes = compose.onAllNodesWithContentDescription("Recently played").fetchSemanticsNodes()
+        assertTrue("Recently played action must exist", historyNodes.isNotEmpty())
+        val history = historyNodes.minBy { kotlin.math.abs(it.boundsInRoot.center.y - heading.center.y) }.boundsInRoot
         val recognize = compose.onNodeWithContentDescription("Name a song playing nearby").fetchSemanticsNode().boundsInRoot
         val account = compose.onNodeWithContentDescription("Settings").fetchSemanticsNode().boundsInRoot
         assertTrue("History must align with Quick picks", kotlin.math.abs(heading.center.y - history.center.y) < 2f)
@@ -53,7 +58,7 @@ class HomePicksTest {
         File("build/screenshots/home/quick-picks.png").apply { parentFile!!.mkdirs() }.outputStream().use {
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
-        compose.onNodeWithContentDescription("Recently played").performClick()
+        compose.onAllNodesWithContentDescription("Recently played").onFirst().performClick()
         compose.onNodeWithText("Your recently played songs will appear here").assertExists()
     }
 }

@@ -179,15 +179,35 @@ fun QueuePane(
         val at = order.indexOf(index)
         if (at < 0) return
         val steps = (dragOffset / rowPx).roundToInt()
-        val target = (at + steps).coerceIn(0, order.lastIndex)
+        var target = (at + steps).coerceIn(0, order.lastIndex)
+        if (target == at) return
+        val info = list.layoutInfo
+        val key = "q" + rowKeys.getOrElse(index) { "$index" }
+        val curItem = info.visibleItemsInfo.firstOrNull { it.key == key }
+        val headerCount = if (curItem != null) curItem.index - at else null
+        if (curItem != null && headerCount != null) {
+            val maxVisibleSlot = ((info.visibleItemsInfo.lastOrNull()?.index ?: curItem.index) - headerCount)
+                .coerceIn(0, order.lastIndex)
+            if (target > at && curItem.offset + (target - at) * rowPx >= info.viewportEndOffset) {
+                target = target.coerceAtMost(maxVisibleSlot)
+            }
+        }
         if (target != at) {
-            // The list keeps its place by the first row on screen's key. Held near the top, that
-            // row is often the held one: moved, the list scrolled after it, the row ran on past the
-            // finger, and once its slot left the screen the list dropped it and the drag with it.
-            // The list is kept where it is, by place, instead.
-            list.requestScrollToItem(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset)
-            order.add(target, order.removeAt(at))
-            dragOffset -= (target - at) * rowPx
+            val targetItem = headerCount?.let { it + target }
+            if (curItem != null && targetItem != null && targetItem < list.firstVisibleItemIndex) {
+                // Keep the dragged row mounted when it moves above the first visible item.
+                list.requestScrollToItem(targetItem, 0)
+                order.add(target, order.removeAt(at))
+                dragOffset = curItem.offset + dragOffset
+            } else {
+                // The list keeps its place by the first row on screen's key. Held near the top, that
+                // row is often the held one: moved, the list scrolled after it, the row ran on past the
+                // finger, and once its slot left the screen the list dropped it and the drag with it.
+                // The list is kept where it is, by place, instead.
+                list.requestScrollToItem(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset)
+                order.add(target, order.removeAt(at))
+                dragOffset -= (target - at) * rowPx
+            }
             haptics.tick()
         }
     }
@@ -374,9 +394,16 @@ fun QueuePane(
                         },
                     ),
             ) {
-                Column {
+                Box(Modifier.fillMaxWidth().height(QUEUE_ROW)) {
                     if (pos > 0) {
-                        Box(Modifier.fillMaxWidth().padding(start = 66.dp, end = 8.dp).height(0.7.dp).background(Color.White.copy(alpha = 0.11f)))
+                        Box(
+                            Modifier
+                                .align(Alignment.TopCenter)
+                                .fillMaxWidth()
+                                .padding(start = 66.dp, end = 8.dp)
+                                .height(0.7.dp)
+                                .background(Color.White.copy(alpha = 0.11f)),
+                        )
                     }
                     QueueRow(song, isCurrent = false, isPlaying = false, handle = canDrag, onClick = { onPlayIndex(index) }, onRemove = { onRemoveIndex(index) })
                 }
