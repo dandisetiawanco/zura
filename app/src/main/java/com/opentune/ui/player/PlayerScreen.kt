@@ -2137,6 +2137,7 @@ fun PlayerLayout(
                                             Box(
                                                 Modifier.fillMaxSize()
                                                     .zIndex(if (shown == list) 1f else 0f)
+                                                    .then(if (shown != list) Modifier.clearAndSetSemantics { } else Modifier)
                                                     .graphicsLayer {
                                                         val q = toQueue.value
                                                         val inView = if (queueSide) q else 1f - q

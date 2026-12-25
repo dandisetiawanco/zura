@@ -82,6 +82,14 @@ final class FilePreferences implements SharedPreferences {
         return out;
     }
 
+    @Override public synchronized Map<String, ?> getAll() {
+        Map<String, Object> copy = new HashMap<>();
+        for (String name : values.stringPropertyNames()) {
+            copy.put(name, values.getProperty(name));
+        }
+        return copy;
+    }
+
     @Override public synchronized boolean contains(String key) {
         return values.containsKey(key);
     }

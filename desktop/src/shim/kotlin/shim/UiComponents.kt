@@ -43,25 +43,34 @@ fun liquidGlassOn(): Boolean = false
  * lens for Apple's look: what's behind, blurred through Haze, with the same hairline edge.
  * Solid with blur reduced or with nothing behind to blur.
  */
+@Suppress("UNUSED_PARAMETER")
 @Composable
-fun Modifier.glass(shape: Shape, tint: Color = MaterialTheme.colorScheme.surfaceContainerHigh): Modifier {
+fun Modifier.glass(
+    shape: Shape,
+    tint: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    touchResponse: Boolean = true,
+    swell: Boolean = true,
+    role: GlassRole = GlassRole.ICE,
+    artworkTint: Color? = null,
+): Modifier {
     val ui by AppSettings.ui.collectAsState()
     val haze = LocalHazeState.current
     val edge = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
     val dark = MaterialTheme.colorScheme.surface.luminance() <= 0.5f
+    val resolvedTint = if (tint == Color.Unspecified) MaterialTheme.colorScheme.surfaceContainerHigh else tint
     if (haze != null && !ui.reduceBlur && ui.glassStyle == GlassStyle.WEB) {
-        val film = if (tint.alpha < 1f) tint.copy(alpha = minOf(tint.alpha, 0.55f)) else tint.copy(alpha = if (dark) 0.42f else 0.5f)
+        val film = if (resolvedTint.alpha < 1f) resolvedTint.copy(alpha = minOf(resolvedTint.alpha, 0.55f)) else resolvedTint.copy(alpha = if (dark) 0.42f else 0.5f)
         return this.liquidGlass(haze, shape, film).clip(shape)
     }
     val base = this.clip(shape)
     val filled = if (haze == null || ui.reduceBlur) {
-        base.background(if (tint.alpha < 1f) tint else tint.copy(alpha = 0.96f))
+        base.background(if (resolvedTint.alpha < 1f) resolvedTint else resolvedTint.copy(alpha = 0.96f))
     } else {
         base.hazeEffect(
             state = haze,
             style = HazeStyle(
                 backgroundColor = MaterialTheme.colorScheme.background,
-                tint = HazeTint(if (tint.alpha < 1f) tint else tint.copy(alpha = FROST_FILM)),
+                tint = HazeTint(if (resolvedTint.alpha < 1f) resolvedTint else resolvedTint.copy(alpha = FROST_FILM)),
                 blurRadius = FROST_BLUR,
                 noiseFactor = 0f,
             ),

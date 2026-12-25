@@ -240,7 +240,7 @@ class PlayerFlowTest {
         val device = CaptureDevice.install(paced = true)
         val tone = song("stall-tone", 440.0, 6.0)
         val bytes = java.io.File(files.getValue("stall-tone")).readBytes()
-        Stalling(bytes, bytes.size / 3).use { server ->
+        Stalling(bytes, maxOf(bytes.size / 3, 40_960).coerceAtMost(bytes.size - 4_096)).use { server ->
             val asked = java.util.concurrent.atomic.AtomicInteger()
             Player.sourceFor = { if (asked.getAndIncrement() == 0) server.url else files.getValue("stall-tone") }
             Player.playAll(listOf(tone), 0)
@@ -260,7 +260,7 @@ class PlayerFlowTest {
         CaptureDevice.install()
         song("stall-end", 440.0, 6.0)
         val bytes = java.io.File(files.getValue("stall-end")).readBytes()
-        Stalling(bytes, bytes.size / 3).use { server ->
+        Stalling(bytes, maxOf(bytes.size / 3, 40_960).coerceAtMost(bytes.size - 4_096)).use { server ->
             val failed = java.util.concurrent.CountDownLatch(1)
             val ended = java.util.concurrent.atomic.AtomicBoolean()
             var failedAt = 0L

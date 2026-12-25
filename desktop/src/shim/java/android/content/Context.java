@@ -23,6 +23,10 @@ public class Context {
         root.mkdirs();
     }
 
+    public String getPackageName() {
+        return "com.opentune.desktop";
+    }
+
     public File getFilesDir() {
         File f = new File(root, "files");
         f.mkdirs();

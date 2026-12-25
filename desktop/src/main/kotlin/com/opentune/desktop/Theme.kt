@@ -63,6 +63,7 @@ fun DesktopTheme(artworkSeed: Color? = null, content: @Composable () -> Unit) {
         // The keyboard's ring in the accent, readable on light pages as well as dark.
         CompositionLocalProvider(
             LocalArtworkSeed provides artworkSeed,
+            com.opentune.ui.theme.LocalZuraColors provides if (dark) com.opentune.ui.theme.zuraDarkColors(Color(settings.seedColor)) else com.opentune.ui.theme.zuraLightColors(Color(settings.seedColor)),
             com.opentune.ui.components.LocalFocusRingColor provides readableKey(Color(settings.seedColor), dark),
             // Thin, rounded scroll bars in the theme's ink, a little stronger under the pointer.
             androidx.compose.foundation.LocalScrollbarStyle provides androidx.compose.foundation.ScrollbarStyle(

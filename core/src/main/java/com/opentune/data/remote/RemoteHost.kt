@@ -89,12 +89,14 @@ class RemoteHost(
 
     /** Cuts the connection of a phone that has just been removed. */
     fun disconnect(phoneId: String) {
-        controllers.filter { it.phoneId == phoneId }.forEach { drop(it) }
+        val matching = synchronized(controllers) { controllers.filter { it.phoneId == phoneId } }
+        matching.forEach { drop(it) }
     }
 
     private fun drop(c: Controller) {
         runCatching { c.socket.close() }
-        if (controllers.remove(c)) onControllers(controllers.map { it.name })
+        val changed = synchronized(controllers) { controllers.remove(c) }
+        if (changed) onControllers(controllers.map { it.name })
     }
 
     private fun serve(socket: Socket) {
@@ -131,10 +133,13 @@ class RemoteHost(
             }
 
             val hello = first as? RemoteMessage.Hello ?: return
-            val phone = phones.find(id) ?: return
             socket.soTimeout = IDLE_MS
-            controller = Controller(phone.id, hello.name.take(40).ifBlank { phone.name }, socket, channel)
-                .also { controllers += it; onControllers(controllers.map { c -> c.name }) }
+            controller = synchronized(controllers) {
+                val phone = phones.find(id) ?: return
+                Controller(phone.id, hello.name.take(40).ifBlank { phone.name }, socket, channel)
+                    .also { controllers += it }
+            }
+            onControllers(controllers.map { c -> c.name })
             // A field already has the focus: this phone opens its keyboard too. (Through the sender, in order with what's pushed.)
             // Read when it goes, so a change meanwhile (pushed through the same sender) can't arrive before it.
             runCatching { sender.execute { field.takeIf { it.focused }?.let { f -> runCatching { channel.send(f) } } } }

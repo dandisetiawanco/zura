@@ -8,6 +8,7 @@ public interface SharedPreferences {
     float getFloat(String key, float defValue);
     boolean getBoolean(String key, boolean defValue);
     java.util.Set<String> getStringSet(String key, java.util.Set<String> defValues);
+    java.util.Map<String, ?> getAll();
     boolean contains(String key);
     Editor edit();
 
