@@ -37,8 +37,8 @@ type AmLyricsElement = HTMLElement & {
  */
 const HIDE_FOOTER = '.lyrics-footer { visibility: hidden !important; pointer-events: none !important; }';
 
-/** The phone's lyric typeface (@font-face in styles/global.css), then the app's. */
-const LYRIC_FONT = "'DM Sans', 'DM Sans', system-ui, sans-serif";
+/** ZURA V4 bundled Outfit typeface for Liquid Lyrics Flow. */
+const LYRIC_FONT = "'Outfit', system-ui, sans-serif";
 
 let lyricFont: Promise<void> | null = null;
 let lyricFontLoaded = false;

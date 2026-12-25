@@ -507,8 +507,6 @@ fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, nav: Libr
             val telegramSongs = com.opentune.data.telegram.Telegram.library.collectAsState().value.tracks.size
             val room by com.opentune.data.together.Together.room.collectAsState()
             val podcastShows by com.opentune.data.podcasts.Podcasts.subscriptions.collectAsState()
-            // Live stations are on the Radio tab; with that tab turned off, they're reached from here.
-            val radioTab = libraryUi.radioTab
             val likedCovers = remember(liked) { liked.take(3).mapNotNull { it.thumbnailUrl?.takeIf(String::isNotBlank) } }
             val downloadCovers = remember(finished) { finished.sortedByDescending { it.addedAt }.take(3).mapNotNull { it.song.thumbnailUrl?.takeIf(String::isNotBlank) } }
             val others = listOfNotNull(
@@ -537,7 +535,6 @@ fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, nav: Libr
                     if (podcastShows.isEmpty()) com.opentune.i18n.Tr.t("Your shows") else showCount(podcastShows.size),
                     nav.podcasts,
                 ),
-                if (radioTab) null else LibraryShortcut(ImageVector.vectorResource(AppIcons.Radio), "Radio", "Live stations", nav.radio),
             )
             LibraryShortcuts(
                 liked = LibraryShortcut(ImageVector.vectorResource(AppIcons.Favorite), "Liked Music", if (liked.isEmpty()) "Songs you like" else songCount(liked.size), nav.liked),

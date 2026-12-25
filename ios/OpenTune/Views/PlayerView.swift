@@ -247,7 +247,7 @@ struct PlayerView: View {
         .padding(.vertical, 10)
     }
 
-    /** Lyrics, AirPlay and the queue; the open pane's button lit. */
+    /** ZURA V4 optical glass bottom dock: Lyrics, AirPlay and Queue. */
     private var bottomRow: some View {
         HStack {
             paneButton(.lyrics, "quote.bubble", "Lyrics")
@@ -256,8 +256,10 @@ struct PlayerView: View {
             Spacer()
             paneButton(.queue, "list.bullet", "Queue")
         }
-        .padding(.horizontal, 18)
-        .padding(.top, 14)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+        .glassSurface(Capsule(), tint: Color.white.opacity(0.08), interactive: true)
+        .padding(.top, 12)
     }
 
     private func paneButton(_ p: Pane, _ icon: String, _ label: String) -> some View {

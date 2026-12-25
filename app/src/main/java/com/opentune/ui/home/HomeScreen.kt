@@ -16,7 +16,9 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -421,12 +423,12 @@ fun HomeScreen(
             item(key = "top") {
                 Column(
                     Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars)
-                        .padding(start = 20.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+                        .padding(start = 22.dp, end = 16.dp, top = 10.dp, bottom = 4.dp),
                 ) {
                     val darkInk = MaterialTheme.colorScheme.surface.luminance() > 0.45f
-                    // Compact editorial ZURA header paired with one unified optical utility lens.
+                    // Confident minimal ZURA editorial wordmark with integrated optical utility lens (no header card).
                     Row(
-                        Modifier.fillMaxWidth().height(48.dp),
+                        Modifier.fillMaxWidth().height(46.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
@@ -436,18 +438,9 @@ fun HomeScreen(
                                 else com.opentune.R.drawable.zura_wordmark_white,
                             ),
                             "ZURA",
-                            modifier = Modifier.width(96.dp).height(30.dp),
+                            modifier = Modifier.width(98.dp).height(30.dp),
                         )
                         com.opentune.ui.components.TabPillSlot(tabPill, onOpenSettings, buttons = if (onRecognize != null) 1 else 0)
-                    }
-                    val shortcuts = buildList {
-                        if (onOpenLiked != null) add(Triple("Liked", AppIcons.Favorite, onOpenLiked))
-                        if (onOpenDownloads != null) add(Triple("Downloads", AppIcons.DownloadDone, onOpenDownloads))
-                        if (recents.isNotEmpty()) add(Triple("Recents", AppIcons.History, { historyOpen = true }))
-                        if (ui.radioTab && onOpenRadio != null) add(Triple("Radio", AppIcons.Radio, onOpenRadio))
-                    }
-                    if (shortcuts.isNotEmpty()) {
-                        HomeQuickAccessRail(shortcuts, Modifier.padding(top = 14.dp))
                     }
                 }
             }
@@ -459,37 +452,53 @@ fun HomeScreen(
                     else homeBanner(runtime.banners.filter { platform in it.platforms && it.id !in closedBanners }, runtime.discord)
                 if (banner != null) item(key = "remote-banner:${banner.id}") { RemoteBannerCard(banner) }
             }
-            val heroSong = recents.firstOrNull()
-            if ("mixes" in on && ui.homeDaylist && daylist != null) {
+            val distinctRecents = recents.distinctBy { it.videoId }
+            val fallbackDiscoverySongs = (freshPicks ?: feed.quickPicks)?.items.orEmpty().mapNotNull { it.toSong() }.take(5)
+            val rotationSongs = if (distinctRecents.isNotEmpty()) distinctRecents.take(5) else fallbackDiscoverySongs
+            val rotationIsHistory = distinctRecents.isNotEmpty()
+            if ("mixes" in on && ui.homeDaylist && daylist != null && distinctRecents.isEmpty()) {
                 item(key = "daylist") {
                     DaylistHero(daylist) {
                         com.opentune.data.reco.HomeEngagement.record("daylist")
                         actions.playAll(daylist.songs, 0, false, daylist.title)
                     }
                 }
-            } else if (heroSong != null && !ui.liteMode) {
-                item(key = "continue-hero") {
-                    EditorialListeningHero(
-                        song = heroSong,
-                        isPlaying = heroSong.videoId == actions.currentVideoId && actions.isPlaying,
-                        onPlay = { actions.playSong(heroSong, "Recents") },
+            } else if (rotationSongs.isNotEmpty() && !ui.liteMode) {
+                item(key = "your-rotation") {
+                    ZuraRotationStage(
+                        songs = rotationSongs,
+                        fromHistory = rotationIsHistory,
+                        currentVideoId = actions.currentVideoId,
+                        isPlaying = actions.isPlaying,
+                        onPlay = { song -> actions.playSong(song, if (rotationIsHistory) "Recents" else "Quick picks") },
                     )
                 }
+            } else if (rotationSongs.isEmpty() && !refreshing && !picksPending) {
+                item(key = "empty-discovery") {
+                    ZuraDiscoveryPrompt(onOpenSearch = onOpenSearch)
+                }
             }
-            // Curated asymmetric Recently Played: avoids repeating the spotlight track unnecessarily.
-            if ("quick-picks" in on && recents.isNotEmpty() && !ui.liteMode) {
+            // Compact 3-item Personal Music Access rail positioned below Your Rotation (Radio removed in V4).
+            item(key = "personal-access") {
+                val shortcuts = buildList {
+                    if (onOpenLiked != null) add(Triple("Liked", AppIcons.Favorite, onOpenLiked))
+                    if (onOpenDownloads != null) add(Triple("Downloads", AppIcons.DownloadDone, onOpenDownloads))
+                    add(Triple("Recents", AppIcons.History, { historyOpen = true }))
+                }
+                if (shortcuts.isNotEmpty()) {
+                    HomeQuickAccessRail(shortcuts, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                }
+            }
+            // Curated asymmetric Recent Listening collection: avoids repeating tracks featured up front in Your Rotation.
+            if ("quick-picks" in on && distinctRecents.size >= 2 && !ui.liteMode) {
                 item(key = "recent-covers", contentType = "recent-covers") {
-                    val distinctRecents = remember(recents) { recents.distinctBy { it.videoId } }
-                    val showingContinueHero = !("mixes" in on && ui.homeDaylist && daylist != null) && heroSong != null
-                    val recentTracks = remember(distinctRecents, showingContinueHero, heroSong?.videoId) {
-                        val list = if (showingContinueHero && heroSong != null) {
-                            distinctRecents.filterNot { it.videoId == heroSong.videoId }
-                        } else distinctRecents
-                        list.take(5)
+                    val skipCount = if (distinctRecents.size >= 5) 2 else 1
+                    val recentTracks = remember(distinctRecents, skipCount) {
+                        distinctRecents.drop(skipCount).take(5)
                     }
                     if (recentTracks.isNotEmpty()) {
-                        Column(Modifier.padding(top = 8.dp)) {
-                            SectionHeader("Recently played", rule = false, action = {
+                        Column(Modifier.padding(top = 12.dp)) {
+                            SectionHeader("Recent listening", rule = false, action = {
                                 androidx.compose.material3.TextButton(onClick = { historyOpen = true }) {
                                     Text(
                                         "See all",
@@ -760,55 +769,103 @@ fun HomeShelfView(
     }
 }
 
-/** A shelf of single tracks, laid out four rows deep like YouTube Music's quick picks. */
+/** Editorial music discovery: page 0 opens with an artwork-led feature over hairline-divided tracks. */
 @Composable
 private fun QuickPicks(shelf: HomeShelf, onItemClick: (ShelfItem) -> Unit, action: (@Composable () -> Unit)? = null, rule: Boolean = true) {
     Column {
         SectionHeader(shelf.title, subtitle = shelf.subtitle, action = action, rule = rule)
         val pages = rememberPagerState(pageCount = { (shelf.items.size + 3) / 4 })
-        // On a large screen as many columns of four as fit a row's comfortable width side by
-        // side, rather than one column of rows stretched across the whole page.
         val spread = com.opentune.ui.currentPageSpread() != com.opentune.ui.PageSpread.PHONE
         val zura = com.opentune.ui.theme.LocalZuraColors.current
         HorizontalPager(
             state = pages,
-            modifier = Modifier.fillMaxWidth().height(64.dp * 4 + 16.dp),
+            modifier = Modifier.fillMaxWidth().height(292.dp),
             verticalAlignment = Alignment.Top,
-            // The next column's covers peek at the edge, so there's clearly more.
             contentPadding = PaddingValues(start = 16.dp, end = 34.dp),
             pageSpacing = 12.dp,
             pageSize = if (spread) QUICK_PICKS_COLUMNS else androidx.compose.foundation.pager.PageSize.Fill,
         ) { page ->
-            val panelShape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
+            val panelShape = androidx.compose.foundation.shape.RoundedCornerShape(26.dp)
+            val pageItems = shelf.items.drop(page * 4).take(4)
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .glass(panelShape, touchResponse = false, role = com.opentune.ui.components.GlassRole.FROST)
-                    .padding(vertical = 6.dp),
+                    .glass(
+                        panelShape,
+                        tint = if (zura.isDark) Color(0x61081834) else Color(0x66F5F9FF),
+                        touchResponse = false,
+                        role = com.opentune.ui.components.GlassRole.FROST,
+                    )
+                    .padding(vertical = 8.dp),
             ) {
-                val pageItems = shelf.items.drop(page * 4).take(4)
                 pageItems.forEachIndexed { idx, item ->
-                    if (idx > 0) {
-                        Box(Modifier.fillMaxWidth().padding(start = 74.dp, end = 14.dp).height(0.7.dp).background(zura.divider.copy(alpha = 0.65f)))
-                    }
-                    val song = item.toSong()
-                    if (song != null) {
-                        SongListItem(
-                            song = song,
-                            onClick = { onItemClick(item) },
-                            modifier = Modifier.fillMaxWidth().height(64.dp),
-                            swipeToQueue = false,
-                        )
-                    } else {
+                    if (page == 0 && idx == 0) {
+                        // Editorial lead discovery feature: larger sharp artwork + confident play lens.
                         Row(
-                            Modifier.fillMaxWidth().height(64.dp).clickable { onItemClick(item) }.padding(horizontal = 20.dp),
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { onItemClick(item) }
+                                .padding(horizontal = 14.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
-                            Artwork(item.thumbnailUrl.artworkAt(ROW_ART_PX), Modifier.size(48.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(item.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
+                            Artwork(
+                                item.thumbnailUrl.artworkAt(320),
+                                Modifier
+                                    .size(72.dp)
+                                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+                                    .border(
+                                        0.8.dp,
+                                        Color.White.copy(alpha = if (zura.isDark) 0.24f else 0.72f),
+                                        androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                                    ),
+                            )
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(
+                                    item.title,
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+                                    color = zura.textPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                                 com.opentune.ui.components.SubtitleLine(item.subtitle, explicit = item.explicit)
+                            }
+                            Box(
+                                Modifier
+                                    .size(38.dp)
+                                    .clip(CircleShape)
+                                    .background(com.opentune.ui.theme.ZuraPalette.signatureBlue),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(ImageVector.vectorResource(AppIcons.PlayArrow), "Play", Modifier.size(20.dp), tint = Color.White)
+                            }
+                        }
+                        if (pageItems.size > 1) {
+                            Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp).height(0.7.dp).background(zura.divider.copy(alpha = 0.55f)))
+                        }
+                    } else {
+                        if (idx > 0 && !(page == 0 && idx == 1)) {
+                            Box(Modifier.fillMaxWidth().padding(start = 74.dp, end = 14.dp).height(0.7.dp).background(zura.divider.copy(alpha = 0.55f)))
+                        }
+                        val song = item.toSong()
+                        if (song != null) {
+                            SongListItem(
+                                song = song,
+                                onClick = { onItemClick(item) },
+                                modifier = Modifier.fillMaxWidth().height(62.dp),
+                                swipeToQueue = false,
+                            )
+                        } else {
+                            Row(
+                                Modifier.fillMaxWidth().height(62.dp).clickable { onItemClick(item) }.padding(horizontal = 16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Artwork(item.thumbnailUrl.artworkAt(ROW_ART_PX), Modifier.size(46.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(item.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
+                                    com.opentune.ui.components.SubtitleLine(item.subtitle, explicit = item.explicit)
+                                }
                             }
                         }
                     }
@@ -1061,8 +1118,8 @@ private fun LocalActivityLifecycle(): androidx.lifecycle.Lifecycle? {
 }
 
 /**
- * Integrated optical quick-access navigation rail using ONE connected refractive glass surface
- * with subtle internal separation and restrained Signature Blue / Crystal Cyan accents.
+ * Compact 3-item Personal Music Access optical rail (Liked, Downloads, Recents; Radio removed).
+ * Distinct visual hierarchy with a soft Signature Blue badge on Liked and sheer translucent glass.
  */
 @Composable
 private fun HomeQuickAccessRail(
@@ -1070,39 +1127,59 @@ private fun HomeQuickAccessRail(
     modifier: Modifier = Modifier,
 ) {
     val zura = com.opentune.ui.theme.LocalZuraColors.current
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .glass(shape, touchResponse = false, role = com.opentune.ui.components.GlassRole.LENS),
+            .glass(
+                shape,
+                tint = if (zura.isDark) Color(0x52081B3F) else Color(0x59F4F9FF),
+                touchResponse = false,
+                role = com.opentune.ui.components.GlassRole.LENS,
+            )
+            .padding(horizontal = 6.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         items.forEachIndexed { index, (label, iconRes, onClick) ->
             if (index > 0) {
-                Box(Modifier.width(0.8.dp).height(24.dp).background(zura.divider.copy(alpha = 0.72f)))
+                Box(Modifier.width(0.75.dp).height(22.dp).background(zura.divider.copy(alpha = 0.55f)))
             }
-            Column(
+            val lead = index == 0
+            Row(
                 modifier = Modifier
-                    .weight(1f)
+                    .weight(if (lead) 1.12f else 1f)
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
                     .then(
                         if (label == "Recents") Modifier.semantics { contentDescription = "Recently played" }
                         else Modifier
                     )
                     .clickable(onClick = onClick)
-                    .padding(vertical = 12.dp, horizontal = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                    .padding(vertical = 10.dp, horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
             ) {
-                Icon(
-                    ImageVector.vectorResource(iconRes),
-                    null,
-                    Modifier.size(20.dp),
-                    tint = if (zura.isDark) com.opentune.ui.theme.ZuraPalette.crystalCyan else com.opentune.ui.theme.ZuraPalette.signatureBlue,
-                )
+                Box(
+                    Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (lead) com.opentune.ui.theme.ZuraPalette.signatureBlue.copy(alpha = if (zura.isDark) 0.34f else 0.14f)
+                            else Color.Transparent,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        ImageVector.vectorResource(iconRes),
+                        null,
+                        Modifier.size(18.dp),
+                        tint = if (zura.isDark) com.opentune.ui.theme.ZuraPalette.crystalCyan else com.opentune.ui.theme.ZuraPalette.signatureBlue,
+                    )
+                }
+                Spacer(Modifier.width(6.dp))
                 Text(
                     label,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp),
+                    fontWeight = if (lead) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Medium,
                     color = zura.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1113,160 +1190,245 @@ private fun HomeQuickAccessRail(
 }
 
 /**
- * ZURA Signature V3 layered optical listening stage built from real listening history.
- * Replaces conventional image-left / text-right / blue-button cards with an asymmetric
- * multi-plane optical glass composition: floating artwork overlapping an inset refractive
- * metadata shelf, paired with a circular optical play lens and crystalline progress hairline.
+ * ZURA Flow "Your Rotation": an interactive swipeable layered artwork stage directly on the
+ * optical canvas (no rectangular Continue Listening box). The primary album cover commands center
+ * focus while adjacent covers sit behind it with perspective depth, paired with integrated
+ * editorial typography and a single crisp playback lens.
  */
 @Composable
-private fun EditorialListeningHero(song: Song, isPlaying: Boolean, onPlay: () -> Unit) {
+private fun ZuraRotationStage(
+    songs: List<Song>,
+    fromHistory: Boolean,
+    currentVideoId: String?,
+    isPlaying: Boolean,
+    onPlay: (Song) -> Unit,
+) {
     val zura = com.opentune.ui.theme.LocalZuraColors.current
     val dark = zura.isDark
-    val outerShape = androidx.compose.foundation.shape.RoundedCornerShape(30.dp)
-    val plateShape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
-    val artShape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
-    val white = androidx.compose.ui.graphics.Color.White
-    val inkPrimary = if (dark) white else com.opentune.ui.theme.ZuraPalette.nearBlack
-    val inkSecondary = if (dark) white.copy(alpha = 0.78f) else com.opentune.ui.theme.ZuraPalette.nearBlack.copy(alpha = 0.68f)
-    val role = if (dark) com.opentune.ui.components.GlassRole.SAPPHIRE else com.opentune.ui.components.GlassRole.CRYSTAL
-    Box(
+    val pager = rememberPagerState(pageCount = { songs.size })
+    val active = songs[pager.currentPage.coerceIn(0, songs.lastIndex)]
+    val activePlaying = active.videoId == currentVideoId && isPlaying
+    val white = Color.White
+
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp)
-            .glass(outerShape, touchResponse = false, role = role)
-            .clickable(onClick = onPlay),
+            .padding(top = 8.dp, bottom = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(
-            Modifier.matchParentSize().background(
-                androidx.compose.ui.graphics.Brush.linearGradient(
-                    0f to if (dark) com.opentune.ui.theme.ZuraPalette.signatureBlue.copy(alpha = 0.28f) else com.opentune.ui.theme.ZuraPalette.signatureBlue.copy(alpha = 0.14f),
-                    0.52f to androidx.compose.ui.graphics.Color.Transparent,
-                    1f to if (dark) com.opentune.ui.theme.ZuraPalette.crystalCyan.copy(alpha = 0.16f) else com.opentune.ui.theme.ZuraPalette.crystalCyan.copy(alpha = 0.12f),
-                ),
-            ),
-        )
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        // Quiet editorial section caption + pager dots.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 22.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top,
-            ) {
-                Box(
-                    Modifier
-                        .size(124.dp)
-                        .clip(artShape)
-                        .border(
-                            width = 1.dp,
-                            color = white.copy(alpha = if (dark) 0.34f else 0.78f),
-                            shape = artShape,
-                        ),
-                ) {
-                    Artwork(
-                        song.thumbnailUrl.artworkAt(480),
-                        Modifier.matchParentSize(),
-                        androidx.compose.ui.graphics.RectangleShape,
-                    )
-                }
-                Column(
-                    modifier = Modifier.weight(1f).padding(start = 16.dp, top = 4.dp),
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(18.dp),
-                ) {
-                    Text(
-                        if (isPlaying) "Now in rotation" else "Continue listening",
-                        style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp),
-                        color = if (dark) com.opentune.ui.theme.ZuraPalette.iceBlue else com.opentune.ui.theme.ZuraPalette.deepCobalt,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(54.dp)
-                            .clip(CircleShape)
-                            .background(
-                                androidx.compose.ui.graphics.Brush.linearGradient(
-                                    0f to com.opentune.ui.theme.ZuraPalette.electricBlue,
-                                    1f to com.opentune.ui.theme.ZuraPalette.deepCobalt,
+            Text(
+                if (fromHistory) "Your Rotation" else "Featured Discovery",
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontSize = 13.sp,
+                    letterSpacing = 0.4.sp,
+                ),
+                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                color = zura.accentText,
+            )
+            if (songs.size > 1) {
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    songs.indices.forEach { i ->
+                        val on = i == pager.currentPage
+                        Box(
+                            Modifier
+                                .height(5.dp)
+                                .width(if (on) 18.dp else 5.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (on) (if (dark) com.opentune.ui.theme.ZuraPalette.crystalCyan else com.opentune.ui.theme.ZuraPalette.signatureBlue)
+                                    else zura.textMuted.copy(alpha = 0.34f),
                                 ),
-                            )
-                            .border(
-                                width = 1.2.dp,
-                                brush = androidx.compose.ui.graphics.Brush.linearGradient(
-                                    0f to white.copy(alpha = 0.80f),
-                                    1f to com.opentune.ui.theme.ZuraPalette.crystalCyan.copy(alpha = 0.45f),
-                                ),
-                                shape = CircleShape,
-                            ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            ImageVector.vectorResource(if (isPlaying) AppIcons.GraphicEq else AppIcons.PlayArrow),
-                            if (isPlaying) "Playing" else "Play",
-                            Modifier.size(28.dp),
-                            tint = white,
                         )
                     }
                 }
             }
+        }
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(plateShape)
-                    .background(
-                        if (dark) com.opentune.ui.theme.ZuraPalette.opticalNavy.copy(alpha = 0.54f)
-                        else white.copy(alpha = 0.56f),
+        Spacer(Modifier.height(10.dp))
+
+        // Layered multi-cover artwork carousel with perspective depth and crisp optical edges.
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val coverSide = (maxWidth * 0.56f).coerceIn(188.dp, 240.dp)
+            val horizontalPad = ((maxWidth - coverSide) / 2f).coerceAtLeast(24.dp)
+            HorizontalPager(
+                state = pager,
+                contentPadding = PaddingValues(horizontal = horizontalPad),
+                pageSpacing = 10.dp,
+                beyondViewportPageCount = 2,
+                modifier = Modifier.fillMaxWidth().height(coverSide + 14.dp),
+            ) { page ->
+                val song = songs[page]
+                val offset = ((pager.currentPage - page) + pager.currentPageOffsetFraction).coerceIn(-1.5f, 1.5f)
+                val absOffset = kotlin.math.abs(offset)
+                val scale = 1f - 0.16f * absOffset.coerceAtMost(1f)
+                val cardAlpha = 1f - 0.38f * absOffset.coerceAtMost(1f)
+                val artShape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
+
+                Box(
+                    modifier = Modifier
+                        .size(coverSide)
+                        .graphicsLayer {
+                            scaleX = scale
+                            scaleY = scale
+                            alpha = cardAlpha
+                            translationY = 12.dp.toPx() * absOffset.coerceAtMost(1f)
+                            rotationY = (-offset * 10f).coerceIn(-12f, 12f)
+                            cameraDistance = 16f * density
+                        }
+                        .clip(artShape)
+                        .border(
+                            width = if (absOffset < 0.3f) 1.3.dp else 0.8.dp,
+                            brush = androidx.compose.ui.graphics.Brush.linearGradient(
+                                0f to white.copy(alpha = if (dark) 0.62f else 0.92f),
+                                0.5f to com.opentune.ui.theme.ZuraPalette.iceBlue.copy(alpha = if (dark) 0.25f else 0.48f),
+                                1f to white.copy(alpha = if (dark) 0.36f else 0.72f),
+                            ),
+                            shape = artShape,
+                        )
+                        .clickable { onPlay(song) },
+                ) {
+                    Artwork(
+                        song.thumbnailUrl.artworkAt(540),
+                        Modifier.matchParentSize(),
+                        androidx.compose.ui.graphics.RectangleShape,
                     )
-                    .border(
-                        width = 0.85.dp,
-                        color = white.copy(alpha = if (dark) 0.22f else 0.78f),
-                        shape = plateShape,
-                    )
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
-            ) {
-                Text(
-                    song.title,
-                    style = MaterialTheme.typography.headlineSmall.copy(fontSize = 22.sp, lineHeight = 27.sp),
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                    color = inkPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    song.artist,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.5.sp),
-                    color = inkSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (isPlaying) {
-                    Spacer(Modifier.height(6.dp))
+                    // Subtle optical specular edge catch at the top of the cover without muddying artwork colors.
                     Box(
                         Modifier
-                            .fillMaxWidth()
-                            .height(2.5.dp)
-                            .clip(CircleShape)
-                            .background(inkPrimary.copy(alpha = 0.14f)),
-                    ) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth(0.42f)
-                                .height(2.5.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    androidx.compose.ui.graphics.Brush.horizontalGradient(
-                                        listOf(
-                                            com.opentune.ui.theme.ZuraPalette.signatureBlue,
-                                            com.opentune.ui.theme.ZuraPalette.crystalCyan,
-                                        ),
-                                    ),
+                            .matchParentSize()
+                            .background(
+                                androidx.compose.ui.graphics.Brush.verticalGradient(
+                                    0f to white.copy(alpha = 0.16f),
+                                    0.18f to Color.Transparent,
+                                    0.85f to Color.Transparent,
+                                    1f to Color.Black.copy(alpha = 0.18f),
                                 ),
-                        )
-                    }
+                            ),
+                    )
                 }
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+
+        // Integrated open editorial metadata + single sculptural play action directly on the optical canvas.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Text(
+                active.title,
+                style = MaterialTheme.typography.headlineSmall.copy(
+                    fontSize = 23.sp,
+                    lineHeight = 28.sp,
+                ),
+                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                color = zura.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                active.artist,
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.5.sp),
+                color = zura.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(
+                        androidx.compose.ui.graphics.Brush.horizontalGradient(
+                            listOf(
+                                com.opentune.ui.theme.ZuraPalette.electricBlue,
+                                com.opentune.ui.theme.ZuraPalette.signatureBlue,
+                            ),
+                        ),
+                    )
+                    .border(
+                        width = 1.dp,
+                        brush = androidx.compose.ui.graphics.Brush.linearGradient(
+                            0f to white.copy(alpha = 0.78f),
+                            1f to com.opentune.ui.theme.ZuraPalette.crystalCyan.copy(alpha = 0.45f),
+                        ),
+                        shape = CircleShape,
+                    )
+                    .clickable { onPlay(active) }
+                    .padding(horizontal = 24.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    ImageVector.vectorResource(if (activePlaying) AppIcons.GraphicEq else AppIcons.PlayArrow),
+                    if (activePlaying) "Playing" else "Play",
+                    Modifier.size(20.dp),
+                    tint = white,
+                )
+                Text(
+                    if (activePlaying) "Now playing" else "Play",
+                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp),
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                    color = white,
+                )
+            }
+        }
+    }
+}
+
+/** Clean empty-history discovery prompt (zero fabricated listening statistics). */
+@Composable
+private fun ZuraDiscoveryPrompt(onOpenSearch: (() -> Unit)?) {
+    val zura = com.opentune.ui.theme.LocalZuraColors.current
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 14.dp)
+            .glass(
+                shape,
+                tint = if (zura.isDark) Color(0x61081834) else Color(0x66F5F9FF),
+                touchResponse = false,
+                role = com.opentune.ui.components.GlassRole.FROST,
+            )
+            .padding(horizontal = 24.dp, vertical = 26.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            "Start your rotation",
+            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+            color = zura.textPrimary,
+        )
+        Text(
+            "Search for an artist, track, or album to shape your listening stage.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = zura.textSecondary,
+        )
+        if (onOpenSearch != null) {
+            Spacer(Modifier.height(6.dp))
+            Row(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(com.opentune.ui.theme.ZuraPalette.signatureBlue)
+                    .clickable(onClick = onOpenSearch)
+                    .padding(horizontal = 22.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(ImageVector.vectorResource(AppIcons.Search), null, Modifier.size(18.dp), tint = Color.White)
+                Text("Explore music", style = MaterialTheme.typography.labelLarge, color = Color.White, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
             }
         }
     }

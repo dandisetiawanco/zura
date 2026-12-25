@@ -42,8 +42,23 @@ website-reports/
 .impeccable/
 
 *.keystore.pass
+*.p12
+*.mobileprovision
+*.dmg
+*.exe
+*.AppImage
+*.deb
+*.rpm
+*.bundle
 
-# Local release candidates and simulator captures
+# Local release candidates, build deliverables, and simulator captures
 /deliverables/optical/
+/deliverables/baseline/
+/deliverables/baseline-*/
+/deliverables/v*/
+/deliverables/ZURA-arm64.apk
+/deliverables/ZURA-arm64.apk.sha256
 /web/desktop/release/
 /ios/screens/
+/ios/build-sim.log
+/ios/test.log

@@ -110,7 +110,7 @@ internal val SETTINGS_CATEGORIES = listOf(
     SettingsCategory(
         "library", "Home and Library", "Tabs, Home, Library, new releases and what's hidden", AppIcons.LibraryMusic,
         listOf(
-            "Home and tabs" to listOf("Speed dial", "Streaks on Home", "Daylist on Home", "Podcasts", "Radio tab", "Wide-screen layout"),
+            "Home and tabs" to listOf("Speed dial", "Streaks on Home", "Daylist on Home", "Podcasts", "Wide-screen layout"),
             "Library" to listOf("Playlists in Library", "Import a playlist", "Swipe songs to queue them"),
             "New releases" to listOf("New-release alerts", "Followed artists"),
             "What's hidden" to listOf("Hide explicit content", "Hidden songs and artists"),
@@ -144,13 +144,10 @@ internal val SETTINGS_CATEGORIES = listOf(
         ),
     ),
     SettingsCategory(
-        "about", "About ZURA", "Brand identity, open-source licenses, diagnostics and privacy", AppIcons.Info,
+        "about", "About ZURA", "Product info, privacy, open-source licenses and diagnostics", AppIcons.Info,
         listOf(
-            "ZURA" to listOf("About ZURA"),
-            "Open source and attribution" to listOf("Open source licenses", "Source code", "Contributors"),
-            "Upstream authors" to listOf("justshivv", "aerluc"),
-            "Help" to listOf("Show the welcome again", "Export diagnostics"),
-            "Privacy" to listOf("Count this phone in usage numbers"),
+            "ZURA" to listOf("About ZURA", "Official repository", "Developer", "Privacy"),
+            "Legal & technical" to listOf("Open source & legal", "Technical information", "Show welcome overlay"),
         ),
     ),
 )

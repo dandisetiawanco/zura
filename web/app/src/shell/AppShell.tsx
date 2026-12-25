@@ -10,7 +10,7 @@ import { useLastFmScrobbler } from '@/desktop/lastfm';
 import { useUpdateAnnouncer } from '@/desktop/updates';
 import { startHistoryReporting } from '@/playback/historyReporting';
 import { startListenLearning } from '@/playback/listens';
-import { Outlet, useLocation, useNavigationType } from 'react-router';
+import { Outlet, useLocation, useNavigate, useNavigationType } from 'react-router';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { config } from '@/config';
 import { useExtension } from '@/extension/useExtension';
@@ -34,6 +34,7 @@ import { initConnect } from '@/connect/connect';
 import { ShortcutsHelp } from './ShortcutsHelp';
 import { Sidebar } from './Sidebar';
 import { TitleBar } from './TitleBar';
+import { WelcomeOverlay } from './WelcomeOverlay';
 
 const mobile = isMobileBrowser();
 
@@ -125,6 +126,7 @@ function useScrollEdge() {
  */
 export function AppShell() {
   const runtime = useRemoteConfig(s => s.config.data);
+  const navigate = useNavigate();
   useKeyboardShortcuts();
   useNowPlayingTitle();
   useDiscordPresence();
@@ -145,16 +147,58 @@ export function AppShell() {
     document.addEventListener('visibilitychange', refresh);
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
   }, []);
-  // The desktop app's tray menu: play/pause, next and previous, as the player's own buttons do.
+  // The desktop app's native menu and tray commands.
   useEffect(
     () =>
       onDesktopCommand((command) => {
         const player = usePlayer.getState();
-        if (command === 'play-pause') player.togglePlay();
-        else if (command === 'next') player.next();
-        else player.previous();
+        const ui = useUi.getState();
+        switch (command) {
+          case 'play-pause':
+            player.togglePlay();
+            break;
+          case 'next':
+            player.next();
+            break;
+          case 'previous':
+            player.previous();
+            break;
+          case 'nav-home':
+            ui.setFullScreen(false);
+            navigate('/home');
+            break;
+          case 'nav-podcasts':
+            ui.setFullScreen(false);
+            navigate('/podcasts');
+            break;
+          case 'nav-library':
+            ui.setFullScreen(false);
+            navigate('/library/playlists');
+            break;
+          case 'nav-search':
+            ui.setFullScreen(false);
+            navigate('/search');
+            setTimeout(() => document.querySelector<HTMLInputElement>('input[type="search"]')?.focus(), 60);
+            break;
+          case 'nav-settings':
+            ui.setFullScreen(false);
+            navigate('/settings');
+            break;
+          case 'toggle-sidebar':
+            ui.toggleSidebar();
+            break;
+          case 'toggle-lyrics':
+            if (player.nowPlaying) ui.toggleSidePanel('lyrics');
+            break;
+          case 'toggle-queue':
+            ui.toggleSidePanel('up-next');
+            break;
+          case 'toggle-fullscreen-player':
+            if (player.nowPlaying) ui.setFullScreen(!ui.fullScreen);
+            break;
+        }
       }),
-    [],
+    [navigate],
   );
   const extension = useExtension();
   // Locked behind the setup popup until the extension is in and allowed.
@@ -162,6 +206,7 @@ export function AppShell() {
   const bannerDismissed = useUi((s) => s.installBannerDismissed);
   const dismissBanner = useUi((s) => s.dismissInstallBanner);
   const fullScreen = useUi((s) => s.fullScreen);
+  const sidePanel = useUi((s) => s.sidePanel);
   // The full player stays up after it's asked to close, until it has folded back into the mini player.
   const [playerUp, setPlayerUp] = useState(fullScreen);
   useEffect(() => {
@@ -245,7 +290,8 @@ export function AppShell() {
         {/* The page scrolls under the fixed sidebar and the floating player. */}
         <main
           id="scrollable-page"
-          className="absolute inset-0 overflow-x-hidden overflow-y-auto pt-(--title-bar-height) pl-(--web-navigation-width) [scrollbar-gutter:stable] data-tint:bg-(--page-tint) data-tint:transition-[background-color] data-tint:duration-300 data-tint:ease-in max-sm:pt-[calc(var(--mobile-top-bar-height)+var(--title-bar-height))] max-sm:pl-0"
+          data-panel-open={sidePanel !== null && !fullScreen ? 'true' : undefined}
+          className="absolute inset-0 overflow-x-hidden overflow-y-auto pt-(--title-bar-height) pl-(--web-navigation-width) [scrollbar-gutter:stable] transition-[padding-right] duration-(--duration-panel) ease-panel data-[panel-open=true]:min-[1080px]:pr-(--side-panel-width) data-tint:bg-(--page-tint) data-tint:transition-[background-color,padding-right] data-tint:duration-300 data-tint:ease-in max-sm:pt-[calc(var(--mobile-top-bar-height)+var(--title-bar-height))] max-sm:pl-0"
         >
           {/* Clears the floating pill: its height, its offset, and some air. */}
           <div data-shift="page" className="min-h-full pb-[calc(var(--player-pill-height)+var(--player-bottom-offset)+40px)]">
@@ -272,6 +318,7 @@ export function AppShell() {
         </Suspense>
       )}
       {gate ?? <AccountSyncAsk />}
+      {!gate && <WelcomeOverlay />}
       {isDesktop && <PhoneSignInDialog />}
     </div>
   );

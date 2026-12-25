@@ -45,6 +45,26 @@ export function useKeyboardShortcuts() {
         event.preventDefault();
         return focusSearch(navigate);
       }
+      if (command && event.key === ',') {
+        event.preventDefault();
+        useUi.getState().setFullScreen(false);
+        return navigate('/settings');
+      }
+      if (command && event.key === '1') {
+        event.preventDefault();
+        useUi.getState().setFullScreen(false);
+        return navigate('/home');
+      }
+      if (command && event.key === '2') {
+        event.preventDefault();
+        useUi.getState().setFullScreen(false);
+        return navigate('/podcasts');
+      }
+      if (command && event.key === '3') {
+        event.preventDefault();
+        useUi.getState().setFullScreen(false);
+        return navigate('/library/playlists');
+      }
       // Folds the sidebar to its rail and back; no browser uses this one.
       if (command && event.key === '\\') {
         event.preventDefault();
@@ -74,6 +94,12 @@ export function useKeyboardShortcuts() {
             return player.cycleRepeat();
           case 'l':
             if (player.nowPlaying) useUi.getState().toggleSidePanel('lyrics');
+            return;
+          case 'q':
+            useUi.getState().toggleSidePanel('up-next');
+            return;
+          case 'n':
+            if (player.nowPlaying) useUi.getState().setFullScreen(!useUi.getState().fullScreen);
             return;
         }
       }

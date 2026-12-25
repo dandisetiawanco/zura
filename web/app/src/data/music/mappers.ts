@@ -155,7 +155,7 @@ export function mapItem(node: unknown): MusicItem | null {
 export function mapTrack(node: unknown): Track | null {
   const n = node as YTNodes.MusicResponsiveListItem;
   if ((n as unknown as AnyNode)?.type !== 'MusicResponsiveListItem' || !n.id) return null;
-  if (n.item_type && n.item_type !== 'song' && n.item_type !== 'video') return null;
+  if (n.item_type && n.item_type !== 'song' && n.item_type !== 'video' && n.item_type !== 'non_music_track') return null;
   const index = Number.parseInt(text(n.index), 10);
   const plays = n.flex_columns
     ?.map((c) => text(c.title))
@@ -177,7 +177,7 @@ export function mapTrack(node: unknown): Track | null {
 function layoutFor(items: MusicItem[], fromList: boolean): ShelfLayout {
   if (!items.length) return 'square';
   const first = items[0]!;
-  if (fromList && (first.kind === 'song' || first.kind === 'video')) return 'tracks';
+  if (fromList && (first.kind === 'song' || first.kind === 'video' || first.kind === 'episode')) return 'tracks';
   if (items.every((i) => i.kind === 'artist')) return 'circle';
   if (items.filter((i) => i.wide).length > items.length / 2) return 'video';
   return 'square';

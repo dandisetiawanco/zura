@@ -16,13 +16,18 @@ struct HomeView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 30) {
+            LazyVStack(alignment: .leading, spacing: 26) {
+                zuraFlowHeader
+                if !rotationSongs.isEmpty {
+                    rotationStage
+                }
+                personalAccessRail
                 let top = featured
                 if let top {
                     featuredRow(top).transition(.opacity)
                 }
                 if !library.recent.isEmpty {
-                    shelf(HomeShelf(title: "Recently Played", items: library.recent.map {
+                    shelf(HomeShelf(title: "Recent listening", items: library.recent.map {
                         ShelfItem(title: $0.title, subtitle: $0.artist, thumbnailUrl: $0.thumbnailUrl, videoId: $0.videoId, browseId: nil, explicit: $0.isExplicit == true)
                     }), songs: library.recent)
                 }
@@ -39,11 +44,11 @@ struct HomeView: View {
                     Color.clear.frame(height: 1).onAppear { Task { await loadMore() } }
                 }
             }
-            .padding(.top, 6)
+            .padding(.top, 4)
             .padding(.bottom, 24)
         }
         .background(Theme.background)
-        .navigationTitle("Home")
+        .navigationTitle("ZURA")
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 NavigationLink(value: Route.settings) { Image(systemName: "gearshape") }
@@ -52,6 +57,125 @@ struct HomeView: View {
         }
         .refreshable { await load() }
         .task { if shelves.isEmpty { await load() } }
+    }
+
+    private var greeting: String {
+        let hour = Calendar.current.component(.hour, from: Date())
+        switch hour {
+        case 0..<5: return "Late night"
+        case 5..<12: return "Good morning"
+        case 12..<17: return "Good afternoon"
+        default: return "Good evening"
+        }
+    }
+
+    private var zuraFlowHeader: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(greeting)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.accent)
+            Text("ZURA Flow")
+                .font(.title2.bold())
+                .foregroundStyle(Color.primary)
+        }
+        .padding(.horizontal)
+    }
+
+    private var rotationSongs: [Song] {
+        var seen = Set<String>()
+        var out: [Song] = []
+        for song in library.recent where seen.insert(song.videoId).inserted {
+            out.append(song)
+            if out.count >= 6 { return out }
+        }
+        for shelf in shelves {
+            for item in shelf.items {
+                if let song = item.song, seen.insert(song.videoId).inserted {
+                    out.append(song)
+                    if out.count >= 6 { return out }
+                }
+            }
+        }
+        return out
+    }
+
+    /** Editorial ZURA Flow Your Rotation artwork showcase. */
+    private var rotationStage: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Your Rotation")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Theme.accent)
+                .padding(.horizontal)
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(spacing: 14) {
+                    ForEach(rotationSongs) { song in
+                        let isCurrent = player.current?.videoId == song.videoId
+                        VStack(spacing: 10) {
+                            Artwork(url: song.thumbnailUrl, size: Art.card, corner: 20)
+                                .frame(width: 210, height: 210)
+                                .shadow(color: .black.opacity(0.24), radius: 14, y: 8)
+                            VStack(spacing: 2) {
+                                Text(song.title)
+                                    .font(.headline)
+                                    .foregroundStyle(Color.primary)
+                                    .lineLimit(1)
+                                Text(song.artist)
+                                    .font(.subheadline)
+                                    .foregroundStyle(Theme.subtle)
+                                    .lineLimit(1)
+                            }
+                            .frame(width: 210)
+                            Button {
+                                if isCurrent { player.toggle() } else { player.play([song]) }
+                            } label: {
+                                Label(isCurrent && player.isPlaying ? "Now playing" : "Play", systemImage: isCurrent && player.isPlaying ? "waveform" : "play.fill")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 18)
+                                    .padding(.vertical, 9)
+                                    .background(Theme.accent, in: Capsule())
+                            }
+                            .buttonStyle(.pressable(0.95))
+                        }
+                        .padding(14)
+                        .glassSurface(RoundedRectangle(cornerRadius: 26, style: .continuous))
+                    }
+                }
+                .padding(.horizontal)
+                .scrollTargetLayoutIfAvailable()
+            }
+            .pagingIfAvailable()
+        }
+    }
+
+    /** 3-item optical glass personal quick-access rail (Radio removed from visible navigation). */
+    private var personalAccessRail: some View {
+        HStack(spacing: 0) {
+            railLink(.liked, title: "Liked", icon: "heart.fill")
+            railLink(.downloads, title: "Downloads", icon: "arrow.down.circle.fill")
+            railLink(.history, title: "Recents", icon: "clock.fill")
+        }
+        .padding(.vertical, 6)
+        .padding(.horizontal, 6)
+        .glassSurface(Capsule(), interactive: true)
+        .padding(.horizontal)
+    }
+
+    private func railLink(_ section: LibrarySection, title: String, icon: String) -> some View {
+        NavigationLink(value: Route.library(section)) {
+            HStack(spacing: 6) {
+                Image(systemName: icon)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.accent)
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.primary)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, minHeight: 38)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.pressable(0.96))
     }
 
     /** The first shelf of albums or playlists, shown large at the top. */

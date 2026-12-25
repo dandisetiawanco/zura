@@ -1282,6 +1282,7 @@ fun PlayerLayout(
                         canvasBehindText = pane != Pane.COVER,
                         onCanvasDrawn = { canvasDrawn = it },
                         lyricsMode = pane == Pane.LYRICS,
+                        queueMode = pane == Pane.QUEUE,
                     )
                 }
 
@@ -1594,6 +1595,7 @@ fun PlayerLayout(
                                             { ms -> syncedForScrub.lines.lastOrNull { it.startMs <= ms + offsetMs }?.text?.takeIf { it.isNotBlank() } }
                                         } else null
                                     val opticalShape = RoundedCornerShape(42.dp)
+                                    val adaptiveSlabPalette = com.opentune.ui.components.rememberAdaptiveOpticalPalette(current.thumbnailUrl)
                                     val haptics = com.opentune.ui.components.rememberHaptics()
                                     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
                                         val compactHeight = maxHeight < 680.dp
@@ -1610,6 +1612,7 @@ fun PlayerLayout(
                                                         opticalShape,
                                                         touchResponse = false,
                                                         role = com.opentune.ui.components.GlassRole.OPTICAL_SLAB,
+                                                        artworkTint = adaptiveSlabPalette.target.dominant,
                                                     )
                                                     .padding(
                                                         horizontal = 22.dp,
@@ -2096,158 +2099,124 @@ fun PlayerLayout(
                                     )
                                     Spacer(Modifier.height(footRoom))
                                 } else {
-                                    // Unified Sapphire Optical Slab for Liquid Lyrics and Optical Queue:
-                                    // The Now Playing optical slab expands into a tall scrollable optical glass surface
-                                    // keeping the sculpted backdrop visible at the perimeter and diffused behind text.
-                                    val inLyricsList = pane == Pane.LYRICS || (pane == Pane.COVER && lastList == Pane.LYRICS.name)
-                                    val slabShape = RoundedCornerShape(34.dp)
+                                    // ZURA Flow V4:
+                                    // - Liquid Lyrics Flow: expansive borderless optical reading canvas with minimal floating
+                                    //   top controls (< and •••) and a slim refractive floating mini player at the bottom.
+                                    // - Optical Queue: unified album-adaptive optical slab with crisp diffusion and clear spacing.
+                                    val adaptiveListPalette = com.opentune.ui.components.rememberAdaptiveOpticalPalette(current.thumbnailUrl)
                                     val haptics = com.opentune.ui.components.rememberHaptics()
-                                    Column(
-                                        Modifier
-                                            .fillMaxSize()
-                                            .padding(top = 6.dp, bottom = 10.dp)
-                                            .glass(
-                                                slabShape,
-                                                touchResponse = false,
-                                                role = com.opentune.ui.components.GlassRole.SAPPHIRE,
-                                            ),
-                                    ) {
-                                        // Compact optical track header shared by Liquid Lyrics and Optical Queue.
-                                        Row(
-                                            Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 12.dp, bottom = 10.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            Box(
-                                                Modifier
-                                                    .size(44.dp)
-                                                    .clip(CircleShape)
-                                                    .clickable(onClickLabel = "Back to Now Playing") { expandCover() },
-                                                contentAlignment = Alignment.Center,
-                                            ) {
-                                                Icon(
-                                                    ImageVector.vectorResource(AppIcons.KeyboardArrowLeft),
-                                                    "Back",
-                                                    Modifier.size(26.dp),
-                                                    tint = Color.White,
-                                                )
-                                            }
-                                            Spacer(Modifier.width(4.dp))
-                                            Artwork(
-                                                current.thumbnailUrl.artworkAt(ROW_ART_PX),
-                                                Modifier.size(50.dp)
-                                                    .onGloballyPositioned {
-                                                        if (!hidden) {
-                                                            smallCover = it.boundsInRoot()
-                                                            flight.lastSmall = smallCover
-                                                        }
-                                                    }
-                                                    .graphicsLayer { alpha = if (flight.active) 0f else 1f }
-                                                    .clip(RoundedCornerShape(12.dp))
-                                                    .clickable(onClickLabel = "Show the cover") { expandCover() },
-                                                RoundedCornerShape(12.dp),
+                                    val list = pane.takeIf { it != Pane.COVER }
+                                        ?: if (flight.following) returnPane?.let {
+                                            runCatching { Pane.valueOf(it) }.getOrNull()
+                                        }?.takeIf { it != Pane.COVER } ?: Pane.QUEUE
+                                        else runCatching { Pane.valueOf(lastList) }.getOrDefault(Pane.LYRICS)
+                                    val toQueue =
+                                        remember { androidx.compose.animation.core.Animatable(if (list == Pane.QUEUE) 1f else 0f) }
+                                    LaunchedEffect(list, state.ui.reduceAnimation) {
+                                        val target = if (list == Pane.QUEUE) 1f else 0f
+                                        if (state.ui.reduceAnimation) toQueue.snapTo(target)
+                                        else toQueue.animateTo(
+                                            target,
+                                            spring(
+                                                dampingRatio = 1f,
+                                                stiffness = 320f,
+                                                visibilityThreshold = 0.001f
                                             )
-                                            Spacer(Modifier.width(12.dp))
-                                            Column(
-                                                Modifier
-                                                    .weight(1f)
-                                                    .graphicsLayer { alpha = if (flight.active && bigTitle != null) 0f else 1f }
-                                                    .quietTap("Back to Now Playing") { expandCover() },
-                                            ) {
-                                                Text(
-                                                    current.title,
-                                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                                                    color = Color.White,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                )
-                                                Text(
-                                                    current.artist,
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = Color.White.copy(alpha = 0.78f),
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                )
-                                            }
-                                            Spacer(Modifier.width(6.dp))
-                                            Box(
-                                                Modifier
-                                                    .size(44.dp)
-                                                    .clip(CircleShape)
-                                                    .clickable {
-                                                        if (inLyricsList) lyricsMenuOpen.value = true else showMenu = true
-                                                    },
-                                                contentAlignment = Alignment.Center,
-                                            ) {
-                                                Icon(
-                                                    ImageVector.vectorResource(AppIcons.MoreHoriz),
-                                                    if (inLyricsList) "Lyrics options" else "Queue options",
-                                                    Modifier.size(24.dp),
-                                                    tint = Color.White.copy(alpha = 0.92f),
-                                                )
-                                            }
-                                        }
-                                        Box(
-                                            Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = 18.dp)
-                                                .height(0.75.dp)
-                                                .background(Color.White.copy(alpha = 0.14f)),
                                         )
-                                        val list = pane.takeIf { it != Pane.COVER }
-                                            ?: if (flight.following) returnPane?.let {
-                                                runCatching { Pane.valueOf(it) }.getOrNull()
-                                            }?.takeIf { it != Pane.COVER } ?: Pane.QUEUE
-                                            else runCatching { Pane.valueOf(lastList) }.getOrDefault(Pane.LYRICS)
-                                        val toQueue =
-                                            remember { androidx.compose.animation.core.Animatable(if (list == Pane.QUEUE) 1f else 0f) }
-                                        LaunchedEffect(list, state.ui.reduceAnimation) {
-                                            val target = if (list == Pane.QUEUE) 1f else 0f
-                                            if (state.ui.reduceAnimation) toQueue.snapTo(target)
-                                            else toQueue.animateTo(
-                                                target,
-                                                spring(
-                                                    dampingRatio = 1f,
-                                                    stiffness = 320f,
-                                                    visibilityThreshold = 0.001f
-                                                )
-                                            )
-                                        }
-                                        var lyricsBuilt by remember { mutableStateOf(list == Pane.LYRICS) }
-                                        var queueBuilt by remember { mutableStateOf(list == Pane.QUEUE) }
-                                        if (list == Pane.LYRICS) lyricsBuilt = true else queueBuilt = true
-                                        LaunchedEffect(Unit) {
-                                            delay(200); lyricsBuilt = true; queueBuilt = true
-                                        }
-                                        Box(Modifier.weight(1f).fillMaxWidth()) {
-                                            for (shown in listOf(Pane.LYRICS, Pane.QUEUE)) {
-                                                if (!(if (shown == Pane.LYRICS) lyricsBuilt else queueBuilt)) continue
-                                                val queueSide = shown == Pane.QUEUE
-                                                Column(
-                                                    Modifier.fillMaxSize()
-                                                        .zIndex(if (shown == list) 1f else 0f)
-                                                        .graphicsLayer {
-                                                            val q = toQueue.value
-                                                            val inView = if (queueSide) q else 1f - q
-                                                            alpha = inView
-                                                            compositingStrategy =
-                                                                androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
-                                                            translationY =
-                                                                if (queueSide) size.height * 0.14f * (1f - q) else -size.height * 0.05f * q
-                                                        },
-                                                ) {
-                                                    if (shown == Pane.LYRICS) {
-                                                        val parkedNow by androidx.compose.runtime.rememberUpdatedState(hidden)
-                                                        val lyricsClock = remember(lyricsPosition) {
-                                                            { if (parkedNow) lyricsPosition() / HIDDEN_LYRICS_STEP_MS * HIDDEN_LYRICS_STEP_MS else lyricsPosition() }
+                                    }
+                                    var lyricsBuilt by remember { mutableStateOf(list == Pane.LYRICS) }
+                                    var queueBuilt by remember { mutableStateOf(list == Pane.QUEUE) }
+                                    if (list == Pane.LYRICS) lyricsBuilt = true else queueBuilt = true
+                                    LaunchedEffect(Unit) {
+                                        delay(200); lyricsBuilt = true; queueBuilt = true
+                                    }
+                                    Box(Modifier.fillMaxSize()) {
+                                        for (shown in listOf(Pane.LYRICS, Pane.QUEUE)) {
+                                            if (!(if (shown == Pane.LYRICS) lyricsBuilt else queueBuilt)) continue
+                                            val queueSide = shown == Pane.QUEUE
+                                            Box(
+                                                Modifier.fillMaxSize()
+                                                    .zIndex(if (shown == list) 1f else 0f)
+                                                    .graphicsLayer {
+                                                        val q = toQueue.value
+                                                        val inView = if (queueSide) q else 1f - q
+                                                        alpha = inView
+                                                        compositingStrategy =
+                                                            androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
+                                                        translationY =
+                                                            if (queueSide) size.height * 0.14f * (1f - q) else -size.height * 0.05f * q
+                                                    },
+                                            ) {
+                                                if (shown == Pane.LYRICS) {
+                                                    // Liquid Lyrics Flow: expansive borderless optical reading canvas.
+                                                    val parkedNow by androidx.compose.runtime.rememberUpdatedState(hidden)
+                                                    val lyricsClock = remember(lyricsPosition) {
+                                                        { if (parkedNow) lyricsPosition() / HIDDEN_LYRICS_STEP_MS * HIDDEN_LYRICS_STEP_MS else lyricsPosition() }
+                                                    }
+                                                    Column(Modifier.fillMaxSize()) {
+                                                        // Minimal floating top controls: compact back & contextual menu only.
+                                                        Row(
+                                                            Modifier
+                                                                .fillMaxWidth()
+                                                                .padding(horizontal = 4.dp, vertical = 8.dp),
+                                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                        ) {
+                                                            Box(
+                                                                Modifier
+                                                                    .size(44.dp)
+                                                                    .glass(
+                                                                        CircleShape,
+                                                                        tint = adaptiveListPalette.target.foundation.copy(alpha = 0.54f),
+                                                                        touchResponse = false,
+                                                                        role = com.opentune.ui.components.GlassRole.LENS,
+                                                                        artworkTint = adaptiveListPalette.target.dominant,
+                                                                    )
+                                                                    .clip(CircleShape)
+                                                                    .clickable(onClickLabel = "Back to Now Playing") { expandCover() },
+                                                                contentAlignment = Alignment.Center,
+                                                            ) {
+                                                                Icon(
+                                                                    ImageVector.vectorResource(AppIcons.KeyboardArrowLeft),
+                                                                    "Back",
+                                                                    Modifier.size(26.dp),
+                                                                    tint = Color.White,
+                                                                )
+                                                            }
+                                                            Box(
+                                                                Modifier
+                                                                    .size(44.dp)
+                                                                    .glass(
+                                                                        CircleShape,
+                                                                        tint = adaptiveListPalette.target.foundation.copy(alpha = 0.54f),
+                                                                        touchResponse = false,
+                                                                        role = com.opentune.ui.components.GlassRole.LENS,
+                                                                        artworkTint = adaptiveListPalette.target.dominant,
+                                                                    )
+                                                                    .clip(CircleShape)
+                                                                    .clickable { lyricsMenuOpen.value = true },
+                                                                contentAlignment = Alignment.Center,
+                                                            ) {
+                                                                Icon(
+                                                                    ImageVector.vectorResource(AppIcons.MoreHoriz),
+                                                                    "Lyrics options",
+                                                                    Modifier.size(22.dp),
+                                                                    tint = Color.White.copy(alpha = 0.94f),
+                                                                )
+                                                            }
                                                         }
+
+                                                        // Borderless optical lyrics flow filling the screen smoothly.
                                                         LyricsView(
                                                             state.lyrics,
                                                             lyricsClock,
                                                             onSeek = {
                                                                 actions.seekTo((it - offsetMs).coerceAtLeast(0))
                                                             },
-                                                            modifier = Modifier.weight(1f).fillMaxWidth()
-                                                                .padding(horizontal = 18.dp, vertical = 6.dp)
+                                                            modifier = Modifier
+                                                                .weight(1f)
+                                                                .fillMaxWidth()
+                                                                .padding(horizontal = 8.dp)
                                                                 .nestedScroll(lyricsScroll)
                                                                 .focusIn(!state.ui.reduceAnimation),
                                                             reach = listLyrics,
@@ -2264,18 +2233,191 @@ fun PlayerLayout(
                                                             showFloatingActions = false,
                                                             actionsController = lyricsActions,
                                                         )
-                                                    } else {
-                                                        val playbackCfg by AppSettings.playback.collectAsState()
-                                                        val shuffleOn = state.shuffleMode != com.opentune.playback.ShuffleMode.OFF
-                                                        val repeatOn = state.repeatMode != androidx.media3.common.Player.REPEAT_MODE_OFF
-                                                        val repeatIcon = ImageVector.vectorResource(
-                                                            if (state.repeatMode == androidx.media3.common.Player.REPEAT_MODE_ONE) AppIcons.RepeatOne else AppIcons.Repeat,
-                                                        )
-                                                        val repeatLabel = when (state.repeatMode) {
-                                                            androidx.media3.common.Player.REPEAT_MODE_ONE -> "Repeat one"
-                                                            androidx.media3.common.Player.REPEAT_MODE_ALL -> "Repeat all"
-                                                            else -> "Repeat off"
+
+                                                        // Slim refractive floating Liquid Glass mini player at bottom of Lyrics.
+                                                        if (pane == Pane.LYRICS) {
+                                                            val miniShape = RoundedCornerShape(24.dp)
+                                                            Row(
+                                                                Modifier
+                                                                    .fillMaxWidth()
+                                                                    .padding(top = 8.dp, bottom = 10.dp)
+                                                                    .glass(
+                                                                        miniShape,
+                                                                        tint = adaptiveListPalette.target.foundation.copy(alpha = 0.62f),
+                                                                        touchResponse = false,
+                                                                        role = com.opentune.ui.components.GlassRole.CRYSTAL,
+                                                                        artworkTint = adaptiveListPalette.target.dominant,
+                                                                    )
+                                                                    .clip(miniShape)
+                                                                    .clickable(onClickLabel = "Return to Now Playing") { expandCover() }
+                                                                    .padding(start = 10.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                                                                verticalAlignment = Alignment.CenterVertically,
+                                                            ) {
+                                                                Artwork(
+                                                                    current.thumbnailUrl.artworkAt(ROW_ART_PX),
+                                                                    Modifier
+                                                                        .size(44.dp)
+                                                                        .onGloballyPositioned {
+                                                                            if (!hidden && pane == Pane.LYRICS) {
+                                                                                smallCover = it.boundsInRoot()
+                                                                                flight.lastSmall = smallCover
+                                                                            }
+                                                                        }
+                                                                        .graphicsLayer { alpha = if (flight.active) 0f else 1f }
+                                                                        .clip(RoundedCornerShape(11.dp)),
+                                                                    RoundedCornerShape(11.dp),
+                                                                )
+                                                                Spacer(Modifier.width(12.dp))
+                                                                Column(Modifier.weight(1f)) {
+                                                                    Text(
+                                                                        current.title,
+                                                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                                                        color = Color.White,
+                                                                        maxLines = 1,
+                                                                        overflow = TextOverflow.Ellipsis,
+                                                                    )
+                                                                    Text(
+                                                                        current.artist,
+                                                                        style = MaterialTheme.typography.bodySmall,
+                                                                        color = Color.White.copy(alpha = 0.78f),
+                                                                        maxLines = 1,
+                                                                        overflow = TextOverflow.Ellipsis,
+                                                                    )
+                                                                }
+                                                                Box(
+                                                                    Modifier
+                                                                        .size(42.dp)
+                                                                        .clip(CircleShape)
+                                                                        .clickable { haptics.tick(); actions.togglePlay() },
+                                                                    contentAlignment = Alignment.Center,
+                                                                ) {
+                                                                    Icon(
+                                                                        ImageVector.vectorResource(if (state.isPlaying) AppIcons.Pause else AppIcons.PlayArrow),
+                                                                        if (state.isPlaying) "Pause" else "Play",
+                                                                        Modifier.size(24.dp),
+                                                                        tint = Color.White,
+                                                                    )
+                                                                }
+                                                                Box(
+                                                                    Modifier
+                                                                        .size(42.dp)
+                                                                        .clip(CircleShape)
+                                                                        .clickable(enabled = state.hasNext) { haptics.tick(); actions.next() },
+                                                                    contentAlignment = Alignment.Center,
+                                                                ) {
+                                                                    Icon(
+                                                                        ImageVector.vectorResource(AppIcons.SkipNext),
+                                                                        "Next track",
+                                                                        Modifier.size(24.dp),
+                                                                        tint = Color.White.copy(alpha = if (state.hasNext) 0.94f else 0.36f),
+                                                                    )
+                                                                }
+                                                            }
                                                         }
+                                                    }
+                                                } else {
+                                                    // Refined Optical Queue inside unified album-adaptive glass slab.
+                                                    val slabShape = RoundedCornerShape(34.dp)
+                                                    val playbackCfg by AppSettings.playback.collectAsState()
+                                                    val shuffleOn = state.shuffleMode != com.opentune.playback.ShuffleMode.OFF
+                                                    val repeatOn = state.repeatMode != androidx.media3.common.Player.REPEAT_MODE_OFF
+                                                    val repeatIcon = ImageVector.vectorResource(
+                                                        if (state.repeatMode == androidx.media3.common.Player.REPEAT_MODE_ONE) AppIcons.RepeatOne else AppIcons.Repeat,
+                                                    )
+                                                    val repeatLabel = when (state.repeatMode) {
+                                                        androidx.media3.common.Player.REPEAT_MODE_ONE -> "Repeat one"
+                                                        androidx.media3.common.Player.REPEAT_MODE_ALL -> "Repeat all"
+                                                        else -> "Repeat off"
+                                                    }
+                                                    Column(
+                                                        Modifier
+                                                            .fillMaxSize()
+                                                            .padding(top = 6.dp, bottom = 10.dp)
+                                                            .glass(
+                                                                slabShape,
+                                                                touchResponse = false,
+                                                                role = com.opentune.ui.components.GlassRole.SAPPHIRE,
+                                                                artworkTint = adaptiveListPalette.target.dominant,
+                                                            ),
+                                                    ) {
+                                                        Row(
+                                                            Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 12.dp, bottom = 10.dp),
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                        ) {
+                                                            Box(
+                                                                Modifier
+                                                                    .size(44.dp)
+                                                                    .clip(CircleShape)
+                                                                    .clickable(onClickLabel = "Back to Now Playing") { expandCover() },
+                                                                contentAlignment = Alignment.Center,
+                                                            ) {
+                                                                Icon(
+                                                                    ImageVector.vectorResource(AppIcons.KeyboardArrowLeft),
+                                                                    "Back",
+                                                                    Modifier.size(26.dp),
+                                                                    tint = Color.White,
+                                                                )
+                                                            }
+                                                            Spacer(Modifier.width(4.dp))
+                                                            Artwork(
+                                                                current.thumbnailUrl.artworkAt(ROW_ART_PX),
+                                                                Modifier.size(48.dp)
+                                                                    .onGloballyPositioned {
+                                                                        if (!hidden && pane == Pane.QUEUE) {
+                                                                            smallCover = it.boundsInRoot()
+                                                                            flight.lastSmall = smallCover
+                                                                        }
+                                                                    }
+                                                                    .graphicsLayer { alpha = if (flight.active) 0f else 1f }
+                                                                    .clip(RoundedCornerShape(12.dp))
+                                                                    .clickable(onClickLabel = "Show the cover") { expandCover() },
+                                                                RoundedCornerShape(12.dp),
+                                                            )
+                                                            Spacer(Modifier.width(12.dp))
+                                                            Column(
+                                                                Modifier
+                                                                    .weight(1f)
+                                                                    .graphicsLayer { alpha = if (flight.active && bigTitle != null) 0f else 1f }
+                                                                    .quietTap("Back to Now Playing") { expandCover() },
+                                                            ) {
+                                                                Text(
+                                                                    current.title,
+                                                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                                                    color = Color.White,
+                                                                    maxLines = 1,
+                                                                    overflow = TextOverflow.Ellipsis,
+                                                                )
+                                                                Text(
+                                                                    current.artist,
+                                                                    style = MaterialTheme.typography.bodySmall,
+                                                                    color = Color.White.copy(alpha = 0.78f),
+                                                                    maxLines = 1,
+                                                                    overflow = TextOverflow.Ellipsis,
+                                                                )
+                                                            }
+                                                            Spacer(Modifier.width(6.dp))
+                                                            Box(
+                                                                Modifier
+                                                                    .size(44.dp)
+                                                                    .clip(CircleShape)
+                                                                    .clickable { showMenu = true },
+                                                                contentAlignment = Alignment.Center,
+                                                            ) {
+                                                                Icon(
+                                                                    ImageVector.vectorResource(AppIcons.MoreHoriz),
+                                                                    "Queue options",
+                                                                    Modifier.size(24.dp),
+                                                                    tint = Color.White.copy(alpha = 0.92f),
+                                                                )
+                                                            }
+                                                        }
+                                                        Box(
+                                                            Modifier
+                                                                .fillMaxWidth()
+                                                                .padding(horizontal = 18.dp)
+                                                                .height(0.75.dp)
+                                                                .background(Color.White.copy(alpha = 0.14f)),
+                                                        )
                                                         Row(
                                                             Modifier
                                                                 .fillMaxWidth()
@@ -2291,7 +2433,7 @@ fun PlayerLayout(
                                                             Text(
                                                                 if (state.upNext.isEmpty()) "1 track" else "${state.upNext.size + 1} tracks",
                                                                 style = MaterialTheme.typography.labelMedium,
-                                                                color = com.opentune.ui.theme.ZuraPalette.iceBlue.copy(alpha = 0.85f),
+                                                                color = Color.White.copy(alpha = 0.80f),
                                                             )
                                                         }
                                                         QueuePane(
@@ -2310,17 +2452,24 @@ fun PlayerLayout(
                                                             appleWords = apple,
                                                         )
                                                         if (opticalFlagship && pane == Pane.QUEUE) {
-                                                            // Unified compact optical Queue control dock: Shuffle, Repeat, Autoplay, Lyrics/Queue switch.
                                                             Box(
                                                                 Modifier
                                                                     .fillMaxWidth()
-                                                                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                                                                    .padding(horizontal = 16.dp)
+                                                                    .height(0.75.dp)
+                                                                    .background(Color.White.copy(alpha = 0.12f)),
+                                                            )
+                                                            // Unified compact optical Queue control dock kept strictly below the list so the last row is never covered.
+                                                            Box(
+                                                                Modifier
+                                                                    .fillMaxWidth()
+                                                                    .padding(horizontal = 16.dp, vertical = 12.dp),
                                                                 contentAlignment = Alignment.Center,
                                                             ) {
                                                                 Row(
                                                                     Modifier
                                                                         .clip(CircleShape)
-                                                                        .background(Color(0x7A041536))
+                                                                        .background(adaptiveListPalette.target.foundation.copy(alpha = 0.66f))
                                                                         .border(0.85.dp, Color.White.copy(alpha = 0.22f), CircleShape)
                                                                         .padding(horizontal = 8.dp, vertical = 4.dp),
                                                                     horizontalArrangement = Arrangement.spacedBy(4.dp),

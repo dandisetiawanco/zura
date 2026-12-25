@@ -4,14 +4,27 @@ import SwiftUI
 struct RootView: View {
     @EnvironmentObject private var player: Player
     @EnvironmentObject private var library: Library
+    @AppStorage("zura.v4.welcomeDismissed") private var welcomeDismissed = false
     @State private var showPlayer = false
     @Namespace private var zoom
+
+    private var showWelcome: Bool {
+        !welcomeDismissed && !ProcessInfo.processInfo.arguments.contains("-uiTestDemo")
+    }
 
     var body: some View {
         tabs
             .modifier(MiniPlayerPlacement(showing: player.current != nil, zoom: zoom) { showPlayer = true })
             .animation(.spring(response: 0.42, dampingFraction: 0.86), value: player.current != nil)
             .modifier(PlayerPresentation(isPresented: $showPlayer, zoom: zoom))
+            .overlay {
+                if showWelcome {
+                    ZuraWelcomeOverlay {
+                        withAnimation(.easeOut(duration: 0.22)) { welcomeDismissed = true }
+                    }
+                    .transition(.opacity)
+                }
+            }
             .background(Theme.background.ignoresSafeArea())
             // Downloads run from any screen, so their failures are told from here.
             .alert("Download failed", isPresented: Binding(get: { library.downloadError != nil }, set: { if !$0 { library.downloadError = nil } })) {
@@ -25,12 +38,15 @@ struct RootView: View {
             RoutedStack { HomeView() }
                 .safeAreaInset(edge: .bottom) { miniSpace }
                 .tabItem { Label("Home", systemImage: "house.fill") }
-            RoutedStack { SearchView() }
+            RoutedStack { PodcastsView() }
                 .safeAreaInset(edge: .bottom) { miniSpace }
-                .tabItem { Label("Search", systemImage: "magnifyingglass") }
+                .tabItem { Label("Podcasts", systemImage: "headphones") }
             RoutedStack { LibraryView() }
                 .safeAreaInset(edge: .bottom) { miniSpace }
                 .tabItem { Label("Library", systemImage: "square.stack.fill") }
+            RoutedStack { SearchView() }
+                .safeAreaInset(edge: .bottom) { miniSpace }
+                .tabItem { Label("Search", systemImage: "magnifyingglass") }
         }
     }
 
@@ -256,5 +272,45 @@ extension View {
     /** Play turning into pause (and back) as one symbol morphing, on iOS 17 and later. */
     @ViewBuilder func contentTransitionSymbol() -> some View {
         if #available(iOS 17.0, *) { self.contentTransition(.symbolEffect(.replace)) } else { self }
+    }
+}
+
+/** Single dismissible ZURA V4 Liquid Glass welcome overlay shown once on first launch. */
+private struct ZuraWelcomeOverlay: View {
+    let dismiss: () -> Void
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.45).ignoresSafeArea()
+            VStack(spacing: 16) {
+                Image(systemName: "waveform.circle.fill")
+                    .font(.system(size: 46))
+                    .foregroundStyle(Theme.accent)
+                Text("Welcome to ZURA 4.0")
+                    .font(.title2.bold())
+                    .multilineTextAlignment(.center)
+                Text("ZURA Flow discovery, adaptive album optical glass, Liquid Lyrics, Podcasts, and native iOS playback by Ngoprek Digital.")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.subtle)
+                    .multilineTextAlignment(.center)
+                Button(action: dismiss) {
+                    Text("Start listening")
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: 46)
+                        .background(Theme.accent, in: Capsule())
+                }
+                .buttonStyle(.pressable(0.97))
+                .padding(.top, 4)
+                Text("Free and open-source software under GPL-3.0.")
+                    .font(.caption)
+                    .foregroundStyle(Theme.subtle)
+            }
+            .padding(24)
+            .frame(maxWidth: 340)
+            .glassSurface(RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .shadow(color: .black.opacity(0.28), radius: 24, y: 12)
+            .padding(24)
+        }
     }
 }

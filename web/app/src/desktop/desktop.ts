@@ -57,8 +57,33 @@ export function onWindowState(listener: (state: WindowState) => void): () => voi
   });
 }
 
-export type DesktopCommand = 'play-pause' | 'next' | 'previous';
-const COMMANDS: readonly string[] = ['play-pause', 'next', 'previous'];
+export type DesktopCommand =
+  | 'play-pause'
+  | 'next'
+  | 'previous'
+  | 'nav-home'
+  | 'nav-podcasts'
+  | 'nav-library'
+  | 'nav-search'
+  | 'nav-settings'
+  | 'toggle-sidebar'
+  | 'toggle-lyrics'
+  | 'toggle-queue'
+  | 'toggle-fullscreen-player';
+const COMMANDS: readonly string[] = [
+  'play-pause',
+  'next',
+  'previous',
+  'nav-home',
+  'nav-podcasts',
+  'nav-library',
+  'nav-search',
+  'nav-settings',
+  'toggle-sidebar',
+  'toggle-lyrics',
+  'toggle-queue',
+  'toggle-fullscreen-player',
+];
 
 /** The tray menu's commands; a no-op outside the desktop app. */
 export function onDesktopCommand(listener: (command: DesktopCommand) => void): () => void {

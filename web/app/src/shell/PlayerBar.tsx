@@ -117,7 +117,7 @@ export function PlayerBar() {
       <div
         ref={glass}
         data-player-origin
-        className="glass-pill group/pill pointer-events-auto relative grid h-(--player-pill-height) w-[min(668px,100%)] grid-cols-[184px_minmax(180px,427px)_minmax(57px,auto)] items-center rounded-pill px-4 transition-[translate] duration-(--duration-panel) ease-(--ot-ease-emph) group-data-[panel-open=true]/bar:w-[min(668px,100%-var(--side-panel-width)-20px)] group-data-[panel-open=true]/bar:-translate-x-[calc((var(--side-panel-width)+20px)/2)]"
+        className="glass-pill group/pill pointer-events-auto relative grid h-(--player-pill-height) w-[min(668px,100%)] grid-cols-[184px_minmax(180px,427px)_minmax(57px,auto)] items-center overflow-hidden rounded-pill px-4 transition-[translate] duration-(--duration-panel) ease-(--ot-ease-emph) max-lg:grid-cols-[auto_minmax(0,1fr)_auto] max-lg:gap-2 max-lg:px-3 min-[1080px]:group-data-[panel-open=true]/bar:w-[min(668px,100%-var(--side-panel-width)-20px)] min-[1080px]:group-data-[panel-open=true]/bar:-translate-x-[calc((var(--side-panel-width)+20px)/2)]"
         role="region"
         aria-label="Player"
       >

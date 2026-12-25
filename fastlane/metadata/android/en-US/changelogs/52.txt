@@ -1,0 +1,8 @@
+ZURA 4.0.0 (ZURA Flow):
+- Opens Home immediately on first launch with a single dismissible Liquid Glass welcome overlay instead of a multi-step wizard.
+- Unified single-logo optical launch transition matching Android's system splash with the transparent ZURA symbol.
+- Rebuilt Home around ZURA Flow with an interactive swipeable Your Rotation artwork stage, 3-item personal access rail, and editorial discovery.
+- Removed Radio from visible navigation (Home, Podcasts, Library + floating Search lens) while preserving autoplay and related recommendations.
+- Added an automatic album-driven adaptive optical environment shared smoothly across Now Playing, Queue, and Lyrics.
+- Rebuilt Lyrics into borderless Liquid Lyrics Flow with minimal top controls and a slim refractive bottom mini player with next-track support.
+- Refined transparent optical glass materials across Mini Player, Queue, Settings, and a clean Ngoprek Digital About ZURA & Open Source Legal screen.

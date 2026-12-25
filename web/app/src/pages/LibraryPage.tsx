@@ -10,9 +10,34 @@ import { EmptyState, LoadError, LoadMoreError, NeedsExtension } from '@/componen
 import { TrackList } from '@/components/music/TrackList';
 import { isLibrarySection, LIBRARY_SECTIONS } from '@/data/music/library';
 import { useLibrary, useSignedIn, useYouTubeReady } from '@/data/music/queries';
+import { isDesktop } from '@/desktop/desktop';
+import { openPhoneSignIn } from '@/desktop/PhoneSignIn';
 import { useYtAuth } from '@/extension/useYtAuth';
+import { ListenLog } from '@/reco/listenLog';
+import type { Track } from '@/data/music/types';
 import { PlainSkeleton } from '@/skeletons/PageSkeletons';
 import { seeAllGrid, seeAllTracks } from './pageStyles';
+
+function localRecentTracks(): Track[] {
+  const seen = new Set<string>();
+  const out: Track[] = [];
+  for (const r of ListenLog.records()) {
+    if (!r.title || seen.has(r.videoId)) continue;
+    seen.add(r.videoId);
+    out.push({
+      videoId: r.videoId,
+      title: r.title,
+      artists: r.artist ? [{ name: r.artist, id: null }] : [],
+      album: r.albumName ? { name: r.albumName, id: null } : null,
+      durationSec: r.durationSec,
+      explicit: false,
+      thumbnail: r.thumbnail ?? null,
+      index: null,
+      plays: null,
+    });
+  }
+  return out;
+}
 
 /** Asks for the next page when [target] scrolls into view. */
 function useLoadMore(onVisible: (() => void) | null) {
@@ -47,13 +72,59 @@ export default function LibraryPage() {
   const title = LIBRARY_SECTIONS[section].title;
   if (missing) return <NeedsExtension what="your library" />;
   if (auth.state === 'ready' && !signedIn) {
+    const localTracks = section === 'recent' ? localRecentTracks() : [];
+    const needle = filter.trim().toLowerCase();
+    const filteredLocal = localTracks.filter(
+      (t) => !needle || [t.title, t.album?.name, ...t.artists.map((a) => a.name)].some((v) => v?.toLowerCase().includes(needle)),
+    );
+    const localSource = { title, type: 'library' as const, id: section };
+    if (localTracks.length > 0) {
+      return (
+        <>
+          <PageHeader title={title} />
+          <div className="mx-(--body-gutter) mt-4 flex flex-wrap items-center gap-3.5">
+            <button className={detailButton.circle} aria-label="Shuffle" onClick={() => shuffleList(filteredLocal, { source: localSource })} disabled={!filteredLocal.length}>
+              <Shuffle size={18} strokeWidth={2.2} />
+            </button>
+            <button className={detailButton.pill} onClick={() => playList(filteredLocal, 0, { source: localSource })} disabled={!filteredLocal.length}>
+              <PlayIcon size={18} />
+              <span>Play</span>
+            </button>
+            <input
+              type="search"
+              className="ms-auto h-9 w-[min(260px,100%)] rounded-pill border border-search-border bg-page px-3.5 type-body text-primary placeholder:text-tertiary max-sm:ms-0 max-sm:w-full"
+              placeholder={`Filter ${title}`}
+              aria-label={`Filter ${title}`}
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+            />
+          </div>
+          {filteredLocal.length > 0 ? (
+            <div className={seeAllTracks}>
+              <TrackList tracks={filteredLocal} variant="playlist" />
+            </div>
+          ) : (
+            <EmptyState title="No Matches" detail={`Nothing played on this computer matches "${filter.trim()}".`} />
+          )}
+        </>
+      );
+    }
     return (
       <>
         <PageHeader title={title} />
-        <EmptyState
-          title="Sign in to see your library"
-          detail="ZURA uses the YouTube Music account this browser is signed in to. Sign in on music.youtube.com, then come back."
-        />
+        <div className="mx-(--body-gutter) mt-8 max-w-[520px] rounded-[22px] bg-quinary p-6">
+          <h2 className="type-title-2-emphasized">Connect your YouTube Music library</h2>
+          <p className="mt-2 type-body-tall text-secondary">
+            {isDesktop
+              ? 'Pair with ZURA on your phone over your home Wi-Fi to load your playlists, liked songs, albums, and listening history.'
+              : 'ZURA uses the YouTube Music account this browser is signed in to. Sign in on music.youtube.com, then come back.'}
+          </p>
+          {isDesktop && (
+            <button type="button" className="ot-set-hero-button mt-4" onClick={openPhoneSignIn}>
+              Sign in with your phone
+            </button>
+          )}
+        </div>
       </>
     );
   }

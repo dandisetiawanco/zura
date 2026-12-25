@@ -244,6 +244,8 @@ data class ThemeSettings(
     val zuraOpticalV2: Boolean = false,
     /** Tracks one-time migration to ZURA Signature V3 unified automatic Liquid Glass experience. */
     val zuraOpticalV3: Boolean = false,
+    /** One-time ZURA Flow V4 migration: removes Radio from visible navigation while keeping user data intact. */
+    val zuraFlowV4: Boolean = false,
 
     )
 
@@ -705,8 +707,8 @@ data class InterfaceSettings(
     val homeDaylist: Boolean = true,
     /** The Podcasts tab in the dock and podcast rows on Home; off, both are left out. */
     val podcasts: Boolean = true,
-    /** The Radio tab in the dock (the account's mixes and live stations); off, the dock is a tab shorter. */
-    val radioTab: Boolean = true,
+    /** Legacy Radio tab flag kept off in ZURA V4 (internal autoplay/related recommendations remain intact). */
+    val radioTab: Boolean = false,
     /** The full-screen video fills the screen instead of fitting inside it; the fit/fill button and a two-finger pinch set it, and it is kept between sessions. */
     val videoCrop: Boolean = false,
     /** The fitted full-screen video's colours glow into the black around it, YouTube's ambient mode; the button beside fit/fill sets it. */
@@ -1312,6 +1314,7 @@ object AppSettings {
             ?.let(::migrateOpticalDefaults)
             ?.let(::migrateZuraOpticalV2)
             ?.let(::migrateZuraOpticalV3)
+            ?.let(::migrateZuraFlowV4)
         val stored = migrated?.let { runCatching { json.decodeFromJsonElement(SettingsState.serializer(), it) }.getOrNull() }
         val initial = if (stored == null && p.all.isEmpty() && context.packageName == "com.ngoprek.zura") {
             SettingsState(
@@ -1327,6 +1330,7 @@ object AppSettings {
                     opticalDefaults = true,
                     zuraOpticalV2 = true,
                     zuraOpticalV3 = true,
+                    zuraFlowV4 = true,
                 ),
                 ui = InterfaceSettings(
                     dockMotion = DockMotion.MINIMIZE,
@@ -1341,6 +1345,7 @@ object AppSettings {
                     commentsButton = false,
                     likeCoverColor = false,
                     miniPlayerTint = false,
+                    radioTab = false,
                     checkForUpdates = false,
                     countUsage = false,
                     highRefreshRate = true,
@@ -1611,6 +1616,34 @@ fun migrateZuraOpticalV3(saved: JsonElement): JsonElement {
             put("artistPageTint", JsonPrimitive(false))
             put("coverGlow", JsonPrimitive(false))
             put("solidSystemBars", JsonPrimitive(false))
+        }.let(::JsonObject)
+    } else null
+    val updated = buildMap {
+        putAll(root)
+        put("theme", JsonObject(movedTheme))
+        if (movedUi != null) put("ui", movedUi)
+    }
+    return JsonObject(updated)
+}
+
+/**
+ * One-time safe migration to ZURA Flow V4: removes Radio from visible navigation,
+ * enforces no telemetry, and preserves all user library, downloads, playlists, and sessions.
+ */
+fun migrateZuraFlowV4(saved: JsonElement): JsonElement {
+    val root = saved as? JsonObject ?: return saved
+    val theme = root["theme"] as? JsonObject ?: return saved
+    if ((theme["zuraFlowV4"] as? JsonPrimitive)?.content == "true") return saved
+    val movedTheme = buildMap {
+        putAll(theme)
+        put("zuraFlowV4", JsonPrimitive(true))
+    }
+    val ui = root["ui"] as? JsonObject
+    val movedUi = if (ui != null) {
+        buildMap {
+            putAll(ui)
+            put("radioTab", JsonPrimitive(false))
+            put("countUsage", JsonPrimitive(false))
         }.let(::JsonObject)
     } else null
     val updated = buildMap {

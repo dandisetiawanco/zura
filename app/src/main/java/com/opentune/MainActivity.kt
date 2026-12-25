@@ -25,7 +25,7 @@ import androidx.compose.animation.togetherWith
 import com.opentune.data.settings.AppSettings
 import com.opentune.data.settings.WelcomeState
 import com.opentune.ui.AppRoot
-import com.opentune.ui.welcome.WelcomeScreen
+import com.opentune.ui.welcome.ZuraWelcomeOverlay
 import com.opentune.ui.Links
 import com.opentune.ui.PlayerViewModel
 import com.opentune.ui.theme.OpenTuneTheme
@@ -142,6 +142,10 @@ class MainActivity : ComponentActivity(), PipHost {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            // Hand straight off from Android's system splash into ZURA's seamless single-logo reveal.
+            splashScreen.setOnExitAnimationListener { splashView -> splashView.remove() }
+        }
         com.opentune.data.innertube.Innertube.regionOverride = com.opentune.data.UserCountry.quick(this)
             ?: android.content.res.Resources.getSystem().configuration.locales[0].country.takeIf { it.length == 2 }
         java.util.Locale.setDefault(resources.configuration.locales[0])
@@ -196,25 +200,14 @@ class MainActivity : ComponentActivity(), PipHost {
                         val behind by com.opentune.data.UpdateLock.behind.collectAsState()
                         LaunchedEffect(required) { if (required != null && vm.isPlaying.value) vm.togglePlayPause() }
                         if (required != null) com.opentune.ui.settings.UpdateRequiredScreen(required!!, behind) else {
-                            // A fresh install's welcome comes first; Home, built after it, starts from the picks.
-                            androidx.compose.animation.AnimatedContent(
-                                ui.welcome == WelcomeState.DUE,
-                                transitionSpec = {
-                                    if (ui.reduceAnimation) {
-                                        androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(160)) togetherWith
-                                                androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))
-                                    } else {
-                                        (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(320, delayMillis = 80)) +
-                                                androidx.compose.animation.scaleIn(androidx.compose.animation.core.tween(420), initialScale = 0.96f)) togetherWith
-                                                androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(200))
-                                    }
-                                },
-                                label = "welcome",
-                            ) { welcome ->
-                                val page: @androidx.compose.runtime.Composable () -> Unit = {
-                                    if (welcome) WelcomeScreen(onDone = {}) else AppRoot(vm)
-                                }
-                                page()
+                            // ZURA V4 opens the real Home screen immediately on first launch, floating
+                            // one compact dismissible Liquid Glass welcome overlay once for fresh installs.
+                            AppRoot(vm)
+                            if (ui.welcome == WelcomeState.DUE) {
+                                ZuraWelcomeOverlay(
+                                    onDismiss = { com.opentune.data.Welcome.finish() },
+                                    reduceMotion = ui.reduceAnimation,
+                                )
                             }
                         }
                         com.opentune.ui.account.ConfirmPairing()

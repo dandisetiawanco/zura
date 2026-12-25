@@ -88,14 +88,8 @@ struct CoverBackdrop: View {
                 LinearGradient(colors: colors.isEmpty ? ArtworkPalette.fallback : colors, startPoint: .topLeading, endPoint: .bottomTrailing)
                     .opacity(0.65)
             }
-            RadialGradient(stops: [
-                .init(color: Theme.accent.opacity(0.12), location: 0),
-                .init(color: Theme.accent.opacity(0.48), location: 0.9),
-                .init(color: Theme.ice.opacity(0.36), location: 0.989),
-                .init(color: .clear, location: 1)
-            ], center: .topLeading, startRadius: 0, endRadius: 510)
-            LinearGradient(stops: [.init(color: .black.opacity(0.05), location: 0), .init(color: .black.opacity(0.2), location: 0.5),
-                                   .init(color: .black.opacity(0.5), location: 1)], startPoint: .top, endPoint: .bottom)
+            LinearGradient(stops: [.init(color: .black.opacity(0.08), location: 0), .init(color: .black.opacity(0.22), location: 0.5),
+                                   .init(color: .black.opacity(0.56), location: 1)], startPoint: .top, endPoint: .bottom)
         }
         .ignoresSafeArea()
     }

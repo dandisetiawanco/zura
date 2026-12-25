@@ -157,13 +157,10 @@ fun AppRoot(vm: PlayerViewModel) {
     // grows out of it (see CoverMorph). Whether this page did is settled as it
     // opens, before its transition is picked.
     com.opentune.ui.components.FollowCoverPages(nav, com.opentune.ui.components.CoverMorph.allowed(chromeUi), COVER_ROUTES)
-    // One dock in every layout: Home, Radio, Podcasts and Library, with Search beside it. Explore
-    // has no tab: it fills the Search page until a search starts. Radio and Podcasts can each be
-    // turned off in Settings › Appearance, to keep the dock short (Podcasts: issue 65).
-    val radioTab = chromeUi.radioTab
+    // Primary navigation in ZURA V4: Home | Podcasts | Library, paired with the separate floating Search lens.
     val podcastsTab = chromeUi.podcasts
-    val dockTabs = remember(radioTab, podcastsTab) {
-        Tab.entries.filter { it != Tab.EXPLORE && (it != Tab.RADIO || radioTab) && (it != Tab.PODCASTS || podcastsTab) }
+    val dockTabs = remember(podcastsTab) {
+        Tab.entries.filter { it != Tab.EXPLORE && it != Tab.RADIO && (it != Tab.PODCASTS || podcastsTab) }
     }
     val chromeTabs = dockTabs.map { ChromeTab(it.label, ImageVector.vectorResource(it.iconRes), ImageVector.vectorResource(it.selectedIconRes)) }
     // A page opened from inside the player (the artist, from a tap on their
@@ -278,9 +275,9 @@ fun AppRoot(vm: PlayerViewModel) {
             if (route == Tab.EXPLORE.route) nav.popBackStack(Tab.HOME.route, inclusive = false)
         }
     }
-    // Radio turned off while on its tab: back to Home.
-    LaunchedEffect(radioTab) {
-        if (!radioTab && tab == Tab.RADIO) {
+    // Saved Radio tab selection migrates safely back to Home in ZURA V4.
+    LaunchedEffect(Unit) {
+        if (tab == Tab.RADIO || route == Tab.RADIO.route) {
             tab = Tab.HOME
             if (route == Tab.RADIO.route) nav.popBackStack(Tab.HOME.route, inclusive = false)
         }
@@ -823,7 +820,7 @@ fun AppRoot(vm: PlayerViewModel) {
                                 onOpenSpeedDial = { pages.open("speed-dial") },
                                 onOpenLiked = { pages.open("liked") },
                                 onOpenDownloads = { pages.open("downloads") },
-                                onOpenRadio = { selectTab(dockTabs.indexOf(Tab.RADIO).coerceAtLeast(0)) },
+                                onOpenRadio = null,
                                 onOpenSearch = openSearch,
                             )
                         }

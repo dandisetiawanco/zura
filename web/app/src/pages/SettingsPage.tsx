@@ -395,15 +395,22 @@ export default function SettingsPage() {
             </section>
           </Section>
 
-          <Section id="about" title="About">
+          <Section id="about" title="About ZURA">
             {isDesktop && <DesktopUpdateSection />}
             <section className={`${settingsUi.group}${isDesktop ? ' mt-5' : ''}`}>
-              <ExternalRow href={config.androidAppUrl} icon={<Glyph Icon={Smartphone} color="#2fa84f" />} title="ZURA for Android" value="Download" />
-              <ExternalRow href={links.tv} icon={<Glyph Icon={Tv} color="#3478f6" />} title="ZURA on TV" />
-              <ExternalRow href="https://justshivv.github.io/Opentune/addons/" icon={<Glyph Icon={Wrench} color="#e5483a" />} title="Build an add-on" />
-              <ExternalRow href={links.github} icon={<Glyph Icon={SiGithub} color="#24292f" />} title="Source code" value="GitHub" />
-              <ExternalRow href={links.discord} icon={<Glyph Icon={SiDiscord} color="#5865f2" />} title="Community" value="Discord" />
-              {/* The website, social accounts, donation page and privacy policy, each only when the dashboard sets it. */}
+              <div className={settingsUi.integrationPlain}>
+                <span className={settingsUi.rowText}>
+                  <span>ZURA 4.0.0 (ZURA Flow)</span>
+                  <span className={settingsUi.rowDetail}>Product by Ngoprek Digital · Application ID com.ngoprek.zura</span>
+                </span>
+                <span className={settingsUi.value}>v4.0.0</span>
+              </div>
+              <ExternalRow href="https://github.com/dandisetiawanco/zura" icon={<Glyph Icon={SiGithub} color="#24292f" />} title="Official repository" value="GitHub" />
+              <ExternalRow href={config.androidAppUrl} icon={<Glyph Icon={Smartphone} color="#2fa84f" />} title="ZURA Releases" value="Downloads" />
+              <ExternalRow href="https://github.com/dandisetiawanco/zura/blob/main/LICENSE" icon={<Glyph Icon={Lock} color="#0866ff" />} title="Open-source license" value="GPL-3.0" />
+              <ExternalRow href="https://github.com/dandisetiawanco/zura/blob/main/THIRD_PARTY_NOTICES.md" icon={<Glyph Icon={Wrench} color="#3478f6" />} title="Third-party notices" value="Credits" />
+              {links.tv && <ExternalRow href={links.tv} icon={<Glyph Icon={Tv} color="#3478f6" />} title="ZURA on TV" />}
+              {links.discord && <ExternalRow href={links.discord} icon={<Glyph Icon={SiDiscord} color="#5865f2" />} title="Community" value="Discord" />}
               {links.website && <ExternalRow href={links.website} icon={<Glyph Icon={Globe} color="#2f7d6d" />} title="Website" />}
               {socialLinks.map((key) => links[key] && (
                 <ExternalRow key={key} href={links[key]!} icon={<Glyph Icon={ArrowUpRight} color="#55575e" />} title={SOCIAL_NAMES[key]} />
@@ -411,7 +418,9 @@ export default function SettingsPage() {
               {links.donate && <ExternalRow href={links.donate} icon={<Glyph Icon={Heart} color="#e0457b" />} title="Donate" />}
               {links.privacy && <ExternalRow href={links.privacy} icon={<Glyph Icon={Lock} color="#55575e" />} title="Privacy policy" />}
             </section>
-            <p className={settingsUi.footer}>ZURA is free and open source. Report bugs, suggest features and share the add-ons you build.</p>
+            <p className={settingsUi.footer}>
+              ZURA by Ngoprek Digital is free and open-source software licensed under GNU GPL-3.0, preserving upstream copyright and corresponding source attribution to NepTune and OpenTune contributors.
+            </p>
           </Section>
         </div>
       </div>

@@ -213,7 +213,7 @@ class ZuraSignatureV3ScreenshotTest {
         }
         compose.mainClock.advanceTimeBy(1_200)
         compose.waitForIdle()
-        compose.onNodeWithText("Recently played").assertExists()
+        compose.onNodeWithText("Your Rotation").assertExists()
         save(name)
     }
 

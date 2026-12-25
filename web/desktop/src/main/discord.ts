@@ -23,7 +23,7 @@ const OP_HANDSHAKE = 0;
 const OP_FRAME = 1;
 const OP_CLOSE = 2;
 const RETRY_MS = 15_000;
-const SITE = 'https://justshivv.github.io/Opentune/';
+const SITE = 'https://github.com/dandisetiawanco/zura';
 
 export const BUILD_APP_ID: string = typeof __DISCORD_APP_ID__ === 'string' && APP_ID.test(__DISCORD_APP_ID__) ? __DISCORD_APP_ID__ : '';
 

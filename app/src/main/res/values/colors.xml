@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Behind the opening: the same black as the icon and the in-app opening. -->
-    <color name="opening_field">#FF080C14</color>
+    <!-- Matches ZURA Crystal White light optical canvas so system splash hands off seamlessly. -->
+    <color name="opening_field">#FFF1F6FD</color>
 </resources>

@@ -1,4 +1,4 @@
-import { ArrowUpRight, ListMusic, PanelLeftClose, PanelLeftOpen, Settings } from 'lucide-react';
+import { ArrowUpRight, ListMusic, PanelLeftClose, PanelLeftOpen, Podcast, Settings } from 'lucide-react';
 import { useCollectionContextMenu } from '@/components/music/CollectionMenu';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { MdOutlineExtension } from 'react-icons/md';
@@ -11,7 +11,6 @@ import {
   ArtistsIcon,
   HomeIcon,
   MadeForYouIcon,
-  NewIcon,
   RecentlyAddedIcon,
   ReplayIcon,
   SearchIcon,
@@ -35,11 +34,17 @@ interface NavItem {
   Icon: (props: NavIconProps) => React.ReactNode;
 }
 
+const PodcastsNavIcon = ({ size = 24, className }: NavIconProps) => (
+  <span className={className}>
+    <Podcast size={Math.max(18, size - 5)} strokeWidth={1.9} />
+  </span>
+);
+
 const PRIMARY: NavItem[] = [
-  { to: '/search', label: 'Search', Icon: SearchIcon },
   { to: '/home', label: 'Home', Icon: HomeIcon },
-  { to: '/new', label: 'New', Icon: NewIcon },
-  // From this browser's own plays and the other devices', so it needs no account.
+  { to: '/podcasts', label: 'Podcasts', Icon: PodcastsNavIcon },
+  { to: '/search', label: 'Search', Icon: SearchIcon },
+  // From this device's own plays and linked devices, so it needs no account.
   { to: '/replay', label: 'Replay', Icon: ReplayIcon },
 ];
 
@@ -219,7 +224,21 @@ export function Sidebar() {
         </div>
         <div className="ot-side-scroll min-h-0 flex-1 overflow-y-auto pr-3 pl-5 [scrollbar-width:none]">
           <NavList items={PRIMARY} onNavigate={close} />
-          {signedIn && <LibraryNav onNavigate={close} />}
+          {signedIn ? (
+            <LibraryNav onNavigate={close} />
+          ) : (
+            <>
+              <h2 className={sectionHeader}>Library</h2>
+              <NavList
+                items={[
+                  { to: '/library/recent', label: LIBRARY_SECTIONS.recent.title, Icon: RecentlyAddedIcon },
+                  { to: '/library/songs', label: LIBRARY_SECTIONS.songs.title, Icon: SongsIcon },
+                  { to: '/library/playlists', label: LIBRARY_SECTIONS.playlists.title, Icon: AllPlaylistsIcon },
+                ]}
+                onNavigate={close}
+              />
+            </>
+          )}
           {spotifySignedIn && <SpotifyNav onNavigate={close} />}
         </div>
         <div className="ot-side-bottom flex flex-col gap-2 pt-3 pr-3 pb-5 pl-5">
@@ -245,13 +264,24 @@ export function Sidebar() {
             <AccountButton compact />
           </div>
           <div className="ot-side-foot flex items-center justify-between">
-            <a className="ot-side-android inline-flex items-center gap-1 ps-1 type-callout text-primary ot-link" href={config.androidAppUrl} target="_blank" rel="noreferrer">
-              <span>Get the Android app</span>
-              <ArrowUpRight size={14} strokeWidth={2} />
-            </a>
-            <PrefetchNavLink to="/settings" className="grid size-7 place-items-center rounded-nav text-secondary transition-colors duration-150 hover:bg-quinary hover:text-primary aria-[current=page]:bg-quinary aria-[current=page]:text-primary" aria-label="Settings" title="Settings" onClick={close}>
-              <Settings size={17} strokeWidth={1.9} />
-            </PrefetchNavLink>
+            {!isDesktop ? (
+              <a className="ot-side-android inline-flex items-center gap-1 ps-1 type-callout text-primary ot-link" href={config.androidAppUrl} target="_blank" rel="noreferrer">
+                <span>Get the Android app</span>
+                <ArrowUpRight size={14} strokeWidth={2} />
+              </a>
+            ) : (
+              <PrefetchNavLink to="/settings" className={`${item} mb-0 flex-1`} onClick={close} title={tip('Settings')}>
+                <span className={icon}>
+                  <Settings size={18} strokeWidth={1.9} />
+                </span>
+                <span className={navLabel}>Settings</span>
+              </PrefetchNavLink>
+            )}
+            {!isDesktop && (
+              <PrefetchNavLink to="/settings" className="grid size-7 place-items-center rounded-nav text-secondary transition-colors duration-150 hover:bg-quinary hover:text-primary aria-[current=page]:bg-quinary aria-[current=page]:text-primary" aria-label="Settings" title="Settings" onClick={close}>
+                <Settings size={17} strokeWidth={1.9} />
+              </PrefetchNavLink>
+            )}
           </div>
         </div>
       </nav>

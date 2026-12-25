@@ -26,6 +26,7 @@ import {
   fetchLikeStatus,
   fetchPlaylist,
   fetchPlaylistOptions,
+  fetchPodcasts,
   fetchSearch,
   fetchSuggestions,
   setArtistSubscribed,
@@ -55,6 +56,8 @@ export const searchQuery = (query: string) =>
   queryOptions({ queryKey: ['music', 'search', query], queryFn: () => fetchSearch(query), staleTime: STALE });
 export const browseQuery = (link: BrowseLink) =>
   queryOptions({ queryKey: ['music', 'browse', link.browseId, link.params], queryFn: () => fetchBrowse(link), staleTime: STALE });
+export const podcastsQuery = (topic = '') =>
+  queryOptions({ queryKey: ['music', 'podcasts', topic.trim()], queryFn: () => fetchPodcasts(topic), staleTime: STALE });
 
 type HomePageParam = (() => Promise<Paged<Shelf[]>>) | null;
 export const homeQuery = () =>
@@ -121,6 +124,10 @@ export function useBrowse(link: BrowseLink) {
   const { ready } = useYouTubeReady();
   return useQuery({ ...browseQuery(link), enabled: ready });
 }
+export function usePodcasts(topic = '') {
+  const { ready } = useYouTubeReady();
+  return useQuery({ ...podcastsQuery(topic), enabled: ready });
+}
 export function useHome() {
   const { ready } = useYouTubeReady();
   return useInfiniteQuery({ ...homeQuery(), enabled: ready });
@@ -154,6 +161,7 @@ export function prefetchPageData(pathname: string): void {
   const [, kind, id] = pathname.split('/');
   if (!id) {
     if (kind === 'home') void queryClient.prefetchInfiniteQuery(homeQuery());
+    if (kind === 'podcasts') void queryClient.prefetchQuery(podcastsQuery(''));
     if (kind === 'new') void queryClient.prefetchQuery(exploreQuery());
     return;
   }

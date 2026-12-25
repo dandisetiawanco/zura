@@ -2,6 +2,37 @@
 
 All notable engineering, build, design, security, and verification changes for ZURA by Ngoprek Digital.
 
+## [4.0.0] (Android versionCode 52) - ZURA Flow Multiplatform Release
+
+### Android (ZURA Flow V4 — Accepted & Preserved)
+- Opens Home immediately on first launch with a single dismissible Liquid Glass welcome overlay (`ZuraWelcomeOverlay`) instead of a multi-step setup wizard.
+- Unified single-logo optical launch transition matching Android's system splash with `ic_zura_splash_mark`.
+- Rebuilt Home around ZURA Flow with an interactive swipeable Your Rotation artwork stage, 3-item personal access rail (`Liked`, `Downloads`, `Recents`), and editorial discovery.
+- Removed Radio from visible navigation (`Home`, `Podcasts`, `Library`, and floating Search lens) while preserving autoplay and related recommendations.
+- Added an automatic album-driven adaptive optical environment shared smoothly across Now Playing, Queue, and Lyrics.
+- Rebuilt Lyrics into borderless Liquid Lyrics Flow with minimal top controls and a slim refractive bottom mini player with next-track support.
+- Refined transparent optical glass materials across Mini Player, Queue, Settings, and Ngoprek Digital About ZURA & Open Source Legal screen.
+- Shipped verified signed release APKs across all 4 ABIs (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `universal`).
+
+### Desktop (macOS Intel, macOS Apple Silicon, Windows 10/11)
+- Upgraded desktop application (`web/desktop` + `web/app`) to ZURA 4.0.0 with bundled offline `Outfit` typography (`400`/`500`/`600`/`700`, SIL OFL).
+- Added native macOS `under-window` vibrancy, Windows 11 Mica material support (with clean Windows 10 compatibility fallback), adaptive system appearance backgrounds, and a full native macOS Application Menu (`ZURA`, `Edit`, `View`, `Playback`, `Window`) with keyboard accelerators.
+- Implemented editorial **ZURA Flow** Home with interactive Your Rotation showcase stage, 3-item personal quick-access rail (`Liked`, `Library`, `Recents`), and single dismissible V4 Liquid Glass Welcome Overlay.
+- Added dedicated **Podcasts** hub (`PodcastsPage`) with topic chips, live podcast search, and episode playback.
+- Removed Radio from visible navigation across sidebar, mobile dock, and home quick-access.
+- Restored authentic album-driven adaptive optical backgrounds in Now Playing (`MeshBackdrop` active animation + unified refractive `.ot-optical-slab` + centered bottom optical action dock for Lyrics, Queue, and Devices).
+- Added highlighted **Now Playing** card inside Optical Queue (`UpNext`), fixed SidePanel content padding on wide viewports, and ensured clean compact window resizing with zero horizontal overflow.
+- Added local desktop listening history support in Library before YouTube Music phone pairing, plus updated About ZURA & GPL-3.0 attribution.
+- Built, ad-hoc signed, installed into `/Applications/ZURA.app`, and functionally verified on macOS Sequoia Intel (`x86_64`, 8 GB RAM) including live Search, playback, CoreAudio output, Queue, Lyrics, Podcasts, Light/Dark modes, and window resize.
+- Packaged native `ZURA-4.0.0-macos-intel.dmg` and `ZURA-4.0.0-macos-arm64.dmg`, and configured GitHub Actions matrix workflows for macOS Apple Silicon, macOS Intel, and Windows (`x64` / `arm64`) NSIS installers.
+
+### iOS / iPadOS (Native SwiftUI + `OpenTuneCore`)
+- Upgraded native SwiftUI iOS target (`com.ngoprek.zura`) to version `4.0.0` (build `52`) with native iOS 26 Liquid Glass (`glassEffect`, `.tabViewBottomAccessory`, `.tabBarMinimizeBehavior`) and `.ultraThinMaterial` compatibility fallback for iOS 16–25.
+- Added **Podcasts** tab (`PodcastsView`), editorial **ZURA Flow** Home with Your Rotation showcase and 3-item optical personal access rail, single dismissible Welcome Overlay, authentic album-driven Now Playing backdrop and optical glass bottom dock, and About ZURA / GPL-3.0 Settings section.
+- Verified `OpenTuneCore` Swift package (84/84 unit tests passing) and compiled and launched the iOS Simulator build (`ZURA.app`) on iOS 26.3 Simulator (`iPhone 17 Pro`).
+
+---
+
 ## [1.2.0] (versionCode 48) - ZURA 2.0 Flagship Overhaul
 
 ### Build Toolchain & Dependency Modernization
@@ -20,21 +51,6 @@ All notable engineering, build, design, security, and verification changes for Z
 - Rebuilt Optical Liquid Glass (`Glass.kt`, `GlassPerformance.kt`) with `Performance`, `Balanced` (default), and `Ultra` modes, optional `artworkTint`, `Highlight.Plain` software-canvas safety, and 10 ms 120 Hz frame-pacing threshold.
 - Unified splash and opening reveal on Midnight `#080C14` and fixed monochrome status-bar/media notification icon (`ic_stat_opentune.xml`, `24dp x 24dp` `#FFFFFFFF`).
 
-### Screen Overhauls & Live Visual QA Fixes
-- **Home:** Rebuilt masthead aligning the `ZURA` wordmark across from the floating `TabPillBar`, single-line contextual greeting, quick-access row (`Liked`, `Downloads`, `Recents`, `Radio`), `ContinueListeningHero`, 2-column `RecentQuickGrid`, and actionable offline/empty `HomeStateCard`.
-- **Navigation & Mini Player:** Unified floating glass chrome (`dockInk()` Cobalt light / Optical Cyan dark active lens), rounded-square `12dp` artwork, subtle artwork tinting, and zero-recomposition `Canvas` progress hairline.
-- **Full Now Playing:** Fixed compact-height responsiveness (`roomy = windowHeight >= 720.dp` + `fitSquare()`) so album artwork stays prominent on 640dp phones while retaining full controls on tall POCO X6 displays.
-- **Lyrics:** Upgraded return control to floating Midnight optical glass `Back to live` pill (`44dp`).
-- **Search:** Source-gated live search & suggestions, cancelled in-flight queries on clear/switch, and added `AtomicLong searchGeneration` guard against stale results.
-- **Welcome:** Replaced upstream GitHub/Discord step with ZURA **"Ready for ZURA"** finish step + Glass Quality picker + GPL-3.0 attribution; added AMOLED & Adaptive Artwork toggles to `LookStep`; fixed Light-mode `SystemBars` contrast and compact `SignInStep` spacing.
-- **Settings & About ZURA:** Added dedicated **Liquid Glass** settings category, `ZuraAboutCard` preserving GPL-3.0 licenses and upstream credits, `Music/ZURA` export folder, `zura-backup.json` backup name, adaptive `PillSegmented` text sizing, and cleaned remaining NepTune UI labels (`AddonApprovalActivity`, `UpdateRequiredScreen`, `UpdateDialog`, `LinkDeviceScreen`, `TvRemoteScreen`, `WhatsNew`).
-
 ### Privacy, Security & Performance
 - Blocked upstream usage telemetry (`Usage.init` / `Usage.enabled`), disabled upstream auto-updates, and suppressed upstream NepTune remote banners and support prompts on `com.ngoprek.zura`.
-- Improved 120 Hz display refresh rate selection in `MainActivity.kt` (picks highest supported mode `<= targetHz`, gracefully falling back to 60 Hz on 60 Hz panels or Battery Saver) and replaced deprecated `launchWhenStarted`.
-- Fixed `LocalMusic.ALBUM_ART` eager `Uri.parse`, Robolectric JDK 21 `--add-exports`, `LibraryHome` horizontal tab bar recycling, and all 5 AGP 9.3.3 Android Lint errors.
 - Added `ZuraDesignTest` covering WCAG AA/AAA contrast ratios across Light, Dark, and AMOLED plus `GlassRenderer` API fallback coverage.
-
-### Deliverables & Documentation
-- Produced and verified signed Release ARM64 deliverable `deliverables/ZURA-arm64.apk` (36 MB) and `deliverables/ZURA-arm64.apk.sha256`.
-- Consolidated obsolete pre-recovery blocker reports into 8 canonical root documents (`README.md`, `BUILD_RECOVERY.md`, `DESIGN_SYSTEM.md`, `DEPENDENCY_REPORT.md`, `SECURITY_REPORT.md`, `TEST_REPORT.md`, `KNOWN_ISSUES.md`, `CHANGELOG.md`).

@@ -93,6 +93,32 @@ export async function fetchCategories(): Promise<CategoryGroup[]> {
   return mapCategories(response.data);
 }
 
+/** Podcasts hub from YouTube Music, or podcast search for a specific topic or query. */
+export async function fetchPodcasts(topic?: string): Promise<BrowsePage> {
+  const cleaned = topic?.trim() ?? '';
+  if (!cleaned) {
+    try {
+      const page = await fetchBrowse({ browseId: 'FEmusic_non_music_audio', params: null });
+      if (page.shelves.length || page.grid.length || page.tracks.length) {
+        return { ...page, title: page.title || 'Podcasts' };
+      }
+    } catch {
+      // Some locales don't expose FEmusic_non_music_audio directly; fall back to search.
+    }
+  }
+  const yt = await getMusicClient();
+  const query = cleaned ? `${cleaned} podcast` : 'popular podcasts';
+  const raw = await yt.music.search(query);
+  const shelves: Shelf[] = mapShelves(raw.contents);
+  if (!shelves.length) {
+    const broad = mapSearch(raw);
+    if (broad.top.length) shelves.push({ title: 'Top podcasts', strapline: null, layout: 'square', items: broad.top, seeAll: null });
+    if (broad.playlists.length) shelves.push({ title: 'Shows & collections', strapline: null, layout: 'square', items: broad.playlists, seeAll: null });
+    if (broad.videos.length) shelves.push({ title: 'Episodes', strapline: null, layout: 'tracks', items: broad.videos, seeAll: null });
+  }
+  return { title: cleaned ? `Podcasts: ${cleaned}` : 'Podcasts', shelves, grid: [], tracks: [] };
+}
+
 export async function fetchSearch(query: string): Promise<SearchResults> {
   const yt = await getMusicClient();
   return mapSearch(await yt.music.search(query));

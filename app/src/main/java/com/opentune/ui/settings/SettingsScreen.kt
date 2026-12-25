@@ -379,7 +379,7 @@ fun SettingsScreen(
                 }
                 item {
                     Text(
-                        com.opentune.i18n.Tr.f("ZURA {0} · Ngoprek Digital\nBased on NepTune · GPL-3.0 · Lyrics from LRCLIB", BuildConfig.VERSION_NAME),
+                        com.opentune.i18n.Tr.f("ZURA {0} · By Ngoprek Digital", BuildConfig.VERSION_NAME),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -566,6 +566,8 @@ private fun settingsSections(
     var sponsorBlockDialog by remember { mutableStateOf(false) }
     var showLicenses by remember { mutableStateOf(false) }
     if (showLicenses) LicenseReader { showLicenses = false }
+    var showOpenSourceLegal by remember { mutableStateOf(false) }
+    var showTechnicalInfo by remember { mutableStateOf(false) }
     var showWhatsNew by remember { mutableStateOf(false) }
     var supportDialog by remember { mutableStateOf(false) }
     var contributorsOpen by remember { mutableStateOf(false) }
@@ -1566,10 +1568,6 @@ private fun settingsSections(
                     ToggleRow("Podcasts", ui.podcasts, { v -> AppSettings.updateUi { it.copy(podcasts = v) } },
                         summary = "The Podcasts tab and podcast rows on Home", icon = ImageVector.vectorResource(AppIcons.Podcasts))
                 },
-                Entry("Radio tab", "radio tab dock mixes supermix stations hide navigation") {
-                    ToggleRow("Radio tab", ui.radioTab, { v -> AppSettings.updateUi { it.copy(radioTab = v) } },
-                        summary = "Your mixes and live stations, in the dock", icon = ImageVector.vectorResource(AppIcons.Radio))
-                },
                 Entry("Wide-screen layout", "tablet foldable large screen landscape rail side navigation dock columns") {
                     ToggleRow(
                         "Wide-screen layout",
@@ -2056,63 +2054,90 @@ private fun settingsSections(
                 Entry("What's new", "release notes changelog version highlights") {
                     NavRow("What's new", { showWhatsNew = true }, summary = com.opentune.i18n.Tr.f("Highlights and improvements in {0}", BuildConfig.VERSION_NAME), icon = ImageVector.vectorResource(AppIcons.FiberNew))
                 },
-                Entry("Show the welcome again", "welcome onboarding first run start intro pick artists setup") {
-                    NavRow("Show the welcome again", { com.opentune.data.Welcome.showAgain() }, summary = "Pick artists, choose a look and sign in, as on the first start", icon = ImageVector.vectorResource(AppIcons.WavingHand))
-                },
-                Entry("About ZURA", "zura ngoprek digital version brand build optical glass") {
+                Entry("About ZURA", "zura ngoprek digital version brand flow optical glass") {
                     ZuraAboutCard()
                 },
-                Entry("ZURA", "updates version") {
-                    SettingRow("ZURA", summary = "Ngoprek Digital · ${BuildConfig.VERSION_NAME} · Independent build (upstream auto-updates disabled)")
-                },
-                Entry("Count this phone in usage numbers", "anonymous usage statistics analytics counter privacy telemetry") {
-                    val isZura = context.packageName == "com.ngoprek.zura"
-                    ToggleRow(
-                        "Count this phone in usage numbers",
-                        if (isZura) false else ui.countUsage,
-                        { v -> AppSettings.updateUi { it.copy(countUsage = v) }; com.opentune.data.Usage.consentChanged(v) },
-                        summary = if (isZura) "Disabled in ZURA. No account, playback, or installation telemetry is sent."
-                        else "Anonymous stats only. No account or song data.",
-                        icon = ImageVector.vectorResource(AppIcons.Info),
-                        enabled = !isZura,
-                        disabledReason = if (isZura) "Disabled by ZURA privacy policy" else null,
+                Entry("Official repository", "zura github repository source code ngoprek digital") {
+                    NavRow(
+                        "Official repository",
+                        { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, "https://github.com/dandisetiawanco/zura".toUri())) } },
+                        summary = "github.com/dandisetiawanco/zura",
+                        icon = ImageVector.vectorResource(AppIcons.Code),
                     )
                 },
-                Entry("Contributors", "contributors github community helpers developers") {
-                    NavRow("Contributors", { contributorsOpen = true }, summary = "Upstream open-source contributors who pitch in with fixes and improvements", icon = ImageVector.vectorResource(AppIcons.People))
+                Entry("Developer", "ngoprek digital developer profile github maintainer") {
+                    NavRow(
+                        "Developer",
+                        { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, "https://github.com/dandisetiawanco".toUri())) } },
+                        summary = "Ngoprek Digital · github.com/dandisetiawanco",
+                        icon = ImageVector.vectorResource(AppIcons.Person),
+                    )
                 },
-                Entry("Open source licenses", "copyright credits licenses attribution") {
-                    NavRow("Open source licenses", { showLicenses = true }, summary = "NepTune contributors · GPL-3.0 · Third-party notices", icon = ImageVector.vectorResource(AppIcons.Code))
+                Entry("Privacy", "privacy policy no analytics tracking telemetry local sessions") {
+                    SettingRow(
+                        "Privacy",
+                        summary = "No analytics or telemetry. Your library, history, and account sessions stay on your device.",
+                        icon = ImageVector.vectorResource(AppIcons.Lock),
+                    )
                 },
-                Entry("Source code", "github open source license gpl") {
-                    NavRow("Source code", {
-                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, links.github.toUri())) }
-                    }, summary = "Upstream NepTune · " + links.github.removePrefix("https://").trimEnd('/') + " · GPL v3", icon = ImageVector.vectorResource(AppIcons.Code))
+                Entry("Open source & legal", "open source licenses gpl-3.0 upstream neptune opentune attribution lrclib contributors copyright") {
+                    NavRow(
+                        "Open source & legal",
+                        { showOpenSourceLegal = true },
+                        summary = "GNU GPL-3.0, upstream attribution, contributors, and third-party notices",
+                        icon = ImageVector.vectorResource(AppIcons.Article),
+                    )
                 },
-            ) + followEntries(links, context) + listOf(
-                Entry("justshivv", "github developer creator justshivv") {
-                    DeveloperCard("justshivv", "https://avatars.githubusercontent.com/u/78946189?v=4", "https://github.com/justshivv")
+                Entry("Technical information", "diagnostics logs package build version troubleshooting") {
+                    NavRow(
+                        "Technical information",
+                        { showTechnicalInfo = true },
+                        summary = "Build details, audio routing, and export diagnostics",
+                        icon = ImageVector.vectorResource(AppIcons.BugReport),
+                    )
                 },
-                Entry("aerluc", "github developer aerluc") {
-                    DeveloperCard("aerluc", "https://avatars.githubusercontent.com/u/122277259?v=4", "https://github.com/aerluc")
+                Entry("Show welcome overlay", "welcome intro overlay first launch zura") {
+                    NavRow(
+                        "Show welcome overlay",
+                        { com.opentune.data.Welcome.showAgain() },
+                        summary = "Display the ZURA welcome overlay on Home",
+                        icon = ImageVector.vectorResource(AppIcons.WavingHand),
+                    )
                 },
-                Entry("Export diagnostics", "log share troubleshooting bug report") {
-                    NavRow("Export diagnostics", {
-                        scope.launch {
-                            val log = LogExport.recent()
-                            val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-                                .putExtra(Intent.EXTRA_SUBJECT, com.opentune.i18n.Tr.f("ZURA {0} log", BuildConfig.VERSION_NAME))
-                                .putExtra(Intent.EXTRA_TEXT, log)
-                            context.startActivity(Intent.createChooser(send, "Share log"))
-                        }
-                    }, summary = "Share this app's recent log for troubleshooting", icon = ImageVector.vectorResource(AppIcons.BugReport))
+                Entry("ZURA", "updates version ngoprek digital") {
+                    SettingRow("ZURA", summary = "Ngoprek Digital · ${BuildConfig.VERSION_NAME} · Independent build")
                 },
                 Entry("Show stats for nerds", "codec bitrate sample rate debug") {
                     ToggleRow("Show stats for nerds", ui.statsForNerds, { v -> AppSettings.updateUi { it.copy(statsForNerds = v) } }, summary = "Codec, bitrate and sample rate under the seek bar", icon = ImageVector.vectorResource(AppIcons.Info))
                 },
             ),
         ),
-    )
+    ).also {
+        if (showOpenSourceLegal) {
+            ZuraOpenSourceLegalDialog(
+                upstreamGithub = links.github,
+                onDismiss = { showOpenSourceLegal = false },
+                onViewFullLicenses = { showOpenSourceLegal = false; showLicenses = true },
+                onViewContributors = { showOpenSourceLegal = false; contributorsOpen = true },
+            )
+        }
+        if (showTechnicalInfo) {
+            ZuraTechnicalInfoDialog(
+                audioSummary = outputSummary(context, pb.floatOutput),
+                onDismiss = { showTechnicalInfo = false },
+                onExportDiagnostics = {
+                    showTechnicalInfo = false
+                    scope.launch {
+                        val log = LogExport.recent()
+                        val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                            .putExtra(Intent.EXTRA_SUBJECT, com.opentune.i18n.Tr.f("ZURA {0} log", BuildConfig.VERSION_NAME))
+                            .putExtra(Intent.EXTRA_TEXT, log)
+                        context.startActivity(Intent.createChooser(send, "Share log"))
+                    }
+                },
+            )
+        }
+    }
 }
 
 /**
@@ -2211,36 +2236,111 @@ private fun BitPerfectSheet(mode: com.opentune.data.settings.BitPerfectOutput, o
 private fun ZuraAboutCard() {
     val zura = com.opentune.ui.theme.LocalZuraColors.current
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         androidx.compose.foundation.Image(
             androidx.compose.ui.res.painterResource(com.opentune.R.drawable.zura_symbol_color),
             contentDescription = "ZURA",
-            modifier = Modifier.size(56.dp),
+            modifier = Modifier.size(60.dp),
         )
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
                 "ZURA ${BuildConfig.VERSION_NAME}",
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = zura.textPrimary,
             )
             Text(
-                "By Ngoprek Digital · Optical Glass Edition",
+                "By Ngoprek Digital",
                 style = MaterialTheme.typography.bodyMedium,
-                color = zura.navActive,
+                color = zura.accentText,
                 fontWeight = FontWeight.Medium,
             )
             Text(
-                "Package ${BuildConfig.APPLICATION_ID} · Derived from NepTune under GNU GPL-3.0",
+                "Your music, in a new light.",
                 style = MaterialTheme.typography.bodySmall,
                 color = zura.textSecondary,
                 modifier = Modifier.padding(top = 2.dp),
             )
         }
     }
+}
+
+/** Dedicated Open Source & Legal compliance dialog preserving GPL-3.0 and upstream attribution. */
+@Composable
+private fun ZuraOpenSourceLegalDialog(
+    upstreamGithub: String,
+    onDismiss: () -> Unit,
+    onViewFullLicenses: () -> Unit,
+    onViewContributors: () -> Unit,
+) {
+    val context = LocalContext.current
+    com.opentune.ui.components.FloatingDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Open source & legal") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    "ZURA is developed and maintained by Ngoprek Digital (github.com/dandisetiawanco/zura) and distributed under the GNU General Public License v3.0.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    "Upstream attribution: ZURA builds upon open-source foundations from the NepTune / OpenTune project (original authors justshivv, aerluc, and community contributors). Synchronized lyrics attribution includes LRCLIB and supported community lyric providers. Additional components include AndroidX Media3, Compose, and TDLib.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    NavRow("View GPL-3.0 & third-party licenses", onViewFullLicenses, icon = ImageVector.vectorResource(AppIcons.Article))
+                    NavRow(
+                        "ZURA source repository",
+                        { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, "https://github.com/dandisetiawanco/zura".toUri())) } },
+                        summary = "github.com/dandisetiawanco/zura",
+                        icon = ImageVector.vectorResource(AppIcons.Code),
+                    )
+                    NavRow(
+                        "Upstream NepTune repository",
+                        { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, upstreamGithub.toUri())) } },
+                        summary = upstreamGithub.removePrefix("https://").trimEnd('/'),
+                        icon = ImageVector.vectorResource(AppIcons.OpenInNew),
+                    )
+                    NavRow("Upstream contributors", onViewContributors, icon = ImageVector.vectorResource(AppIcons.People))
+                }
+            }
+        },
+        confirmButton = {
+            com.opentune.ui.components.SheetButton("Close", onClick = onDismiss)
+        },
+    )
+}
+
+/** Secondary technical information and diagnostics dialog (kept separate from the main About card). */
+@Composable
+private fun ZuraTechnicalInfoDialog(
+    audioSummary: String,
+    onDismiss: () -> Unit,
+    onExportDiagnostics: () -> Unit,
+) {
+    com.opentune.ui.components.FloatingDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Technical information") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", style = MaterialTheme.typography.bodyMedium)
+                Text("Application ID: ${BuildConfig.APPLICATION_ID}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) · ${Build.MODEL}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Audio output: $audioSummary", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        dismissButton = {
+            com.opentune.ui.components.SheetButton("Export diagnostics", onClick = onExportDiagnostics)
+        },
+        confirmButton = {
+            com.opentune.ui.components.SheetButton("Close", onClick = onDismiss)
+        },
+    )
 }
 
 /** A card's own action, as plain centred text across the row: Sign out, Disconnect. */

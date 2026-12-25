@@ -1,4 +1,5 @@
-name: ZURA desktop candidates
+name: ZURA Multiplatform Desktop Build
+
 on:
   workflow_dispatch:
     inputs:
@@ -6,61 +7,121 @@ on:
         type: boolean
         default: false
         description: Only package the Windows installers
+      macos_arm64_only:
+        type: boolean
+        default: false
+        description: Only package the macOS Apple Silicon DMG
   pull_request:
     paths: ["web/**", ".github/workflows/electron-desktop.yml"]
+
 permissions:
   contents: read
+
 jobs:
   build:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.windows_only && '[{"os":"windows-latest","name":"windows"}]' || '[{"os":"windows-latest","name":"windows"},{"os":"macos-latest","name":"macos"},{"os":"ubuntu-latest","name":"linux"}]') }}
+        include: ${{ fromJSON(inputs.windows_only && '[{"os":"windows-latest","name":"windows","arch":"x64,arm64"}]' || (inputs.macos_arm64_only && '[{"os":"macos-15","name":"macos-arm64","arch":"arm64"}]' || '[{"os":"macos-15","name":"macos-arm64","arch":"arm64"},{"os":"macos-15-intel","name":"macos-intel","arch":"x64"},{"os":"windows-latest","name":"windows","arch":"x64,arm64"}]')) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      # The installers carry the app's version, whatever package.json says.
-      - name: Version
+
+      - name: Sync version from Android release
+        id: ver
         shell: bash
         run: |
           v="$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts | head -n 1)"
           node -e "const f='web/desktop/package.json',p=JSON.parse(require('fs').readFileSync(f,'utf8'));p.version=process.argv[1];require('fs').writeFileSync(f,JSON.stringify(p,null,2)+'\n')" "$v"
-          echo "Building ZURA $v"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "Building ZURA $v on ${{ matrix.os }} (${{ matrix.name }})"
+
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: '22'
+
       - uses: pnpm/action-setup@v4
         with:
           package_json_file: web/package.json
+
       - run: pnpm install --frozen-lockfile
         working-directory: web
-      - run: pnpm --filter @opentune/desktop typecheck && pnpm --filter @opentune/desktop test
+
+      - run: pnpm --filter @opentune/app typecheck && pnpm --filter @opentune/desktop typecheck && pnpm --filter @opentune/desktop test
         working-directory: web
-      - run: pnpm --filter @opentune/desktop dist
+
+      - name: Build renderer and desktop main
+        run: pnpm --filter @opentune/desktop build
         working-directory: web
+
+      - name: Package macOS Apple Silicon DMG
+        if: matrix.name == 'macos-arm64'
+        working-directory: web/desktop
+        shell: bash
         env:
-          # Unsigned builds: no signing identity is looked for.
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-      - name: Check Windows installer headers and name artifacts
-        if: runner.os == 'Windows'
-        shell: pwsh
         run: |
+          set -euo pipefail
+          v="${{ steps.ver.outputs.version }}"
+          npx electron-builder --mac dir --arm64 --publish never
+          file release/mac-arm64/ZURA.app/Contents/MacOS/ZURA | grep -q "arm64"
+          codesign --force --deep --sign - release/mac-arm64/ZURA.app
+          codesign --verify --deep --strict release/mac-arm64/ZURA.app
+          STAGE=$(mktemp -d)
+          cp -a release/mac-arm64/ZURA.app "$STAGE/ZURA.app"
+          ln -s /Applications "$STAGE/Applications"
+          hdiutil create -volname "ZURA $v" -srcfolder "$STAGE" -ov -format UDZO "release/ZURA-${v}-macos-arm64.dmg"
+          rm -rf "$STAGE"
+          (cd release && shasum -a 256 "ZURA-${v}-macos-arm64.dmg" > "ZURA-${v}-macos-arm64.dmg.sha256")
+
+      - name: Package macOS Intel DMG
+        if: matrix.name == 'macos-intel'
+        working-directory: web/desktop
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          set -euo pipefail
+          v="${{ steps.ver.outputs.version }}"
+          npx electron-builder --mac dir --x64 --publish never
+          file release/mac/ZURA.app/Contents/MacOS/ZURA | grep -q "x86_64"
+          codesign --force --deep --sign - release/mac/ZURA.app
+          codesign --verify --deep --strict release/mac/ZURA.app
+          STAGE=$(mktemp -d)
+          cp -a release/mac/ZURA.app "$STAGE/ZURA.app"
+          ln -s /Applications "$STAGE/Applications"
+          hdiutil create -volname "ZURA $v" -srcfolder "$STAGE" -ov -format UDZO "release/ZURA-${v}-macos-intel.dmg"
+          rm -rf "$STAGE"
+          (cd release && shasum -a 256 "ZURA-${v}-macos-intel.dmg" > "ZURA-${v}-macos-intel.dmg.sha256")
+
+      - name: Package Windows x64 and ARM64 NSIS installers
+        if: runner.os == 'Windows'
+        working-directory: web/desktop
+        shell: pwsh
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          npx electron-builder --win nsis --x64 --arm64 --publish never
           foreach ($arch in 'x64', 'arm64') {
-            $files = @(Get-ChildItem "web/desktop/release/ZURA-*-win-$arch.exe")
+            $files = @(Get-ChildItem "release/ZURA-*-win-$arch.exe")
             if ($files.Count -ne 1) { throw "Missing or ambiguous $arch installer" }
             $stream = $files[0].OpenRead()
             try {
-              if ($stream.ReadByte() -ne 77 -or $stream.ReadByte() -ne 90) { throw "Invalid executable" }
+              if ($stream.ReadByte() -ne 77 -or $stream.ReadByte() -ne 90) { throw "Invalid PE executable header" }
             } finally { $stream.Dispose() }
-            Rename-Item $files[0].FullName "ZURA-Windows-$arch-Setup.exe"
+            $target = "ZURA-$v-windows-$arch.exe"
+            Move-Item -Force $files[0].FullName "release/$target"
+            $hash = (Get-FileHash "release/$target" -Algorithm SHA256).Hash.ToLower()
+            "$hash  $target" | Out-File -Encoding ascii "release/$target.sha256"
           }
+
       - uses: actions/upload-artifact@v4
         with:
           name: ZURA-desktop-${{ matrix.name }}
           path: |
-            web/desktop/release/*.exe
-            web/desktop/release/*.dmg
-            web/desktop/release/*.AppImage
-            web/desktop/release/*.deb
+            web/desktop/release/ZURA-*.exe
+            web/desktop/release/ZURA-*.dmg
+            web/desktop/release/ZURA-*.sha256
           if-no-files-found: error

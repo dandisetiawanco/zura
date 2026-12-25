@@ -1,34 +1,37 @@
-> Historical Android baseline at `09e2d932`. Results below predate the Optical Blue changes.
+# ZURA 4.0.0 Known Limitations & Signing Requirements
 
-# ZURA 2.0 Known Issues & Pending Hardware Verification
-
-This list records genuine open items and unverified hardware areas transparently. No unmeasured claims are made.
+This document transparently tracks genuine platform limitations, signing requirements, and pending hardware verification for ZURA 4.0.0 (ZURA Flow).
 
 ---
 
-## 1. Pending Physical Device Verification (POCO X6 5G)
+## 1. macOS Code Signing & Apple Notarization
 
-- **Status:** **Blocked (awaiting physical device connection & user install approval)**
-- **What still needs hardware testing on POCO X6 5G (Snapdragon 7s Gen 2, 12 GB RAM, AMOLED 120 Hz, HyperOS):**
-  - Actual 120 Hz vs 60 Hz frame pacing (`gfxinfo` framestats), GPU shader cost across `Performance` / `Balanced` / `Ultra` Liquid Glass modes, RAM footprint, and battery drain during background playback.
-  - Lockscreen MediaSession controls, Bluetooth headset buttons & audio focus transitions, USB DAC bit-perfect output, picture-in-picture video, and HyperOS gesture navigation / cutout insets.
-  - Side-by-side coexistence verification with original NepTune installed.
+- **Current state:** `ZURA.app`, `ZURA-4.0.0-macos-intel.dmg`, and `ZURA-4.0.0-macos-arm64.dmg` are validly **ad-hoc signed** (`codesign --verify --deep --strict` passes) because no Apple Developer ID Application certificate is installed on the build host.
+- **User impact:** On first launch on another Mac, macOS Gatekeeper will warn that the app is from an unidentified developer until opened via Finder right-click -> **Open** or approved in **System Settings -> Privacy & Security**. Never disable Gatekeeper or SIP.
+- **To enable full Developer ID distribution:** Configure `Developer ID Application` certificate, Apple ID / App Store Connect API credentials, and `notarytool` stapling in local or GitHub Actions release secrets.
 
-## 2. Live Third-Party Provider & OAuth Flows Under `com.ngoprek.zura`
+## 2. Apple Silicon macOS Runtime Verification
 
-- **Status:** **Not yet verified on physical hardware**
-- YouTube Music unauthenticated discovery, live stream playback, and synced lyrics were verified live on the Android 14 emulator.
-- Authenticated account flows (YouTube Music sign-in/cookie refresh, Telegram via TDLib `libtdjsonjava.so`, Spotify Canvas/mixes, Discord presence, Last.fm, ListenBrainz, and Subsonic servers) and deep-link chooser routing under the new `com.ngoprek.zura` application ID and local release signing key should be validated interactively on device.
-- `LASTFM_API_KEY`, `LASTFM_API_SECRET`, and `DISCORD_APP_ID` are not bundled in public source; build owners who want built-in Last.fm mobile auth or Discord Rich Presence must supply those environment variables at build time.
+- `ZURA-4.0.0-macos-intel.dmg` was built, installed into `/Applications/ZURA.app`, and functionally tested live on an Intel MacBook Pro 13-inch (2019, Core i5, 8 GB RAM, macOS Sequoia 15.8.4).
+- `ZURA-4.0.0-macos-arm64.dmg` contains a genuine `arm64` Mach-O executable verified structurally (`file`, `lipo -info`, `codesign --verify`) and packaged via Apple Silicon runner workflow, but interactive audio/UI runtime has not been tested on physical Apple Silicon hardware from this Intel machine.
 
-## 3. Network Security Config Cleartext Trade-Off
+## 3. Windows Packaging & Code Signing
 
-- `app/src/main/res/xml/network_security_config.xml` keeps `cleartextTrafficPermitted="true"` so users connecting to local LAN Subsonic/Navidrome servers (`http://192.168.x.x:4533`) are not broken. All built-in remote providers use HTTPS or MTProto. Restricting cleartext strictly to RFC1918/user-configured LAN endpoints is recommended for a future release.
+- Windows installers (`ZURA-4.0.0-windows-x64.exe` and `ZURA-4.0.0-windows-arm64.exe`) are compiled and packaged natively on `windows-latest` via `.github/workflows/electron-desktop.yml` (never cross-renamed from macOS or Android).
+- Installers are unsigned unless an Authenticode code-signing certificate is configured in CI secrets; Windows SmartScreen may display an unknown-publisher prompt on first install.
 
-## 4. Non-English Localization Coverage for New ZURA Strings
+## 4. iOS Signed IPA & TestFlight Distribution
 
-- Newly added ZURA 2.0 labels (`Liquid Glass`, `Ready for ZURA`, `Back to live`, `ZURA AMOLED`, `Open Downloads`, `Search music`, and `About ZURA` descriptions) are authored in English and fall back cleanly to English on non-English locales until translated.
+- The native SwiftUI iOS application (`ios/OpenTune` + `ios/OpenTuneCore`) builds cleanly for the iOS Simulator on Xcode 26.3 (`4.0.0`, build `52`, `com.ngoprek.zura`), launches on iOS 26.3 Simulator, and passes 84/84 `OpenTuneCore` Swift unit tests.
+- **What remains for TestFlight / App Store Connect:**
+  1. Enrolled Apple Developer Program membership (`DEVELOPMENT_TEAM` ID in `ios/project.yml`).
+  2. Registered App ID `com.ngoprek.zura` with Background Audio capability.
+  3. Apple Distribution certificate and App Store provisioning profile.
+  4. `xcodebuild archive` -> `xcodebuild -exportArchive` to produce a signed `.ipa`, uploaded via `xcrun altool` / `notarytool` / Xcode Organizer to App Store Connect for TestFlight.
+- No unsigned or fabricated `.ipa` is attached to the GitHub Release.
 
-## 5. Multi-ABI Local TDLib Builds
+## 5. Android Network Security & Provider Credentials
 
-- Only `arm64-v8a` TDLib (`third_party/tdlib/out/jniLibs/arm64-v8a/libtdjsonjava.so`) was compiled on the 8 GB Intel Mac host to target the POCO X6 deliverable cleanly. Building a universal or multi-ABI release locally requires also compiling `armeabi-v7a` and `x86_64` via `bash third_party/tdlib/build-android.sh --jobs 2 armeabi-v7a x86_64` (handled automatically in CI).
+- `app/src/main/res/xml/network_security_config.xml` allows cleartext HTTP for local LAN Subsonic/Navidrome servers (`http://192.168.x.x:4533`); all built-in remote providers use HTTPS or MTProto.
+- Optional third-party API keys (`LASTFM_API_KEY`, `LASTFM_API_SECRET`, `DISCORD_APP_ID`) are never committed to source; users can supply their own or configure them at build time.
+- Newly authored ZURA V4 strings default to English where non-English translations are not yet contributed.

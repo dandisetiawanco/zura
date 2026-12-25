@@ -20,20 +20,20 @@ export interface Appearance {
   pageTone: 'auto' | 'dark' | 'light';
 }
 export const DEFAULT_APPEARANCE: Appearance = {
-  mode: 'system', accent: '#0866ff', pureBlack: true, artworkColors: true,
-  playerBackground: 'mesh', playerStyle: 'classic', motion: true, homeGlow: false, pageTone: 'auto',
+  mode: 'system', accent: '#0866ff', pureBlack: false, artworkColors: true,
+  playerBackground: 'mesh', playerStyle: 'classic', motion: true, homeGlow: true, pageTone: 'auto',
 };
 export function appearanceOf(value: unknown): Appearance {
   const v = (value && typeof value === 'object' ? value : {}) as Partial<Appearance>;
   return {
     mode: ['system', 'light', 'dark'].includes(v.mode ?? '') ? v.mode! : DEFAULT_APPEARANCE.mode,
     accent: ACCENTS.some(([, color]) => color === v.accent) ? v.accent! : DEFAULT_APPEARANCE.accent,
-    pureBlack: typeof v.pureBlack === 'boolean' ? v.pureBlack : true,
+    pureBlack: typeof v.pureBlack === 'boolean' ? v.pureBlack : false,
     artworkColors: typeof v.artworkColors === 'boolean' ? v.artworkColors : true,
     playerBackground: ['mesh', 'gradient', 'echo'].includes(v.playerBackground ?? '') ? v.playerBackground! : 'mesh',
     playerStyle: PLAYER_STYLES.includes(v.playerStyle!) ? v.playerStyle! : 'classic',
     motion: typeof v.motion === 'boolean' ? v.motion : true,
-    homeGlow: typeof v.homeGlow === 'boolean' ? v.homeGlow : false,
+    homeGlow: typeof v.homeGlow === 'boolean' ? v.homeGlow : true,
     pageTone: ['auto', 'dark', 'light'].includes(v.pageTone ?? '') ? v.pageTone! : 'auto',
   };
 }

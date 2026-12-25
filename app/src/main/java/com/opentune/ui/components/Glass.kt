@@ -308,7 +308,11 @@ fun Modifier.glass(
     val explicitTint = tint != Color.Unspecified
     val resolvedBase = if (explicitTint && tint.alpha < 1f) tint else baseRoleFilm
     val faceColor = if (artworkTint != null && role != GlassRole.MIDNIGHT && role != GlassRole.PORCELAIN) {
-        lerp(resolvedBase.copy(alpha = 1f), artworkTint.copy(alpha = 1f), if (dark) 0.18f else 0.12f)
+        val blend = when (role) {
+            GlassRole.OPTICAL_SLAB, GlassRole.SAPPHIRE -> 0.42f
+            else -> if (dark) 0.18f else 0.12f
+        }
+        lerp(resolvedBase.copy(alpha = 1f), artworkTint.copy(alpha = 1f), blend)
             .copy(alpha = resolvedBase.alpha)
     } else resolvedBase
     val filmAlpha = if (explicitTint && tint.alpha < 1f) {
@@ -508,8 +512,8 @@ fun Modifier.glass(
     val base = this.clip(shape)
     val filled = if (haze == null || !sample) {
         val solidBack = when (role) {
-            GlassRole.OPTICAL_SLAB -> Color(0x9E061B44)
-            GlassRole.SAPPHIRE -> Color(0xC905173B)
+            GlassRole.OPTICAL_SLAB -> if (artworkTint != null) lerp(Color(0xFF061B44), artworkTint.copy(alpha = 1f), 0.45f).copy(alpha = 0.64f) else Color(0x9E061B44)
+            GlassRole.SAPPHIRE -> if (artworkTint != null) lerp(Color(0xFF05173B), artworkTint.copy(alpha = 1f), 0.42f).copy(alpha = 0.78f) else Color(0xC905173B)
             GlassRole.CRYSTAL, GlassRole.LENS -> if (dark) Color(0xDF07193B) else Color(0xEAF5F9FF)
             GlassRole.FROST, GlassRole.PORCELAIN -> if (dark) Color(0xD6081834) else Color(0xE0F6FAFF)
             else -> MaterialTheme.colorScheme.surfaceContainerHigh

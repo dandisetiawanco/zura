@@ -8,12 +8,14 @@ import {
   ipcMain,
   Menu,
   nativeImage,
+  nativeTheme,
   protocol,
   screen,
   session as sessions,
   shell,
   Tray,
   type IpcMainInvokeEvent,
+  type MenuItemConstructorOptions,
   type Session,
 } from 'electron';
 import { isBridgeRequest, errorResponse, type BridgeEvent } from '@opentune/shared/bridge';
@@ -42,6 +44,15 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 app.setName('ZURA');
+if (process.platform === 'darwin') {
+  app.setAboutPanelOptions({
+    applicationName: 'ZURA',
+    applicationVersion: app.getVersion(),
+    version: '52',
+    copyright: 'Ngoprek Digital · GPL-3.0',
+    credits: 'ZURA Flow V4 — Built by Ngoprek Digital on open-source software (GPL-3.0).',
+  });
+}
 
 const RENDERER = join(__dirname, '..', 'renderer');
 const PRELOAD = join(__dirname, '..', 'preload', 'index.cjs');
@@ -166,6 +177,7 @@ if (!app.requestSingleInstanceLock()) {
     });
 
     window = createWindow(session, data);
+    installAppMenu();
     tray = createTray();
 
     app.on('before-quit', () => {
@@ -225,24 +237,37 @@ if (!app.requestSingleInstanceLock()) {
         const a = d.workArea;
         return saved.x! < a.x + a.width - 100 && saved.x! + saved.width > a.x + 100 && saved.y! >= a.y - 20 && saved.y! < a.y + a.height - 100;
       });
+    const isMac = process.platform === 'darwin';
+    const isWin = process.platform === 'win32';
+    const darkBg = '#080C14';
+    const lightBg = '#F4F8FF';
+    const surfaceBg = () => (nativeTheme.shouldUseDarkColors ? darkBg : lightBg);
+
     const win = new BrowserWindow({
       width: saved.width,
       height: saved.height,
       ...(visible && { x: saved.x, y: saved.y }),
-      minWidth: 380,
+      minWidth: 420,
       minHeight: 560,
       show: false,
       title: 'ZURA',
-      backgroundColor: '#000000',
+      backgroundColor: isMac ? '#00000000' : surfaceBg(),
       icon: ICON,
-      autoHideMenuBar: true,
+      autoHideMenuBar: !isMac,
+      ...(isMac && {
+        vibrancy: 'under-window' as const,
+        visualEffectState: 'followWindow' as const,
+      }),
+      ...(isWin && {
+        backgroundMaterial: 'mica' as const,
+      }),
       // No system title bar: the page runs to the top edge, as a Mac window's does. macOS keeps
       // its own close, minimise and zoom lights, set in the page's top strip; on Windows and
       // Linux the page draws the same three (web/app/src/shell/TitleBar.tsx). Windows keeps
       // its resize edges, Snap and shadow with a hidden title bar; Linux goes frameless.
       ...(process.platform === 'linux'
         ? { frame: false }
-        : { titleBarStyle: 'hidden' as const, ...(process.platform === 'darwin' && { trafficLightPosition: { x: 16, y: 13 } }) }),
+        : { titleBarStyle: 'hidden' as const, ...(isMac && { trafficLightPosition: { x: 16, y: 13 } }) }),
       webPreferences: {
         session,
         preload: PRELOAD,
@@ -259,6 +284,13 @@ if (!app.requestSingleInstanceLock()) {
     });
     if (saved.maximized) win.maximize();
     win.once('ready-to-show', () => win.show());
+    if (!isMac) {
+      const syncThemeBg = () => {
+        if (!win.isDestroyed()) win.setBackgroundColor(surfaceBg());
+      };
+      nativeTheme.on('updated', syncThemeBg);
+      win.once('closed', () => nativeTheme.off('updated', syncThemeBg));
+    }
 
     const remember = () => {
       if (win.isDestroyed() || win.isMinimized()) return;
@@ -321,6 +353,88 @@ if (!app.requestSingleInstanceLock()) {
 
     void win.loadURL(`${APP_ORIGIN}/index.html`);
     return win;
+  }
+
+  function sendCommand(name: string): void {
+    if (!window || window.isDestroyed()) return;
+    window.webContents.send('desktop:command', name);
+  }
+
+  function installAppMenu(): void {
+    const isMac = process.platform === 'darwin';
+    const cmd = (name: string) => () => {
+      showWindow();
+      sendCommand(name);
+    };
+    const template: MenuItemConstructorOptions[] = [
+      ...(isMac
+        ? [
+            {
+              label: 'ZURA',
+              submenu: [
+                { role: 'about' as const, label: 'About ZURA' },
+                { type: 'separator' as const },
+                { label: 'Settings…', accelerator: 'CmdOrCtrl+,', click: cmd('nav-settings') },
+                { type: 'separator' as const },
+                { role: 'services' as const },
+                { type: 'separator' as const },
+                { role: 'hide' as const, label: 'Hide ZURA' },
+                { role: 'hideOthers' as const },
+                { role: 'unhide' as const },
+                { type: 'separator' as const },
+                { role: 'quit' as const, label: 'Quit ZURA' },
+              ],
+            },
+          ]
+        : []),
+      {
+        label: 'Edit',
+        submenu: [
+          { role: 'undo' },
+          { role: 'redo' },
+          { type: 'separator' },
+          { role: 'cut' },
+          { role: 'copy' },
+          { role: 'paste' },
+          { role: 'selectAll' },
+        ],
+      },
+      {
+        label: 'View',
+        submenu: [
+          { label: 'Home', accelerator: 'CmdOrCtrl+1', click: cmd('nav-home') },
+          { label: 'Podcasts', accelerator: 'CmdOrCtrl+2', click: cmd('nav-podcasts') },
+          { label: 'Library', accelerator: 'CmdOrCtrl+3', click: cmd('nav-library') },
+          { label: 'Search', accelerator: 'CmdOrCtrl+F', click: cmd('nav-search') },
+          { type: 'separator' },
+          { label: 'Toggle Sidebar', accelerator: 'CmdOrCtrl+\\', click: cmd('toggle-sidebar') },
+          { label: 'Now Playing', accelerator: 'CmdOrCtrl+Shift+P', click: cmd('toggle-fullscreen-player') },
+          { type: 'separator' },
+          { role: 'reload' },
+          { role: 'togglefullscreen' },
+        ],
+      },
+      {
+        label: 'Playback',
+        submenu: [
+          { label: 'Play / Pause', click: () => sendCommand('play-pause') },
+          { label: 'Next Track', click: () => sendCommand('next') },
+          { label: 'Previous Track', click: () => sendCommand('previous') },
+          { type: 'separator' },
+          { label: 'Lyrics', accelerator: 'CmdOrCtrl+L', click: cmd('toggle-lyrics') },
+          { label: 'Queue', accelerator: 'CmdOrCtrl+U', click: cmd('toggle-queue') },
+        ],
+      },
+      {
+        label: 'Window',
+        submenu: [
+          { role: 'minimize' },
+          { role: 'zoom' },
+          ...(isMac ? [{ type: 'separator' as const }, { role: 'front' as const }] : [{ role: 'close' as const }]),
+        ],
+      },
+    ];
+    Menu.setApplicationMenu(Menu.buildFromTemplate(template));
   }
 
   function createTray(): Tray | null {

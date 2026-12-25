@@ -232,7 +232,7 @@ fun QueuePane(
     }
     var playedOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
 
-    LazyColumn(modifier, state = list, contentPadding = PaddingValues(bottom = 12.dp)) {
+    LazyColumn(modifier, state = list, contentPadding = PaddingValues(top = 4.dp, bottom = 28.dp)) {
         if (played.isNotEmpty()) {
             item(key = "played-label") {
                 Row(

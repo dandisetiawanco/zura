@@ -76,7 +76,7 @@ fun GroupLabel(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** A grouped optical glass surface holding related settings rows with subtle internal dividers. */
+/** A grouped translucent optical glass surface holding related settings rows with refined internal dividers. */
 @Composable
 fun GroupCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     // The Poster layout lists its rows straight on the page, with hairlines between, no card.
@@ -84,22 +84,30 @@ fun GroupCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.()
         Column(modifier.fillMaxWidth().padding(horizontal = 8.dp), content = content)
         return
     }
+    val zura = com.opentune.ui.theme.LocalZuraColors.current
     val shape = RoundedCornerShape(24.dp)
     Column(
         modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .glass(shape, touchResponse = false, role = GlassRole.FROST),
+            .glass(
+                shape,
+                tint = if (zura.isDark) androidx.compose.ui.graphics.Color(0x5C091834) else androidx.compose.ui.graphics.Color(0x5EF6FAFF),
+                touchResponse = false,
+                role = GlassRole.FROST,
+            ),
         content = content,
     )
 }
 
 @Composable
 fun RowDivider() {
+    val zura = com.opentune.ui.theme.LocalZuraColors.current
     HorizontalDivider(
-        modifier = Modifier.padding(start = 72.dp),
+        modifier = Modifier.padding(start = 72.dp, end = 16.dp),
         thickness = 0.75.dp,
-        color = if (posterLayout()) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.09f) else MaterialTheme.colorScheme.outlineVariant,
+        color = if (posterLayout()) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.09f)
+        else zura.divider.copy(alpha = if (zura.isDark) 0.42f else 0.56f),
     )
 }
 

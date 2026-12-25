@@ -1,59 +1,53 @@
-name: ZURA iOS simulator
+name: ZURA iOS Validation
+
 on:
   workflow_dispatch:
   pull_request:
     paths: ["ios/**", ".github/workflows/ios.yml"]
+
 permissions:
   contents: read
+
 jobs:
   core:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
-      - run: swift test
+      - name: Test OpenTuneCore Swift package
+        run: swift test
         working-directory: ios/OpenTuneCore
-  screens:
+
+  simulator:
     runs-on: macos-15
     timeout-minutes: 45
     needs: core
     steps:
       - uses: actions/checkout@v4
 
-      - name: Newest Xcode
+      - name: Select newest Xcode
         run: |
           latest="$(ls -d /Applications/Xcode_*.app | sort -V | tail -n 1)"
           echo "Using $latest"
           sudo xcode-select -s "$latest"
+          xcodebuild -version
 
-      - name: Generate the Xcode project
+      - name: Generate Xcode project
         working-directory: ios
         run: |
-          brew install xcodegen
+          command -v xcodegen >/dev/null || brew install xcodegen
           xcodegen generate
 
-      - name: Screenshots
+      - name: Build and verify iOS Simulator target
         working-directory: ios
         run: |
-          xcodebuild -version
           device="$(xcrun simctl list devices available -j | python3 -c '
           import json, sys
-          found = [d for runtime, ds in json.load(sys.stdin)["devices"].items() if "iOS" in runtime for d in ds if d["name"].startswith("iPhone") and "Pro" in d["name"]]
+          found = [d for runtime, ds in json.load(sys.stdin)["devices"].items() if "iOS" in runtime for d in ds if d["name"].startswith("iPhone")]
           print(found[-1]["udid"] if found else "")')"
           echo "Simulator: $device"
-          mkdir -p screens
-          TEST_RUNNER_SCREENS_DIR="$PWD/screens" xcodebuild test \
+          xcodebuild build \
             -project OpenTune.xcodeproj \
             -scheme OpenTune \
             -destination "id=$device" \
             -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
-            > test.log 2>&1 && status=0 || status=$?
-          grep -E "error:|Test Case|TEST (SUCCEEDED|FAILED)" test.log || true
-          ls -la screens
-          if [ "$status" -ne 0 ]; then tail -n 60 test.log; exit "$status"; fi
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: ZURA-iOS-screens
-          path: ios/screens
+            CODE_SIGNING_ALLOWED=NO

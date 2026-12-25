@@ -51,6 +51,18 @@ test('picks this system’s installer, and nothing it can’t install itself', (
   // Run from an unpacked folder: no installer fits.
   assert.equal(at({}), null);
   assert.equal(at({ platform: 'freebsd' }), null);
+
+  // V4 release naming convention.
+  const v4 = [
+    'ZURA-4.0.0-macos-intel.dmg',
+    'ZURA-4.0.0-macos-arm64.dmg',
+    'ZURA-4.0.0-windows-x64.exe',
+    'ZURA-4.0.0-windows-arm64.exe',
+  ].map(asset);
+  assert.equal(pickAsset(v4, { platform: 'darwin', arch: 'x64', execPath: '/Applications/ZURA.app' })?.asset.name, 'ZURA-4.0.0-macos-intel.dmg');
+  assert.equal(pickAsset(v4, { platform: 'darwin', arch: 'arm64', execPath: '/Applications/ZURA.app' })?.asset.name, 'ZURA-4.0.0-macos-arm64.dmg');
+  assert.equal(pickAsset(v4, { platform: 'win32', arch: 'x64', execPath: 'C:\\ZURA\\ZURA.exe' })?.asset.name, 'ZURA-4.0.0-windows-x64.exe');
+  assert.equal(pickAsset(v4, { platform: 'win32', arch: 'arm64', execPath: 'C:\\ZURA\\ZURA.exe' })?.asset.name, 'ZURA-4.0.0-windows-arm64.exe');
 });
 
 test('reads sha256sum output, text and binary mode', () => {

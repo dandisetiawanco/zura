@@ -317,7 +317,7 @@ export function FullScreenPlayer({ closing = false, onClosed }: { closing?: bool
       style={theater && playing && idle ? { cursor: 'none' } : undefined}
     >
       {appearance.playerBackground === 'mesh'
-        ? <MeshBackdrop artworkUrl={nowPlaying.artworkUrl} playing={false} />
+        ? <MeshBackdrop artworkUrl={nowPlaying.artworkUrl} playing={playing} />
         : <div className={`ot-player-backdrop ot-${appearance.playerBackground}`} style={{ '--cover-color': coverColor?.background ?? '#463231' } as React.CSSProperties} aria-hidden="true" />}
       <div className="ot-playing-from" data-morph-fade>
         {remote ? <>Playing on<br /><strong>{remote.name || 'another device'}</strong></> : <>Playing from<br /><strong>ZURA</strong></>}
@@ -357,7 +357,9 @@ export function FullScreenPlayer({ closing = false, onClosed }: { closing?: bool
       >
         <section
           className={
-            theater ? 'flex w-[min(720px,100%)] min-w-0 flex-col' : `flex w-(--art) min-w-0 flex-col${column ? ' max-md:order-2 max-md:w-full' : ''}`
+            theater
+              ? 'flex w-[min(720px,100%)] min-w-0 flex-col'
+              : `flex w-(--art) min-w-0 flex-col${!column ? ' ot-optical-slab' : ''}${column ? ' max-md:order-2 max-md:w-full' : ''}`
           }
           aria-label="Player"
         >
@@ -418,7 +420,7 @@ export function FullScreenPlayer({ closing = false, onClosed }: { closing?: bool
               </div>
               <span className="truncate type-title-3 text-secondary">
                 {artist && <Credits videoId={videoId} line={artist} artists={track?.artists ?? []} className={pageLink} />}
-                {artist && album?.name && ' — '}
+                {artist && album?.name && ' · '}
                 {album?.name && (
                   <PageLink
                     className={pageLink}
@@ -464,35 +466,40 @@ export function FullScreenPlayer({ closing = false, onClosed }: { closing?: bool
         )}
       </div>
 
-      {hasLyrics && (
+      <div className={`ot-player-dock${hidden}`} data-morph-fade role="toolbar" aria-label="Player views">
+        {hasLyrics && (
+          <button
+            type="button"
+            className="ot-player-dock-btn"
+            aria-label="Lyrics"
+            aria-pressed={showLyrics}
+            onClick={() => togglePanel('lyrics')}
+          >
+            {showLyrics ? <LyricsActiveIcon size={17} /> : <LyricsIcon size={17} />}
+            <span>Lyrics</span>
+          </button>
+        )}
         <button
-          data-morph-fade
-          className={`${corner} ot-toggle bottom-5 left-5 aria-pressed:text-primary`}
-          aria-label="Lyrics"
-          aria-pressed={showLyrics}
-          onClick={() => togglePanel('lyrics')}
+          type="button"
+          className="ot-player-dock-btn"
+          aria-label="Queue"
+          aria-pressed={showQueue}
+          onClick={() => togglePanel('queue')}
         >
-          {showLyrics ? <LyricsActiveIcon size={18} /> : <LyricsIcon size={18} />}
+          <UpNextIcon size={17} />
+          <span>Queue</span>
         </button>
-      )}
-      <button
-        data-morph-fade
-        className={`${corner} ot-toggle right-5 bottom-5 aria-pressed:text-primary`}
-        aria-label="Up Next"
-        aria-pressed={showQueue}
-        onClick={() => togglePanel('queue')}
-      >
-        <UpNextIcon size={18} />
-      </button>
-      <button
-        data-morph-fade
-        className={`${corner} ot-toggle right-15 bottom-5 aria-pressed:text-primary ${remote ? 'text-key' : ''}`}
-        aria-label="Devices"
-        aria-pressed={showDevices}
-        onClick={() => togglePanel('devices')}
-      >
-        <MonitorSmartphone size={18} />
-      </button>
+        <button
+          type="button"
+          className={`ot-player-dock-btn ${remote ? 'text-key' : ''}`}
+          aria-label="Devices"
+          aria-pressed={showDevices}
+          onClick={() => togglePanel('devices')}
+        >
+          <MonitorSmartphone size={17} />
+          <span>Devices</span>
+        </button>
+      </div>
     </div>
   );
 }

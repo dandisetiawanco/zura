@@ -113,4 +113,33 @@ class ZuraDesignTest {
         assertEquals(false, migratedV3.ui.artistPageTint)
         assertEquals(false, migratedV3.ui.solidSystemBars)
     }
+
+    @Test fun zuraFlowV4MigrationAndAdaptiveOpticalPaletteWorkCorrectly() {
+        val v3Saved = com.opentune.data.settings.AppSettings.json.parseToJsonElement(
+            """{"theme":{"zuraOpticalV3":true},"ui":{"radioTab":true,"podcasts":true,"countUsage":true,"welcome":"SEEN"}}""",
+        )
+        val migratedV4 = com.opentune.data.settings.AppSettings.json.decodeFromJsonElement(
+            com.opentune.data.settings.SettingsState.serializer(),
+            com.opentune.data.settings.migrateZuraFlowV4(v3Saved),
+        )
+        assertEquals(true, migratedV4.theme.zuraFlowV4)
+        assertEquals(false, migratedV4.ui.radioTab)
+        assertEquals(true, migratedV4.ui.podcasts)
+        assertEquals(false, migratedV4.ui.countUsage)
+        assertEquals(com.opentune.data.settings.WelcomeState.SEEN, migratedV4.ui.welcome)
+
+        // Crimson artwork produces deep burgundy optical tones (red channel leads blue channel).
+        val red = com.opentune.ui.components.adaptiveOpticalPalette(listOf(Color(0xFFC61A2C), Color(0xFFF2B63D)))
+        assertTrue("Crimson album dominant should be reddish", red.dominant.red > red.dominant.blue)
+        assertEquals(false, red.isNeutral)
+
+        // Emerald artwork produces green optical tones.
+        val green = com.opentune.ui.components.adaptiveOpticalPalette(listOf(Color(0xFF0E9F6E), Color(0xFF34D399)))
+        assertTrue("Emerald album dominant should be greenish", green.dominant.green > green.dominant.red)
+        assertEquals(false, green.isNeutral)
+
+        // Grayscale/neutral artwork falls back gracefully to refined neutral/sapphire tones.
+        val neutral = com.opentune.ui.components.adaptiveOpticalPalette(listOf(Color(0xFF606060), Color(0xFFA0A0A0)))
+        assertEquals(true, neutral.isNeutral)
+    }
 }

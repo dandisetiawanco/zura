@@ -124,7 +124,7 @@ test('discord: the activity, its timestamps and buttons', () => {
   assert.equal(a.assets.large_image, 'https://lh3.googleusercontent.com/abc=w512-h512');
   assert.deepEqual(
     a.buttons.map((b: { url: string }) => b.url),
-    ['https://music.youtube.com/watch?v=dQw4w9WgXcQ', 'https://justshivv.github.io/Opentune/'],
+    ['https://music.youtube.com/watch?v=dQw4w9WgXcQ', 'https://github.com/dandisetiawanco/zura'],
   );
   const custom = activityOf({ ...TRACK, playbackRate: 2 }, { ...OPTIONS, button1Text: 'Hear {song_name}', button2Text: 'https://example.com/me' }, false, now) as Record<string, any>;
   assert.equal(custom.type, undefined);

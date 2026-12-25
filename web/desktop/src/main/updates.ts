@@ -91,9 +91,11 @@ export function pickAsset(assets: ReleaseAsset[], host: Host): { asset: ReleaseA
   };
   switch (host.platform) {
     case 'win32':
-      return pick(`-win-${host.arch}.exe`, 'run');
-    case 'darwin':
-      return pick(`-mac-${host.arch}.dmg`, 'open');
+      return pick(`-windows-${host.arch}.exe`, 'run') ?? pick(`-win-${host.arch}.exe`, 'run');
+    case 'darwin': {
+      const macArch = host.arch === 'x64' ? 'intel' : host.arch;
+      return pick(`-macos-${macArch}.dmg`, 'open') ?? pick(`-mac-${host.arch}.dmg`, 'open');
+    }
     case 'linux': {
       if (host.appImage) return pick(`-linux-${host.arch === 'x64' ? 'x86_64' : host.arch}.AppImage`, 'replace-appimage');
       if (host.execPath.startsWith('/opt/')) return pick(`-linux-${host.arch === 'x64' ? 'amd64' : host.arch}.deb`, 'open');

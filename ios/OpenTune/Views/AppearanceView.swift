@@ -41,6 +41,19 @@ struct AppearanceView: View {
                 }
                 Toggle("Lyrics preview", isOn: $lyricsPreview)
             }
+            Section {
+                LabeledContent("Product", value: "ZURA 4.0.0 (ZURA Flow)")
+                LabeledContent("Publisher", value: "Ngoprek Digital")
+                LabeledContent("Bundle ID", value: "com.ngoprek.zura")
+                LabeledContent("License", value: "GNU GPL-3.0")
+                if let repoURL = URL(string: "https://github.com/dandisetiawanco/zura") {
+                    Link("Official GitHub Repository", destination: repoURL)
+                }
+            } header: {
+                Text("About ZURA")
+            } footer: {
+                Text("ZURA by Ngoprek Digital is free and open-source software licensed under GPL-3.0, preserving upstream copyright and source notices for NepTune and OpenTune contributors.")
+            }
         }
         .navigationTitle("Settings")
     }

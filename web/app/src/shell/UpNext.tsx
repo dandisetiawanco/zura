@@ -159,6 +159,7 @@ export function UpNext() {
   const upcoming = queue.map((entry, at) => ({ entry, at })).filter(({ at }) => at > index);
   const beforeAutoplay = upcoming.filter(({ at }) => at < autoplayAt);
   const afterAutoplay = upcoming.filter(({ at }) => at >= autoplayAt);
+  const currentTrack = queue[index]?.track ?? null;
   const playingFrom = queue[index]?.source?.title;
 
   const firstAt = upcoming[0]?.at ?? -1;
@@ -229,6 +230,20 @@ export function UpNext() {
         )}
       </div>
       {playingFrom && <p className="truncate px-5 pb-2 type-callout text-secondary">Playing from {playingFrom}</p>}
+      {currentTrack && (
+        <div className="ot-queue-current" aria-label="Now playing">
+          <span className="ot-queue-current-label">Now playing</span>
+          <div className="ot-queue-current-card">
+            <div className="size-11 flex-none">
+              <Artwork src={currentTrack.thumbnail} displayWidth={44} radius="var(--radius-artwork-small)" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate type-body-emphasized text-primary">{currentTrack.title}</p>
+              <p className="truncate type-callout text-secondary">{currentTrack.artists.map((a) => a.name).join(', ')}</p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {upcoming.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 pb-20 text-center type-callout text-secondary">
@@ -247,7 +262,7 @@ export function UpNext() {
               <h4 className="mx-2.5 mt-[18px] mb-0.5 flex items-center gap-1.5 type-callout-emphasized">
                 <InfinityIcon size={14} strokeWidth={2.4} /> AutoPlay
               </h4>
-              <p className="mx-2.5 mb-2 type-callout text-secondary">Similar music, from YouTube Music’s radio.</p>
+              <p className="mx-2.5 mb-2 type-callout text-secondary">Similar music keeps playing after these.</p>
               {rows(afterAutoplay)}
             </>
           )}

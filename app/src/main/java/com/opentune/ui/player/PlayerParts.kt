@@ -207,12 +207,15 @@ fun PlayerBackdrop(
     fullCoverArt: Boolean = true,
     /** How much of the full cover shows, read while drawing: it fades as the video's box grows out of it. */
     fullCoverAlpha: () -> Float = { 1f },
-    /** Calm deep optical environment when Pure Lyrics is showing. */
+    /** Calm deep optical environment when Liquid Lyrics Flow is showing. */
     lyricsMode: Boolean = false,
+    /** Diffused adaptive optical environment when Optical Queue is showing. */
+    queueMode: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val ui by com.opentune.data.settings.AppSettings.ui.collectAsState()
     val seed = rememberArtworkSeed(artworkUrl, keepLast = true)
+    val adaptiveOptical = com.opentune.ui.components.rememberAdaptiveOpticalPalette(artworkUrl)
     // With the setting on, the full-screen cover's own colour is the backdrop:
     // the cover fades into itself and the player reads as one surface.
     val matched = if (ui.coverColorBackground && fullCover) seed else null
@@ -232,9 +235,11 @@ fun PlayerBackdrop(
                     variant = when {
                         zura.isAmoled -> com.opentune.ui.components.OpticalVariant.AMOLED
                         lyricsMode -> com.opentune.ui.components.OpticalVariant.LYRICS
+                        queueMode -> com.opentune.ui.components.OpticalVariant.QUEUE
                         else -> com.opentune.ui.components.OpticalVariant.PLAYER
                     },
                     ambient = { null },
+                    adaptive = adaptiveOptical,
                     modifier = Modifier.matchParentSize(),
                 )
                 PlayerBackground.ECHO_GLOW -> EchoGlowBackground(animate && playing, Modifier.matchParentSize(), { tones.now().lights }, { tones.now().base })
@@ -1714,8 +1719,9 @@ fun MiniPlayer(
     val expressive = com.opentune.ui.theme.expressiveLook()
     val zura = com.opentune.ui.theme.LocalZuraColors.current
     val solid = MaterialTheme.colorScheme.surfaceContainerHigh
-    // Balanced optical crystal glass: refracts underlying artwork on GPU while keeping track metadata sharp.
-    val tint = if (expressive) solid else if (zura.isDark) Color(0x8C06193B) else Color(0xB8F1F7FF)
+    // Genuinely translucent optical glass: avoids milky white frosting in Light mode while keeping
+    // track metadata sharp over live GPU backdrop blur and refraction.
+    val tint = if (expressive) solid else if (zura.isDark) Color(0x6606193B) else Color(0x66EFF6FF)
     val replicaFace = if (expressive) solid else androidx.compose.ui.graphics.lerp(solid, if (colourFromCover) seed ?: solid else solid, 0.14f)
     val landing: Modifier = if (replica) Modifier else with(com.opentune.ui.components.PlayerMorph) { Modifier.miniLanding().hiddenWhilePulled() }
     if (inline) {
