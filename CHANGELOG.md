@@ -2,7 +2,7 @@
 
 All notable engineering, build, design, security, and verification changes for ZURA by Ngoprek Digital.
 
-## [Unreleased] — Complete Source-Level Technical Rebranding
+## [4.0.1] (Android versionCode 53) - Complete Source-Level Technical Rebranding
 
 - **Gradle / Android / KMP / Desktop (`com.ngoprek.zura`):** Migrated Kotlin/Java packages, namespaces, manifests, ProGuard rules, JNI C++ bindings (`libzura_audio.so`), themes (`Theme.Zura`, `Theme.ZuraTv`), application class (`ZuraApp`), and `rootProject.name = "ZURA"` across `app`, `core`, `shared`, `desktop`, `wear`, and `tv`.
 - **Upgrade & Data Compatibility:** Added `Lyrics` `@SerialName` disk-cache compatibility, `ZuraApp` WorkManager legacy `com.opentune.*` worker remap, legacy launcher shortcut action acceptance in `Links.kt`, and retained Compose Desktop keyring/upgrade identifiers.

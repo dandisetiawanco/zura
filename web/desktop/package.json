@@ -1,8 +1,8 @@
 {
   "name": "@zura/desktop",
   "productName": "ZURA",
-  "description": "ZURA 4.0.0 by Ngoprek Digital — Desktop music and podcast player for macOS, Windows, and Linux.",
-  "version": "4.0.0",
+  "description": "ZURA 4.0.1 by Ngoprek Digital — Desktop music and podcast player for macOS, Windows, and Linux.",
+  "version": "4.0.1",
   "private": true,
   "type": "module",
   "main": "dist/main/index.cjs",

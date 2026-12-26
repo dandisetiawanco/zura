@@ -11,8 +11,8 @@ packages:
     path: ZuraCore
 settings:
   base:
-    MARKETING_VERSION: "4.0.0"
-    CURRENT_PROJECT_VERSION: "52"
+    MARKETING_VERSION: "4.0.1"
+    CURRENT_PROJECT_VERSION: "53"
     SWIFT_VERSION: "5.0"
     DEVELOPMENT_TEAM: ""
 targets:

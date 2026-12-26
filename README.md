@@ -11,8 +11,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/dandisetiawanco/zura/releases/latest"><strong>Download ZURA 4.0.0</strong></a> ·
-  <a href="https://github.com/dandisetiawanco/zura/releases/download/v4.0.0/SHA256SUMS.txt">SHA-256 Checksums</a> ·
+  <a href="https://github.com/dandisetiawanco/zura/releases/latest"><strong>Download ZURA 4.0.1</strong></a> ·
+  <a href="https://github.com/dandisetiawanco/zura/releases/download/v4.0.1/SHA256SUMS.txt">SHA-256 Checksums</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="DESIGN_SYSTEM.md">Design System</a> ·
   <a href="KNOWN_ISSUES.md">Known Limitations</a>
@@ -38,20 +38,20 @@
 
 ---
 
-## Platform Availability & Direct Downloads (`v4.0.0`)
+## Platform Availability & Direct Downloads (`v4.0.1`)
 
-Always verify downloaded installers against [`SHA256SUMS.txt`](https://github.com/dandisetiawanco/zura/releases/download/v4.0.0/SHA256SUMS.txt) on the [v4.0.0 Release page](https://github.com/dandisetiawanco/zura/releases/tag/v4.0.0).
+Always verify downloaded installers against [`SHA256SUMS.txt`](https://github.com/dandisetiawanco/zura/releases/download/v4.0.1/SHA256SUMS.txt) on the [v4.0.1 Release page](https://github.com/dandisetiawanco/zura/releases/tag/v4.0.1). Previous [`v4.0.0` release assets](https://github.com/dandisetiawanco/zura/releases/tag/v4.0.0) remain preserved on GitHub Releases.
 
 | Platform | Architecture | Status | Direct Download |
 | --- | --- | --- | --- |
-| **Android** | ARM64 (`arm64-v8a`) — Recommended | **Available** | [ZURA-4.0.0-arm64-v8a-release.apk](https://github.com/dandisetiawanco/zura/releases/download/v4.0.0/ZURA-4.0.0-arm64-v8a-release.apk) |
-| **Android** | Universal (All ABIs) | **Available** | [ZURA-4.0.0-universal-release.apk](https://github.com/dandisetiawanco/zura/releases/download/v4.0.0/ZURA-4.0.0-universal-release.apk) |
-| **Android** | ARMv7 (`armeabi-v7a`) | **Available** | [ZURA-4.0.0-armeabi-v7a-release.apk](https://github.com/dandisetiawanco/zura/releases/download/v4.0.0/ZURA-4.0.0-armeabi-v7a-release.apk) |
-| **Android** | `x86_64` | **Available** | [ZURA-4.0.0-x86_64-release.apk](https://github.com/dandisetiawanco/zura/releases/download/v4.0.0/ZURA-4.0.0-x86_64-release.apk) |
-| **macOS** | Intel (`x86_64`) | **Available** *(ad-hoc signed)* | [ZURA-4.0.0-macos-intel.dmg](https://github.com/dandisetiawanco/zura/releases/download/v4.0.0/ZURA-4.0.0-macos-intel.dmg) |
-| **macOS** | Apple Silicon (`arm64`) | **Available** *(ad-hoc signed, Apple Silicon runner build)* | [ZURA-4.0.0-macos-arm64.dmg](https://github.com/dandisetiawanco/zura/releases/download/v4.0.0/ZURA-4.0.0-macos-arm64.dmg) |
-| **Windows** | `x64` (Windows 10 / 11) | **Available** *(unsigned NSIS installer)* | [ZURA-4.0.0-windows-x64.exe](https://github.com/dandisetiawanco/zura/releases/download/v4.0.0/ZURA-4.0.0-windows-x64.exe) |
-| **Windows** | `arm64` (Windows 10 / 11 ARM) | **Available** *(unsigned NSIS installer)* | [ZURA-4.0.0-windows-arm64.exe](https://github.com/dandisetiawanco/zura/releases/download/v4.0.0/ZURA-4.0.0-windows-arm64.exe) |
+| **Android** | ARM64 (`arm64-v8a`) — Recommended | **Available** | [ZURA-4.0.1-arm64-v8a-release.apk](https://github.com/dandisetiawanco/zura/releases/download/v4.0.1/ZURA-4.0.1-arm64-v8a-release.apk) |
+| **Android** | Universal (All ABIs) | **Available** | [ZURA-4.0.1-universal-release.apk](https://github.com/dandisetiawanco/zura/releases/download/v4.0.1/ZURA-4.0.1-universal-release.apk) |
+| **Android** | ARMv7 (`armeabi-v7a`) | **Available** | [ZURA-4.0.1-armeabi-v7a-release.apk](https://github.com/dandisetiawanco/zura/releases/download/v4.0.1/ZURA-4.0.1-armeabi-v7a-release.apk) |
+| **Android** | `x86_64` | **Available** | [ZURA-4.0.1-x86_64-release.apk](https://github.com/dandisetiawanco/zura/releases/download/v4.0.1/ZURA-4.0.1-x86_64-release.apk) |
+| **macOS** | Intel (`x86_64`) | **Available** *(ad-hoc signed)* | [ZURA-4.0.1-macos-intel.dmg](https://github.com/dandisetiawanco/zura/releases/download/v4.0.1/ZURA-4.0.1-macos-intel.dmg) |
+| **macOS** | Apple Silicon (`arm64`) | **Available** *(ad-hoc signed, Apple Silicon runner build)* | [ZURA-4.0.1-macos-arm64.dmg](https://github.com/dandisetiawanco/zura/releases/download/v4.0.1/ZURA-4.0.1-macos-arm64.dmg) |
+| **Windows** | `x64` (Windows 10 / 11) | **Available** *(unsigned NSIS installer)* | [ZURA-4.0.1-windows-x64.exe](https://github.com/dandisetiawanco/zura/releases/download/v4.0.1/ZURA-4.0.1-windows-x64.exe) |
+| **Windows** | `arm64` (Windows 10 / 11 ARM) | **Available** *(unsigned NSIS installer)* | [ZURA-4.0.1-windows-arm64.exe](https://github.com/dandisetiawanco/zura/releases/download/v4.0.1/ZURA-4.0.1-windows-arm64.exe) |
 | **iOS / iPadOS** | Native SwiftUI (`arm64` / Simulator) | **Pending Apple signing** *(source & simulator validated)* | Build from `ios/` in Xcode (TestFlight pending Apple Developer signing) |
 
 ---
@@ -69,17 +69,17 @@ Always verify downloaded installers against [`SHA256SUMS.txt`](https://github.co
 ## Installation Guides
 
 ### Android
-1. Download `ZURA-4.0.0-arm64-v8a-release.apk` (recommended for modern Android phones) or `ZURA-4.0.0-universal-release.apk` from [Releases](https://github.com/dandisetiawanco/zura/releases/latest).
+1. Download `ZURA-4.0.1-arm64-v8a-release.apk` (recommended for modern Android phones) or `ZURA-4.0.1-universal-release.apk` from [Releases](https://github.com/dandisetiawanco/zura/releases/latest).
 2. Verify the SHA-256 checksum against `SHA256SUMS.txt`.
 3. Tap the APK on your device and allow installation from your browser or file manager.
 
 ### macOS (Intel & Apple Silicon)
-1. Download `ZURA-4.0.0-macos-intel.dmg` (Intel Macs) or `ZURA-4.0.0-macos-arm64.dmg` (Apple Silicon M1/M2/M3/M4 Macs).
+1. Download `ZURA-4.0.1-macos-intel.dmg` (Intel Macs) or `ZURA-4.0.1-macos-arm64.dmg` (Apple Silicon M1/M2/M3/M4 Macs).
 2. Open the `.dmg` file and drag **ZURA.app** into **Applications**.
 3. **First-launch note:** Community builds without an Apple Developer ID certificate are ad-hoc signed and not Apple-notarized. On first launch, right-click **ZURA.app** in Applications and choose **Open** (or approve under **System Settings -> Privacy & Security**). Do not disable Gatekeeper or SIP.
 
 ### Windows 10 / 11
-1. Download `ZURA-4.0.0-windows-x64.exe` (standard 64-bit PCs) or `ZURA-4.0.0-windows-arm64.exe` (Windows on ARM) from [Releases](https://github.com/dandisetiawanco/zura/releases/latest).
+1. Download `ZURA-4.0.1-windows-x64.exe` (standard 64-bit PCs) or `ZURA-4.0.1-windows-arm64.exe` (Windows on ARM) from [Releases](https://github.com/dandisetiawanco/zura/releases/latest).
 2. Verify its SHA-256 checksum against `SHA256SUMS.txt` and run the NSIS installer.
 3. **First-launch note:** Community Windows builds are currently unsigned; Windows SmartScreen may show an unknown-publisher prompt until you click **More info -> Run anyway**.
 

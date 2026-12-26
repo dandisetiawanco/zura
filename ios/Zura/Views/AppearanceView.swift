@@ -42,7 +42,7 @@ struct AppearanceView: View {
                 Toggle("Lyrics preview", isOn: $lyricsPreview)
             }
             Section {
-                LabeledContent("Product", value: "ZURA 4.0.0 (ZURA Flow)")
+                LabeledContent("Product", value: "ZURA 4.0.1 (ZURA Flow)")
                 LabeledContent("Publisher", value: "Ngoprek Digital")
                 LabeledContent("Bundle ID", value: "com.ngoprek.zura")
                 LabeledContent("License", value: "GNU GPL-3.0")

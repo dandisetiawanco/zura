@@ -48,7 +48,7 @@ if (process.platform === 'darwin') {
   app.setAboutPanelOptions({
     applicationName: 'ZURA',
     applicationVersion: app.getVersion(),
-    version: '52',
+    version: '53',
     copyright: 'Ngoprek Digital · GPL-3.0',
     credits: 'ZURA Flow V4 — Built by Ngoprek Digital on open-source software (GPL-3.0).',
   });

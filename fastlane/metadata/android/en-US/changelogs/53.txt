@@ -1,0 +1,3 @@
+ZURA 4.0.1 (ZURA Flow):
+• Complete source-level technical rebranding to com.ngoprek.zura, @zura/*, ZuraCore, and libzura_audio.so across Android, Desktop, and iOS.
+• Seamless upgrade compatibility preserving existing user libraries, downloads, cached lyrics, preferences, launcher icons, and background tasks.

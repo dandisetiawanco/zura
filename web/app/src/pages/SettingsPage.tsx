@@ -400,10 +400,10 @@ export default function SettingsPage() {
             <section className={`${settingsUi.group}${isDesktop ? ' mt-5' : ''}`}>
               <div className={settingsUi.integrationPlain}>
                 <span className={settingsUi.rowText}>
-                  <span>ZURA 4.0.0 (ZURA Flow)</span>
+                  <span>ZURA 4.0.1 (ZURA Flow)</span>
                   <span className={settingsUi.rowDetail}>Product by Ngoprek Digital · Application ID com.ngoprek.zura</span>
                 </span>
-                <span className={settingsUi.value}>v4.0.0</span>
+                <span className={settingsUi.value}>v4.0.1</span>
               </div>
               <ExternalRow href="https://github.com/dandisetiawanco/zura" icon={<Glyph Icon={SiGithub} color="#24292f" />} title="Official repository" value="GitHub" />
               <ExternalRow href={config.androidAppUrl} icon={<Glyph Icon={Smartphone} color="#2fa84f" />} title="ZURA Releases" value="Downloads" />

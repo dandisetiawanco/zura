@@ -1,6 +1,6 @@
-# ZURA 4.0.0 Known Limitations & Signing Requirements
+# ZURA 4.0.x Known Limitations & Signing Requirements
 
-This document transparently tracks genuine platform limitations, signing requirements, and pending hardware verification for ZURA 4.0.0 (ZURA Flow).
+This document transparently tracks genuine platform limitations, signing requirements, and pending hardware verification for ZURA 4.0.x (ZURA Flow).
 
 ---
 
