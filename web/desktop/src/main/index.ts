@@ -22,6 +22,7 @@ import { isBridgeRequest, errorResponse, type BridgeEvent } from '@zura/shared/b
 import { DesktopBridge } from './bridge.ts';
 import { DiscordPresence } from './discord.ts';
 import { NO_GRANTS, type GrantState } from './grants.ts';
+import { migrateLegacyElectronPartition, ZURA_PARTITION } from './migration.ts';
 import { installNetRules } from './netRules.ts';
 import { APP_ORIGIN, SCHEME, serve } from './serve.ts';
 import { buildKeys, LastFm, NO_LASTFM, type LastFmFile } from './lastfm.ts';
@@ -72,7 +73,34 @@ if (!app.requestSingleInstanceLock()) {
     window.focus();
   };
 
-  app.on('second-instance', showWindow);
+  if (app.isPackaged) {
+    app.setAsDefaultProtocolClient('zura');
+  }
+
+  let pendingDeepLink: string | null = null;
+  const extractDeepLink = (argv: readonly string[]): string | null =>
+    argv.find((arg) => /^(?:zura|opentune):\/\//i.test(arg)) ?? null;
+
+  const forwardDeepLink = (rawUrl: string) => {
+    if (!/^(?:zura|opentune):\/\//i.test(rawUrl)) return;
+    showWindow();
+    if (!window || window.isDestroyed()) {
+      pendingDeepLink = rawUrl;
+      return;
+    }
+    window.webContents.send('desktop:command', `deeplink:${rawUrl}`);
+  };
+
+  app.on('open-url', (event, url) => {
+    event.preventDefault();
+    forwardDeepLink(url);
+  });
+
+  app.on('second-instance', (_event, commandLine) => {
+    showWindow();
+    const link = extractDeepLink(commandLine);
+    if (link) forwardDeepLink(link);
+  });
 
   /** Only https links leave the app, and they open in the listener's browser. */
   const openOutside = (url: string) => {
@@ -96,12 +124,26 @@ if (!app.requestSingleInstanceLock()) {
     session.on('will-download', (event) => event.preventDefault());
   }
 
-  // Retained internal Electron session partition name (`persist:neptune`) so upgrades
-  // preserve existing ZURA desktop users' cookies, IndexedDB library, and localStorage.
   async function start(): Promise<void> {
     const data = app.getPath('userData');
-    const session = sessions.fromPartition('persist:neptune');
+    const session = sessions.fromPartition(ZURA_PARTITION);
     session.protocol.handle(SCHEME, (request) => serve(RENDERER, request));
+    await migrateLegacyElectronPartition({
+      userData: data,
+      rendererDir: RENDERER,
+      zuraSession: session,
+      fromPartition: (name) => sessions.fromPartition(name),
+      createHiddenWindow: (targetSession) =>
+        new BrowserWindow({
+          show: false,
+          webPreferences: {
+            session: targetSession,
+            contextIsolation: true,
+            sandbox: true,
+            nodeIntegration: false,
+          },
+        }),
+    });
     installNetRules(session);
     lockDown(session);
     // The main process's own requests go the way the system's proxy settings say, as the page's do.
@@ -179,6 +221,11 @@ if (!app.requestSingleInstanceLock()) {
     });
 
     window = createWindow(session, data);
+    const startupLink = pendingDeepLink ?? extractDeepLink(process.argv);
+    if (startupLink) {
+      pendingDeepLink = null;
+      window.webContents.once('did-finish-load', () => forwardDeepLink(startupLink));
+    }
     installAppMenu();
     tray = createTray();
 

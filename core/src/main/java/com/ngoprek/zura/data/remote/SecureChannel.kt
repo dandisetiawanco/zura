@@ -32,12 +32,20 @@ internal class SecureChannel(
 
     private fun purpose(direction: String, seq: Long) = "remote/$direction/${hex(nonce)}/$seq"
 
+    /**
+     * The remote channel between an already-paired phone and TV has no version exchange, so it
+     * stays on pairing protocol version 1's associated data: a phone and a TV paired before the
+     * rename keep talking (docs/COMPATIBILITY.md). The per-session nonce and sequence number in
+     * [purpose] already bind every frame to this session and order.
+     */
+    private val version = PairingCrypto.LEGACY_VERSION
+
     fun send(message: RemoteMessage) = sendText(RemoteCodec.encode(message))
 
     /** A message as its text: also how a test plays a newer app's message this one doesn't know. */
     @Synchronized
     internal fun sendText(text: String) {
-        val packet = PairingCrypto.seal(key, text.toByteArray(UTF_8), purpose(outgoing, sent++))
+        val packet = PairingCrypto.seal(key, text.toByteArray(UTF_8), purpose(outgoing, sent++), version)
         out.writeInt(packet.size)
         out.write(packet)
         out.flush()
@@ -51,7 +59,7 @@ internal class SecureChannel(
         val size = data.readInt()
         require(size in MIN_FRAME..MAX_FRAME) { "frame of $size bytes" }
         val packet = ByteArray(size).also(data::readFully)
-        val clear = PairingCrypto.open(key, packet, purpose(incoming, received++))
+        val clear = PairingCrypto.open(key, packet, purpose(incoming, received++), version)
         return RemoteCodec.decode(String(clear, UTF_8))
     }
 

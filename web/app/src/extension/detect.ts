@@ -118,8 +118,10 @@ export function pingOver(chromiumExtensionId: string | undefined): Ping {
 
 // ---- "Seen before" ---------------------------------------------------------------
 
-const SEEN_KEY = 'neptune:extension-seen';
+const SEEN_KEY = 'zura:extension-seen';
+const LEGACY_SEEN_KEY = 'neptune:extension-seen';
 /** Set by the setup popup when it was finished (before this key existed): that visitor had the extension too. */
+const DONE_KEY = 'zura:allow-gate-done';
 const LEGACY_DONE_KEY = 'opentune:allow-gate-done';
 
 export interface SeenExtension {
@@ -131,12 +133,12 @@ export interface SeenExtension {
 /** The extension that last answered on this browser, if any. Names and versions only. */
 export function readSeen(): SeenExtension | null {
   try {
-    const raw = localStorage.getItem(SEEN_KEY);
+    const raw = localStorage.getItem(SEEN_KEY) ?? localStorage.getItem(LEGACY_SEEN_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<SeenExtension>;
       if (typeof parsed.version === 'string') return { version: parsed.version, browser: String(parsed.browser ?? ''), at: Number(parsed.at) || 0 };
     }
-    if (localStorage.getItem(LEGACY_DONE_KEY) === '1') return { version: '', browser: '', at: 0 };
+    if (localStorage.getItem(DONE_KEY) === '1' || localStorage.getItem(LEGACY_DONE_KEY) === '1') return { version: '', browser: '', at: 0 };
   } catch {
     /* Storage blocked: treated as a first visit. */
   }

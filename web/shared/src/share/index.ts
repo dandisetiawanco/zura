@@ -14,8 +14,23 @@ export const SHARE_KIND = 21422;
 /** How long a code is good for, as a TV's. */
 export const SHARE_TTL_MS = 120_000;
 
-const INFO = 'OpenTune share v1';
+/**
+ * The share protocol version. Version 2 is what new codes carry; version 1 stays readable so
+ * an extension and a page (or phone) from before the rename still meet. The version is written
+ * in the code (`w2|…`) and bound into the relay tag, the HKDF info and every packet's AAD, so a
+ * packet made for one version never opens under the other.
+ */
+export const SHARE_VERSION = 2;
+export const LEGACY_SHARE_VERSION = 1;
+export type ShareVersion = typeof SHARE_VERSION | typeof LEGACY_SHARE_VERSION;
+
+/** Version 1's labels are fixed wire constants from before the rename (docs/COMPATIBILITY.md). */
+const infoOf = (version: ShareVersion) => (version === LEGACY_SHARE_VERSION ? 'OpenTune share v1' : `ZURA share v${version}`);
+const tagPrefixOf = (version: ShareVersion) => (version === LEGACY_SHARE_VERSION ? 'opentune/share/' : `zura/share/v${version}/`);
 const enc = new TextEncoder();
+
+/** Which version an extension speaks, from what it said with its offer: none said means version 1. */
+export const shareVersionOf = (protocol: unknown): ShareVersion => (protocol === SHARE_VERSION ? SHARE_VERSION : LEGACY_SHARE_VERSION);
 
 export function toBase64Url(bytes: Uint8Array): string {
   let text = '';
@@ -29,19 +44,25 @@ export function fromBase64Url(text: string): Uint8Array {
   return Uint8Array.from(atob(padded), (c) => c.charCodeAt(0));
 }
 
-/** The code the phone scans: `opentune://pair/web#base64url("w1|expires|publicKey|take")`. */
-export function shareLink(publicKey: string, expires: number, take: readonly string[]): string {
-  return `opentune://pair/web#${toBase64Url(enc.encode(`w1|${expires}|${publicKey}|${take.join(',')}`))}`;
+/** The code the phone scans: `zura://pair/web#base64url("w2|expires|publicKey|take")`. */
+export function shareLink(publicKey: string, expires: number, take: readonly string[], version: ShareVersion = SHARE_VERSION): string {
+  return `zura://pair/web#${toBase64Url(enc.encode(`w${version}|${expires}|${publicKey}|${take.join(',')}`))}`;
 }
 
 /** What the relays index the exchange by; a hash, so it says nothing about the key. */
-export async function shareTag(publicKey: string): Promise<string> {
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(`opentune/share/${publicKey}`)));
+export async function shareTag(publicKey: string, version: ShareVersion = SHARE_VERSION): Promise<string> {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(`${tagPrefixOf(version)}${publicKey}`)));
   return Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
 }
 
 /** The AES-GCM key both ends arrive at: ECDH's x, then HKDF with both public keys (extension's first) as salt. */
-export async function shareKey(privateKey: CryptoKey, theirs: Uint8Array, extensionPublic: Uint8Array, phonePublic: Uint8Array): Promise<CryptoKey> {
+export async function shareKey(
+  privateKey: CryptoKey,
+  theirs: Uint8Array,
+  extensionPublic: Uint8Array,
+  phonePublic: Uint8Array,
+  version: ShareVersion = SHARE_VERSION,
+): Promise<CryptoKey> {
   if (theirs.length !== 65 || theirs[0] !== 4) throw new Error('Not a P-256 public key');
   const other = await crypto.subtle.importKey('raw', theirs as BufferSource, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
   const bits = await crypto.subtle.deriveBits({ name: 'ECDH', public: other }, privateKey, 256);
@@ -50,7 +71,7 @@ export async function shareKey(privateKey: CryptoKey, theirs: Uint8Array, extens
   salt.set(extensionPublic);
   salt.set(phonePublic, extensionPublic.length);
   return crypto.subtle.deriveKey(
-    { name: 'HKDF', hash: 'SHA-256', salt, info: enc.encode(INFO) },
+    { name: 'HKDF', hash: 'SHA-256', salt, info: enc.encode(infoOf(version)) },
     ikm,
     { name: 'AES-GCM', length: 256 },
     false,
@@ -58,11 +79,11 @@ export async function shareKey(privateKey: CryptoKey, theirs: Uint8Array, extens
   );
 }
 
-/** nonce (12) || ciphertext and tag, with "OpenTune share v1/<purpose>" as associated data. */
-export async function shareSeal(key: CryptoKey, plain: Uint8Array, purpose: string): Promise<Uint8Array> {
+/** nonce (12) || ciphertext and tag, with "ZURA share v2/<purpose>" (per version) as associated data. */
+export async function shareSeal(key: CryptoKey, plain: Uint8Array, purpose: string, version: ShareVersion = SHARE_VERSION): Promise<Uint8Array> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const sealed = new Uint8Array(
-    await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode(`${INFO}/${purpose}`) }, key, plain as BufferSource),
+    await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode(`${infoOf(version)}/${purpose}`) }, key, plain as BufferSource),
   );
   const all = new Uint8Array(12 + sealed.length);
   all.set(iv);
@@ -71,11 +92,11 @@ export async function shareSeal(key: CryptoKey, plain: Uint8Array, purpose: stri
 }
 
 /** Throws unless [packet] was sealed under [key] for [purpose]. */
-export async function shareOpen(key: CryptoKey, packet: Uint8Array, purpose: string): Promise<Uint8Array> {
+export async function shareOpen(key: CryptoKey, packet: Uint8Array, purpose: string, version: ShareVersion = SHARE_VERSION): Promise<Uint8Array> {
   if (packet.length < 29 || packet.length > 65536) throw new Error('Not a sealed packet');
   return new Uint8Array(
     await crypto.subtle.decrypt(
-      { name: 'AES-GCM', iv: packet.slice(0, 12), additionalData: enc.encode(`${INFO}/${purpose}`) },
+      { name: 'AES-GCM', iv: packet.slice(0, 12), additionalData: enc.encode(`${infoOf(version)}/${purpose}`) },
       key,
       packet.slice(12),
     ),

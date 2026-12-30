@@ -11,9 +11,9 @@ import { isMobileBrowser } from '@/lib/platform';
 import { LYRIC_EXTENSION_ORIGINS } from '@/lyrics/http';
 
 const mobile = isMobileBrowser();
-/** Safari has no OpenTune extension: the popup says which browsers do. */
+/** Safari has no ZURA extension: the popup says which browsers do. */
 const safari = /^((?!chrome|chromium|android|crios|fxios|edg).)*safari/i.test(navigator.userAgent);
-const DONE_KEY = 'opentune:allow-gate-done';
+const DONE_KEY = 'zura:allow-gate-done';
 /** How long a returning visitor waits for the extension before a quiet "Connecting…" shows. */
 const CONNECTING_HINT_MS = 1500;
 

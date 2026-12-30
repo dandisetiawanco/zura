@@ -1,5 +1,5 @@
 import type { Bridge, BridgeMethod, ParamsOf, ResultOf } from '@zura/shared/bridge';
-import { fromBase64Url, SHARE_KIND, shareKey, shareOpen, shareSeal, shareTag, toBase64Url } from '@zura/shared/share';
+import { fromBase64Url, LEGACY_SHARE_VERSION, SHARE_KIND, shareKey, shareLink, shareOpen, shareSeal, shareTag, toBase64Url } from '@zura/shared/share';
 import { describe, expect, it, vi } from 'vitest';
 import type { NostrEvent } from '@/together/nostr';
 import type { TransportFactory } from '@/together/session';
@@ -26,16 +26,34 @@ const VECTOR = {
 const ecdh = { name: 'ECDH', namedCurve: 'P-256' } as const;
 
 describe('share crypto', () => {
-  it('opens what the phone sealed, as Node and the phone make it', async () => {
+  it('opens what a version-1 phone sealed, as Node and the phone make it', async () => {
     const privateKey = await crypto.subtle.importKey('jwk', VECTOR.extensionPrivate, ecdh, false, ['deriveBits']);
     const ext = fromBase64Url(VECTOR.extensionPublic);
     const phone = fromBase64Url(VECTOR.phonePublic);
-    const key = await shareKey(privateKey, phone, ext, phone);
-    expect(dec.decode(await shareOpen(key, fromBase64Url(VECTOR.packet), 'extras'))).toBe(VECTOR.plain);
-    await expect(shareOpen(key, fromBase64Url(VECTOR.packet), 'ack')).rejects.toThrow();
+    const key = await shareKey(privateKey, phone, ext, phone, LEGACY_SHARE_VERSION);
+    expect(dec.decode(await shareOpen(key, fromBase64Url(VECTOR.packet), 'extras', LEGACY_SHARE_VERSION))).toBe(VECTOR.plain);
+    await expect(shareOpen(key, fromBase64Url(VECTOR.packet), 'ack', LEGACY_SHARE_VERSION)).rejects.toThrow();
     const tampered = fromBase64Url(VECTOR.packet);
     tampered[20]! ^= 1;
-    await expect(shareOpen(key, tampered, 'extras')).rejects.toThrow();
+    await expect(shareOpen(key, tampered, 'extras', LEGACY_SHARE_VERSION)).rejects.toThrow();
+  });
+
+  it('binds the version: version 2 keys, tags and packets never meet version 1', async () => {
+    const privateKey = await crypto.subtle.importKey('jwk', VECTOR.extensionPrivate, ecdh, false, ['deriveBits']);
+    const ext = fromBase64Url(VECTOR.extensionPublic);
+    const phone = fromBase64Url(VECTOR.phonePublic);
+    // The v1 vector doesn't open under version 2's key derivation.
+    const v2 = await shareKey(privateKey, phone, ext, phone);
+    await expect(shareOpen(v2, fromBase64Url(VECTOR.packet), 'extras')).rejects.toThrow();
+    const sealed = await shareSeal(v2, enc.encode('x'.repeat(20)), 'extras');
+    expect(dec.decode(await shareOpen(v2, sealed, 'extras'))).toBe('x'.repeat(20));
+    await expect(shareOpen(v2, sealed, 'extras', LEGACY_SHARE_VERSION)).rejects.toThrow();
+    expect(await shareTag(VECTOR.extensionPublic)).not.toBe(await shareTag(VECTOR.extensionPublic, LEGACY_SHARE_VERSION));
+    const link = shareLink(VECTOR.extensionPublic, 1, ['discord']);
+    expect(link.startsWith('zura://pair/web#')).toBe(true);
+    expect(dec.decode(fromBase64Url(link.split('#')[1]!)).startsWith('w2|')).toBe(true);
+    const legacy = shareLink(VECTOR.extensionPublic, 1, ['discord'], LEGACY_SHARE_VERSION);
+    expect(dec.decode(fromBase64Url(legacy.split('#')[1]!)).startsWith('w1|')).toBe(true);
   });
 });
 
@@ -46,7 +64,7 @@ async function fakeExtension(onAccept: () => void = () => undefined) {
   const accepted: string[] = [];
   const bridge = {
     async call<M extends BridgeMethod>(method: M, params: ParamsOf<M>): Promise<ResultOf<M>> {
-      if (method === 'discord.phoneOffer') return { publicKey, expires: Date.now() + 120_000, access: true } as ResultOf<M>;
+      if (method === 'discord.phoneOffer') return { publicKey, expires: Date.now() + 120_000, access: true, protocol: 2 } as ResultOf<M>;
       if (method !== 'discord.phoneAccept') throw new Error(method);
       const { phoneKey, sealed } = params as ParamsOf<'discord.phoneAccept'>;
       const phone = fromBase64Url(phoneKey);
@@ -79,7 +97,7 @@ describe('startPhoneSignIn', () => {
     await vi.waitFor(() => expect(states.at(-1)?.step).toBe('code'));
     const tag = await shareTag(publicKey);
     expect(filter['#t']).toEqual([tag]);
-    expect((states.at(-1) as { link: string }).link.startsWith('opentune://pair/web#')).toBe(true);
+    expect((states.at(-1) as { link: string }).link.startsWith('zura://pair/web#')).toBe(true);
 
     // The phone's side (WebShare.kt).
     const phone = await crypto.subtle.generateKey(ecdh, true, ['deriveBits']);

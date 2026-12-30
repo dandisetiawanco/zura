@@ -1,5 +1,5 @@
 import type { DiscordState } from '@zura/shared/bridge';
-import { fromBase64Url, SHARE_TTL_MS, shareKey, shareOpen, shareSeal, toBase64Url } from '@zura/shared/share';
+import { fromBase64Url, SHARE_TTL_MS, SHARE_VERSION, shareKey, shareOpen, shareSeal, shareVersionOf, toBase64Url } from '@zura/shared/share';
 import { AVAILABLE, DISCORD_ORIGINS, discordState, keepToken } from './discord';
 
 /**
@@ -19,6 +19,8 @@ interface Held {
   privateKey: JsonWebKey;
   publicKey: string;
   expires: number;
+  /** The share protocol version the code was made for; absent on a code from before version 2. */
+  protocol?: number;
 }
 
 const refused = (message: string) => Object.assign(new Error(message), { code: 'forbidden' });
@@ -26,13 +28,13 @@ const refused = (message: string) => Object.assign(new Error(message), { code: '
 const access = () => browser.permissions.contains({ origins: DISCORD_ORIGINS }).catch(() => false);
 
 /** A fresh code's key; making one forgets any earlier code. */
-export async function phoneOffer(): Promise<{ publicKey: string; expires: number; access: boolean }> {
+export async function phoneOffer(): Promise<{ publicKey: string; expires: number; access: boolean; protocol: number }> {
   if (!AVAILABLE) throw refused('This build of the extension leaves Discord out.');
   const pair = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
   const publicKey = toBase64Url(new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey)));
-  const held: Held = { privateKey: await crypto.subtle.exportKey('jwk', pair.privateKey), publicKey, expires: Date.now() + SHARE_TTL_MS };
+  const held: Held = { privateKey: await crypto.subtle.exportKey('jwk', pair.privateKey), publicKey, expires: Date.now() + SHARE_TTL_MS, protocol: SHARE_VERSION };
   await browser.storage.session.set({ [OFFER_KEY]: held });
-  return { publicKey, expires: held.expires, access: await access() };
+  return { publicKey, expires: held.expires, access: await access(), protocol: SHARE_VERSION };
 }
 
 /**
@@ -45,12 +47,14 @@ export async function phoneAccept(phoneKey: string, sealed: string): Promise<{ s
   if (!held || held.expires <= Date.now()) throw refused('That code has run out. Make a new one.');
   const privateKey = await crypto.subtle.importKey('jwk', held.privateKey, { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']);
   const extension = fromBase64Url(held.publicKey);
+  // Only the version the code was made for: a packet sealed for another never opens.
+  const version = shareVersionOf(held.protocol);
   let key: CryptoKey;
   let plain: Uint8Array;
   try {
     const phone = fromBase64Url(phoneKey);
-    key = await shareKey(privateKey, phone, extension, phone);
-    plain = await shareOpen(key, fromBase64Url(sealed), 'extras');
+    key = await shareKey(privateKey, phone, extension, phone, version);
+    plain = await shareOpen(key, fromBase64Url(sealed), 'extras', version);
   } catch {
     throw refused('That wasn’t sealed for this code.');
   }
@@ -75,7 +79,7 @@ export async function phoneAccept(phoneKey: string, sealed: string): Promise<{ s
   } else {
     state = await discordState();
   }
-  const answer = toBase64Url(await shareSeal(key, enc.encode(took.join(',')), 'ack'));
+  const answer = toBase64Url(await shareSeal(key, enc.encode(took.join(',')), 'ack', version));
   return { state, answer, took };
 }
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { connect } from 'node:net';
 import { after, test } from 'node:test';
-import { classicIpv4, decodeExtras, homeIpv4, homeIpv6, isSession, linkOf, open, orderAddresses, PairingError, PairingReceiver, seal } from './pairing.ts';
+import { aad, classicIpv4, decodeExtras, homeIpv4, homeIpv6, isSession, LEGACY_PAIRING_VERSION, linkOf, open, orderAddresses, PairingError, PairingReceiver, seal, type PairingVersion } from './pairing.ts';
 
 PairingReceiver.allowLoopback = true;
 after(() => {
@@ -12,10 +12,10 @@ const HOME = () => [{ host: '192.168.1.20', name: 'wlan0' }];
 const COOKIE = 'SID=a; __Secure-3PAPISID=b; HSID=c';
 
 /** The phone's side (PairingWire.send): one sealed packet, then the answer. */
-function phone(port: number, key: Buffer, cookie: string, purpose = 'session'): Promise<{ purpose: string; text: string } | null> {
+function phone(port: number, key: Buffer, cookie: string, purpose = 'session', version?: PairingVersion): Promise<{ purpose: string; text: string } | null> {
   return new Promise((resolve, reject) => {
     const socket = connect({ host: '127.0.0.1', port }, () => {
-      const packet = seal(key, Buffer.from(cookie, 'utf8'), purpose);
+      const packet = seal(key, Buffer.from(cookie, 'utf8'), purpose, version);
       const header = Buffer.alloc(4);
       header.writeInt32BE(packet.length, 0);
       socket.write(Buffer.concat([header, packet]));
@@ -46,6 +46,17 @@ test('seal and open round-trip, and the purpose is bound', () => {
   assert.throws(() => open(Buffer.alloc(32, 8), packet, 'session'));
 });
 
+test('the protocol version is bound: a v2 packet never opens as v1, nor v1 as v2', () => {
+  const key = Buffer.alloc(32, 7);
+  assert.equal(aad('session').toString(), 'ZURA pairing v2/session');
+  assert.equal(aad('session', LEGACY_PAIRING_VERSION).toString(), 'OpenTune pairing v1/session');
+  const v2 = seal(key, Buffer.from('hello'), 'session');
+  const v1 = seal(key, Buffer.from('hello'), 'session', LEGACY_PAIRING_VERSION);
+  assert.equal(open(key, v1, 'session', LEGACY_PAIRING_VERSION).toString(), 'hello');
+  assert.throws(() => open(key, v2, 'session', LEGACY_PAIRING_VERSION));
+  assert.throws(() => open(key, v1, 'session'));
+});
+
 test('home network ranges', () => {
   assert.ok(homeIpv4('192.168.0.4'));
   assert.ok(homeIpv4('10.1.2.3'));
@@ -73,11 +84,11 @@ test('addresses: the home interface first, VPNs and containers last', () => {
 
 test('the link carries host, port, expiry and key', () => {
   const link = linkOf({ host: '192.168.1.20', port: 4242, expires: 1700000000000, key: Buffer.alloc(32, 1), take: [], also: ['10.0.0.5'] });
-  assert.match(link, /^opentune:\/\/pair\/\?also=10\.0\.0\.5#/);
+  assert.match(link, /^zura:\/\/pair\/\?also=10\.0\.0\.5#/);
   const asking = linkOf({ host: '192.168.1.20', port: 4242, expires: 1700000000000, key: Buffer.alloc(32, 1), take: ['lastfm'], also: ['10.0.0.5'] });
-  assert.match(asking, /^opentune:\/\/pair\/\?take=lastfm&also=10\.0\.0\.5#/);
+  assert.match(asking, /^zura:\/\/pair\/\?take=lastfm&also=10\.0\.0\.5#/);
   const payload = Buffer.from(link.split('#')[1]!, 'base64url').toString('utf8').split('|');
-  assert.deepEqual(payload.slice(0, 4), ['1', '192.168.1.20', '4242', '1700000000000']);
+  assert.deepEqual(payload.slice(0, 4), ['2', '192.168.1.20', '4242', '1700000000000']);
   assert.equal(Buffer.from(payload[4]!, 'base64url').length, 32);
 });
 
@@ -120,6 +131,17 @@ test('a phone with another code gets nothing, and the code stays open', async ()
   const key = Buffer.from(receiver.offer.key);
   const done = receiver.receive(() => true);
   assert.equal(await phone(receiver.offer.port, Buffer.alloc(32, 9), COOKIE), null);
+  assert.deepEqual(await phone(receiver.offer.port, key, COOKIE), { purpose: 'ack', text: 'signed-in' });
+  await done;
+});
+
+test('a packet sealed for protocol v1 is refused by a v2 code: no downgrade', async () => {
+  const receiver = await PairingReceiver.start(HOME);
+  const key = Buffer.from(receiver.offer.key);
+  let taken = false;
+  const done = receiver.receive(() => (taken = true));
+  assert.equal(await phone(receiver.offer.port, key, COOKIE, 'session', LEGACY_PAIRING_VERSION), null);
+  assert.equal(taken, false);
   assert.deepEqual(await phone(receiver.offer.port, key, COOKIE), { purpose: 'ack', text: 'signed-in' });
   await done;
 });

@@ -19,32 +19,52 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 
-/** One-use, local-network pairing. The secret exists only in the QR and process memory. */
+/**
+ * One-use, local-network pairing. The secret exists only in the QR and process memory.
+ *
+ * Every packet's associated data names the protocol version and the purpose. Version 2 is what
+ * new codes carry ("ZURA pairing v2/<purpose>"); version 1 ("OpenTune pairing v1/<purpose>", a
+ * fixed wire constant from before the rename) is only spoken by a phone answering an older
+ * device's code. A device opens only packets sealed for the version its own code advertised.
+ */
 object PairingCrypto {
+    const val VERSION = 2
+    const val LEGACY_VERSION = 1
+    val VERSIONS = setOf(LEGACY_VERSION, VERSION)
+
     private val random = SecureRandom()
     fun secret(): ByteArray = ByteArray(32).also(random::nextBytes)
     fun encode(bytes: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
     fun decode(text: String): ByteArray = Base64.getUrlDecoder().decode(text)
     /** An address on the home network, as [Lan.ipv4] takes it. */
     fun privateHost(host: String): Boolean = Lan.ipv4(host)
-    fun seal(key: ByteArray, value: ByteArray, purpose: String): ByteArray {
+
+    /** The associated data a packet of [purpose] is bound to under protocol [version]. */
+    fun aad(purpose: String, version: Int = VERSION): ByteArray {
+        require(version in VERSIONS)
+        return (if (version == LEGACY_VERSION) "OpenTune pairing v1/$purpose" else "ZURA pairing v$version/$purpose").toByteArray(UTF_8)
+    }
+
+    fun seal(key: ByteArray, value: ByteArray, purpose: String, version: Int = VERSION): ByteArray {
         val nonce = ByteArray(12).also(random::nextBytes)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, nonce))
-        cipher.updateAAD("OpenTune pairing v1/$purpose".toByteArray(UTF_8))
+        cipher.updateAAD(aad(purpose, version))
         return nonce + cipher.doFinal(value)
     }
-    fun open(key: ByteArray, packet: ByteArray, purpose: String): ByteArray {
+    fun open(key: ByteArray, packet: ByteArray, purpose: String, version: Int = VERSION): ByteArray {
         require(packet.size in 29..65536)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, packet.copyOfRange(0, 12)))
-        cipher.updateAAD("OpenTune pairing v1/$purpose".toByteArray(UTF_8))
+        cipher.updateAAD(aad(purpose, version))
         return cipher.doFinal(packet, 12, packet.size - 12)
     }
 }
 
 /**
- * The QR: `1|host|port|expires|key`, as every phone reads it. What else the device can take
+ * The QR: `2|host|port|expires|key` (`1|…` from an older device, read by [parse] only). The
+ * leading field is the protocol version, bound into every packet (see [PairingCrypto.aad]). What
+ * else the device can take
  * from the phone ([take]: its Discord or Last.fm sign-in) rides in the link's query, outside
  * the payload, so an older phone, which reads only the payload, still signs the device in. The
  * hint carries no secret and has the QR's own trust: whoever shows the code holds its key.
@@ -64,16 +84,18 @@ class PairingOffer private constructor(
     val also: List<String> = emptyList(),
     /** [Lan.steadyMs] when this end stops taking the code. */
     private val deadline: Long,
+    /** The protocol version the code advertises; [PairingCrypto.VERSION] for every code made here. */
+    val version: Int = PairingCrypto.VERSION,
 ) {
     /** Every address the device gave, its main one first. */
     val hosts: List<String> get() = (listOf(host) + also).distinct()
-    val payload: String get() = PairingCrypto.encode("1|$host|$port|$expires|${PairingCrypto.encode(key)}".toByteArray(UTF_8))
+    val payload: String get() = PairingCrypto.encode("$version|$host|$port|$expires|${PairingCrypto.encode(key)}".toByteArray(UTF_8))
     val link: String get() {
         val query = listOfNotNull(
             take.takeIf { it.isNotEmpty() }?.let { "take=" + it.sorted().joinToString(",") },
             also.takeIf { it.isNotEmpty() }?.let { "also=" + it.joinToString(",") },
         )
-        return "opentune://pair/" + (if (query.isEmpty()) "" else "?" + query.joinToString("&")) + "#" + payload
+        return "zura://pair/" + (if (query.isEmpty()) "" else "?" + query.joinToString("&")) + "#" + payload
     }
 
     /** Whether the code is still good, by this end's own clock. */
@@ -117,13 +139,15 @@ class PairingOffer private constructor(
         ): PairingOffer {
             require(payload.length in 40..512)
             val fields = String(PairingCrypto.decode(payload), UTF_8).split('|')
-            require(fields.size == 5 && fields[0] == "1")
+            require(fields.size == 5)
+            val version = fields[0].toIntOrNull()
+            require(version != null && version in PairingCrypto.VERSIONS)
             val port = fields[2].toInt(); require(port in 1024..65535)
             val key = PairingCrypto.decode(fields[4]); require(key.size == 32)
             val expires = fields[3].toLong(); require(expires > 0)
             if (!mainHost(fields[1])) throw Lan.OffHomeNetwork(fields[1])
             val more = others(fields[1], also.orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() })
-            return PairingOffer(fields[1], port, expires, key, PairingExtras.kinds(take), more, steady + LIFETIME_MS)
+            return PairingOffer(fields[1], port, expires, key, PairingExtras.kinds(take), more, steady + LIFETIME_MS, version)
         }
     }
 }
@@ -222,7 +246,7 @@ internal object PairingWire {
         return ByteArray(size).also(::readFully)
     }
 
-    /** The device's end. Throws unless [accept] took the session; the extras never decide that. */
+    /** The device's end. Throws unless [accept] took the session; the extras never decide that. Only [version]'s packets open. */
     fun serve(
         socket: Socket,
         key: ByteArray,
@@ -230,15 +254,16 @@ internal object PairingWire {
         accept: (String) -> Boolean,
         extras: ((PairingExtras) -> Set<String>)?,
         valid: () -> Boolean = { true },
+        version: Int = PairingCrypto.VERSION,
     ) {
         socket.soTimeout = 2500
         val input = DataInputStream(socket.getInputStream())
         val output = DataOutputStream(socket.getOutputStream())
         val packet = input.packet(65536)
-        val clear = try { PairingCrypto.open(key, packet, "session") } catch (_: java.security.GeneralSecurityException) { throw WrongCode() }
+        val clear = try { PairingCrypto.open(key, packet, "session", version) } catch (_: java.security.GeneralSecurityException) { throw WrongCode() }
         fun refuse(why: String): Nothing {
             clear.fill(0)
-            runCatching { output.packet(PairingCrypto.seal(key, why.toByteArray(UTF_8), "nack")) }
+            runCatching { output.packet(PairingCrypto.seal(key, why.toByteArray(UTF_8), "nack", version)) }
             throw Refused(why)
         }
         if (!valid()) refuse(NACK_EXPIRED)
@@ -246,40 +271,40 @@ internal object PairingWire {
         clear.fill(0)
         if (cookie.length > 32768 || !AccountStore.hasSession(cookie) || cookie.contains('\n') || cookie.contains('\r')) refuse(NACK_SESSION)
         if (!accept(cookie)) refuse(NACK_SESSION)
-        output.packet(PairingCrypto.seal(key, ACK.toByteArray(UTF_8), "ack"))
+        output.packet(PairingCrypto.seal(key, ACK.toByteArray(UTF_8), "ack", version))
         if (take.isEmpty() || extras == null) return
         runCatching {
             socket.soTimeout = EXTRAS_WAIT_MS
             val sealed = input.packet(65536)
-            val plain = PairingCrypto.open(key, sealed, "extras")
+            val plain = PairingCrypto.open(key, sealed, "extras", version)
             val offered = try { PairingExtras.decode(plain).only(take) } finally { plain.fill(0) }
             val took = if (offered.isEmpty) emptySet() else extras(offered) intersect offered.kinds
-            output.packet(PairingCrypto.seal(key, took.sorted().joinToString(",").toByteArray(UTF_8), "extras-ack"))
+            output.packet(PairingCrypto.seal(key, took.sorted().joinToString(",").toByteArray(UTF_8), "extras-ack", version))
         }
     }
 
     /**
-     * The phone's end. Throws unless the device took the session ([Refused] when it said why);
-     * returns which of [extras] it also took, empty when it took none or couldn't say (an older
-     * device has closed).
+     * The phone's end, in the [version] the device's code advertised. Throws unless the device
+     * took the session ([Refused] when it said why); returns which of [extras] it also took, empty
+     * when it took none or couldn't say (an older device has closed).
      */
-    fun exchange(socket: Socket, key: ByteArray, cookie: String, extras: PairingExtras?, answerMs: Int = ANSWER_MS): Set<String> {
+    fun exchange(socket: Socket, key: ByteArray, cookie: String, extras: PairingExtras?, answerMs: Int = ANSWER_MS, version: Int = PairingCrypto.VERSION): Set<String> {
         socket.soTimeout = answerMs
         val input = DataInputStream(socket.getInputStream())
         val output = DataOutputStream(socket.getOutputStream())
-        output.packet(PairingCrypto.seal(key, cookie.toByteArray(UTF_8), "session"))
+        output.packet(PairingCrypto.seal(key, cookie.toByteArray(UTF_8), "session", version))
         val answer = input.packet(256)
-        val ack = runCatching { String(PairingCrypto.open(key, answer, "ack"), UTF_8) }.getOrNull()
+        val ack = runCatching { String(PairingCrypto.open(key, answer, "ack", version), UTF_8) }.getOrNull()
         if (ack != ACK) {
-            val why = runCatching { String(PairingCrypto.open(key, answer, "nack"), UTF_8) }.getOrNull()
+            val why = runCatching { String(PairingCrypto.open(key, answer, "nack", version), UTF_8) }.getOrNull()
             throw Refused(why ?: "unknown")
         }
         if (extras == null || extras.isEmpty) return emptySet()
         return runCatching {
             val plain = extras.encode()
-            val sealed = try { PairingCrypto.seal(key, plain, "extras") } finally { plain.fill(0) }
+            val sealed = try { PairingCrypto.seal(key, plain, "extras", version) } finally { plain.fill(0) }
             output.packet(sealed)
-            PairingExtras.kinds(String(PairingCrypto.open(key, input.packet(256), "extras-ack"), UTF_8)) intersect extras.kinds
+            PairingExtras.kinds(String(PairingCrypto.open(key, input.packet(256), "extras-ack", version), UTF_8)) intersect extras.kinds
         }.getOrDefault(emptySet())
     }
 }
@@ -354,7 +379,7 @@ class PairingReceiver(
                 if (!fromHome(it.inetAddress)) { strangers++; return@use }
                 var accepted = false
                 val outcome = runCatching {
-                    PairingWire.serve(it, offer.key, offer.take, { cookie -> accept(cookie).also { ok -> accepted = ok } }, extras) { offer.valid(steady()) }
+                    PairingWire.serve(it, offer.key, offer.take, { cookie -> accept(cookie).also { ok -> accepted = ok } }, extras, { offer.valid(steady()) }, offer.version)
                 }
                 if (accepted) { close(); return }
                 when (val e = outcome.exceptionOrNull()) {
@@ -439,7 +464,7 @@ object PairingSender {
         try {
             return Lan.reach(targets, sockets, connectMs) { socket ->
                 try {
-                    PairingWire.exchange(socket, offer.key, cookie, shared, answerMs)
+                    PairingWire.exchange(socket, offer.key, cookie, shared, answerMs, offer.version)
                 } catch (e: PairingWire.Refused) {
                     val reason = when (e.why) {
                         PairingWire.NACK_EXPIRED -> Failed.Reason.EXPIRED_THERE

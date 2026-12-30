@@ -7,8 +7,8 @@ import { getBridge } from '@/extension/bridge';
 import { fetchPublished, isRetiredSource, mergeCatalog } from './catalog';
 import { askHost } from './hostAccess';
 import { needsVerification, verificationHeaders } from './verification';
-const KEY = 'opentune:audio-addons';
-const SAAVN_KEY = 'opentune:jiosaavn';
+const KEY = 'zura:audio-addons';
+const SAAVN_KEY = 'zura:jiosaavn';
 /** Twenty of the listener's own and twenty published ones at most. */
 function read(): Addon[] { try { const v = JSON.parse(localStorage.getItem(KEY) ?? '[]'); return Array.isArray(v) ? v.filter(x => typeof x?.url === 'string' && typeof x?.name === 'string').slice(0, 40) : []; } catch { return []; } }
 /** The saved list without the retired Monochrome sources, written back once when one was there. */

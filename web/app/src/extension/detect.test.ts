@@ -75,6 +75,10 @@ it('remembers the extension it saw, and counts a finished setup from before as s
   expect(readSeen()).toMatchObject({ version: '0.2.1', browser: 'firefox' });
 
   localStorage.clear();
+  localStorage.setItem('zura:allow-gate-done', '1');
+  expect(readSeen()).not.toBeNull();
+
+  localStorage.clear();
   localStorage.setItem('opentune:allow-gate-done', '1');
   expect(readSeen()).not.toBeNull();
 });

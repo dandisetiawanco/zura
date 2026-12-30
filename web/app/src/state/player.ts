@@ -97,7 +97,7 @@ interface PlayerState extends Settings {
 
 // ---- Settings, kept across visits ---------------------------------------------------
 
-const SETTINGS_KEY = 'opentune:player';
+const SETTINGS_KEY = 'zura:player';
 const DEFAULT_SETTINGS: Settings = { shuffle: false, repeat: 'off', autoplay: true, volume: 1, muted: false, crossfadeSec: 0, normalize: true };
 
 function loadSettings(): Settings {
@@ -287,7 +287,7 @@ let canonical: Map<string, number> | null = null;
 
 // ---- The queue, kept across reloads --------------------------------------------------
 
-const SESSION_KEY = 'opentune:session';
+const SESSION_KEY = 'zura:session';
 /** Where the restored track was left, until it is played again. */
 let resumeSec = 0;
 /** The restored track's place, for the seek line before anything has loaded; while one loads, where it starts. */

@@ -325,7 +325,8 @@ export interface BridgeMethods {
    * "Sign in with your phone" (`discord.phone`): a one-use public key for the code the phone
    * scans, its private half kept in the extension. `access` false: discord.com isn't allowed yet.
    */
-  'discord.phoneOffer': { params: Record<string, never>; result: { publicKey: string; expires: number; access: boolean } };
+  /** `protocol` is the share protocol version the extension seals with; extensions from before version 2 leave it out. */
+  'discord.phoneOffer': { params: Record<string, never>; result: { publicKey: string; expires: number; access: boolean; protocol?: number } };
   /**
    * What the phone sent, passed on unopened: its public key and the sealed sign-in. The
    * extension opens it, keeps the account, and seals `answer` for the phone (`took` says what

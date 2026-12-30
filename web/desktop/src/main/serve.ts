@@ -2,15 +2,14 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
 
 /**
- * The web player's files, served on app://neptune/ from the app's own folder. A custom
+ * The web player's files, served on app://zura/ from the app's own folder. A custom
  * scheme rather than file://: it gets a real origin (storage, CORS and the bridge's sender
  * check all key on it), and nothing outside the folder can be named.
  */
 
 export const SCHEME = 'app';
-// Retained internal custom-scheme host (`app://neptune`) for storage origin compatibility:
-// changing the renderer origin would orphan existing ZURA desktop IndexedDB/localStorage data.
-export const HOST = 'neptune';
+export const HOST = 'zura';
+export const LEGACY_HOST = 'neptune';
 export const APP_ORIGIN = `${SCHEME}://${HOST}`;
 
 const TYPES: Record<string, string> = {
@@ -74,19 +73,25 @@ export function resolveInside(root: string, pathname: string): string | null {
 }
 
 /** Answers one app:// request from [root]. Unknown paths get the page itself (the router is a hash router, so these are rare). */
-export async function serve(root: string, request: Request): Promise<Response> {
+export async function serve(root: string, request: Request, expectedHost: string = HOST): Promise<Response> {
   const url = new URL(request.url);
-  if (url.host !== HOST || (request.method !== 'GET' && request.method !== 'HEAD')) {
+  if (url.host !== expectedHost || (request.method !== 'GET' && request.method !== 'HEAD')) {
     return new Response('Not found', { status: 404 });
   }
-  const file = resolveInside(root, url.pathname);
-  if (!file) return new Response('Not found', { status: 404 });
   const headers = (path: string) => ({
     'content-type': TYPES[extname(path).toLowerCase()] ?? 'application/octet-stream',
     'content-security-policy': CONTENT_SECURITY_POLICY,
     'x-content-type-options': 'nosniff',
     'cache-control': 'no-cache',
   });
+  if (url.pathname === '/__zura_migrate__') {
+    return new Response(request.method === 'HEAD' ? null : '<!doctype html><meta charset="utf-8"><title>ZURA</title>', {
+      status: 200,
+      headers: headers('index.html'),
+    });
+  }
+  const file = resolveInside(root, url.pathname);
+  if (!file) return new Response('Not found', { status: 404 });
   try {
     const body = await readFile(file);
     return new Response(request.method === 'HEAD' ? null : body, { status: 200, headers: headers(file) });

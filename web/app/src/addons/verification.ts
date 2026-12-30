@@ -8,15 +8,15 @@ export type Pairing = { origin: string; id: string; poll: string; code: string; 
 const bytes = (s: string) => new TextEncoder().encode(s);
 const b64 = (b: ArrayBuffer | Uint8Array<ArrayBuffer>) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const hash = async (s: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes(s)))].map(x => x.toString(16).padStart(2, '0')).join('');
-async function database(): Promise<IDBDatabase> {
+async function openDatabase(name: string): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open('opentune-addon-device', 1);
+    const request = indexedDB.open(name, 1);
     request.onupgradeneeded = () => { request.result.createObjectStore('session'); };
     request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
   });
 }
-async function stored(origin: string, write?: Session | null): Promise<Session | undefined> {
-  const db = await database();
+async function storedIn(dbName: string, origin: string, write?: Session | null): Promise<Session | undefined> {
+  const db = await openDatabase(dbName);
   try {
     return await new Promise((resolve, reject) => {
       const tx = db.transaction('session', write === undefined ? 'readonly' : 'readwrite'), object = tx.objectStore('session');
@@ -26,6 +26,14 @@ async function stored(origin: string, write?: Session | null): Promise<Session |
       tx.oncomplete = () => resolve(value); tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error);
     });
   } finally { db.close(); }
+}
+async function stored(origin: string, write?: Session | null): Promise<Session | undefined> {
+  const current = await storedIn('zura-addon-device', origin, write);
+  if (write !== undefined || current) return current;
+  // Legacy IndexedDB migration adapter for browser upgrades from `opentune-addon-device`.
+  const legacy = await storedIn('opentune-addon-device', origin).catch(() => undefined);
+  if (legacy) await storedIn('zura-addon-device', origin, legacy).catch(() => undefined);
+  return legacy;
 }
 /** Sessions are kept per source origin; the official add-on's older single session is adopted once. */
 async function readSession(origin: string): Promise<Session | undefined> {
@@ -48,7 +56,7 @@ export async function startPairing(origin: string): Promise<Pairing> {
   const publicKey = await crypto.subtle.exportKey('jwk', keys.publicKey);
   const result = await call(origin, '/auth/web/start', { key: publicKey });
   if (typeof result.id !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(result.id) || typeof result.poll !== 'string' || typeof result.code !== 'string' || typeof result.expires !== 'number') throw new Error('Invalid browser verification response');
-  return { origin, id: result.id, poll: result.poll, code: result.code, expires: result.expires, link: 'opentune://addon-approve?id=' + result.id, key: keys.privateKey };
+  return { origin, id: result.id, poll: result.poll, code: result.code, expires: result.expires, link: 'zura://addon-approve?id=' + result.id, key: keys.privateKey };
 }
 export async function pollPairing(pair: Pairing): Promise<boolean> {
   if (Date.now() >= pair.expires) throw new Error('Request expired. Start verification again.');
@@ -74,7 +82,7 @@ export function needsVerification(url: string): boolean {
 export async function verificationHeaders(url: string): Promise<Record<string, string>> {
   if (!needsVerification(url)) return {};
   const value = await readSession(new URL(url).origin);
-  if (!value || value.expires <= Date.now() + value.offset) throw new Error('Open Settings › Audio sources and verify this browser with the official NepTune app');
+  if (!value || value.expires <= Date.now() + value.offset) throw new Error('Open Settings › Audio sources and verify this browser with the official ZURA app');
   const time = String(Date.now() + value.offset), nonce = b64(crypto.getRandomValues(new Uint8Array(24))), u = new URL(url);
   const message = ['OpenTune-Addon-v1', value.session, time, nonce, 'GET', u.pathname + u.search, await hash('')].join('\n');
   const signature = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, value.key, bytes(message));

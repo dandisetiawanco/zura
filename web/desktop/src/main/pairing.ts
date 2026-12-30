@@ -3,16 +3,18 @@ import { createServer, isIPv4, isIPv6, type Server, type Socket } from 'node:net
 import { networkInterfaces } from 'node:os';
 
 /**
- * "Sign in with your phone": the receiving end of NepTune's local-network pairing, as the TV
+ * "Sign in with your phone": the receiving end of ZURA's local-network pairing, as the TV
  * and the Compose desktop app have it (core/.../account/SessionPairing.kt and Lan.kt). The
  * phone scans a code holding this computer's address, a port and a one-use key; it connects
  * over the home network and sends its YouTube Music session sealed with that key. Nothing
  * goes through a server, and nothing is looked up by name.
  *
- * Wire format, unchanged so every phone works: each packet is a 4-byte big-endian length then
- * `nonce(12) || AES-256-GCM(ciphertext || tag)`, with "OpenTune pairing v1/<purpose>" as the
- * associated data. The phone sends purpose "session" (the cookie); this end answers "ack"
- * ("signed-in") or a "nack" naming why ("expired", "session").
+ * Wire format: each packet is a 4-byte big-endian length then `nonce(12) || AES-256-GCM(ciphertext || tag)`.
+ * The protocol version is written in the code (`2|host|…`) and bound into every packet's associated
+ * data, "ZURA pairing v2/<purpose>". This end only opens packets sealed for the version its own code
+ * advertised, so a packet can't be replayed or downgraded to another version (docs/COMPATIBILITY.md
+ * describes the version-1 adapter phones keep for codes from older devices). The phone sends purpose
+ * "session" (the cookie); this end answers "ack" ("signed-in") or a "nack" naming why ("expired", "session").
  *
  * A code that asks for more (`take=lastfm` in the link) then waits up to two seconds for one
  * more packet, purpose "extras": the phone's other sign-ins the listener ticked for this scan,
@@ -31,19 +33,28 @@ const SIGNING_COOKIES = new Set(['SAPISID', '__Secure-3PAPISID', '__Secure-1PAPI
 
 // ---- Crypto ------------------------------------------------------------------------
 
-const aad = (purpose: string) => Buffer.from(`OpenTune pairing v1/${purpose}`, 'utf8');
+/** The pairing protocol this end speaks; [LEGACY_PAIRING_VERSION] is only ever read, by phones, from older codes. */
+export const PAIRING_VERSION = 2;
+export const LEGACY_PAIRING_VERSION = 1;
+export type PairingVersion = typeof PAIRING_VERSION | typeof LEGACY_PAIRING_VERSION;
 
-export function seal(key: Buffer, value: Buffer, purpose: string): Buffer {
+/** The associated data each packet is bound to: the version and the purpose. */
+export function aad(purpose: string, version: PairingVersion = PAIRING_VERSION): Buffer {
+  // Version 1's label is a fixed wire constant from before the rename (docs/COMPATIBILITY.md).
+  return Buffer.from(version === LEGACY_PAIRING_VERSION ? `OpenTune pairing v1/${purpose}` : `ZURA pairing v${version}/${purpose}`, 'utf8');
+}
+
+export function seal(key: Buffer, value: Buffer, purpose: string, version: PairingVersion = PAIRING_VERSION): Buffer {
   const nonce = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', key, nonce);
-  cipher.setAAD(aad(purpose));
+  cipher.setAAD(aad(purpose, version));
   return Buffer.concat([nonce, cipher.update(value), cipher.final(), cipher.getAuthTag()]);
 }
 
-export function open(key: Buffer, packet: Buffer, purpose: string): Buffer {
+export function open(key: Buffer, packet: Buffer, purpose: string, version: PairingVersion = PAIRING_VERSION): Buffer {
   if (packet.length < 29 || packet.length > 65536) throw new Error('bad packet size');
   const decipher = createDecipheriv('aes-256-gcm', key, packet.subarray(0, 12));
-  decipher.setAAD(aad(purpose));
+  decipher.setAAD(aad(purpose, version));
   decipher.setAuthTag(packet.subarray(packet.length - 16));
   return Buffer.concat([decipher.update(packet.subarray(12, packet.length - 16)), decipher.final()]);
 }
@@ -132,14 +143,14 @@ export interface Offer {
   also: string[];
 }
 
-/** The QR's link: `opentune://pair/[?take=…&also=…]#<base64url("1|host|port|expires|key")>`. */
+/** The QR's link: `zura://pair/[?take=…&also=…]#<base64url("2|host|port|expires|key")>`. */
 export function linkOf(offer: Offer): string {
-  const payload = b64url(Buffer.from(`1|${offer.host}|${offer.port}|${offer.expires}|${b64url(offer.key)}`, 'utf8'));
+  const payload = b64url(Buffer.from(`${PAIRING_VERSION}|${offer.host}|${offer.port}|${offer.expires}|${b64url(offer.key)}`, 'utf8'));
   const query = [
     ...(offer.take.length ? [`take=${[...offer.take].sort().join(',')}`] : []),
     ...(offer.also.length ? [`also=${offer.also.join(',')}`] : []),
   ];
-  return `opentune://pair/${query.length ? `?${query.join('&')}` : ''}#${payload}`;
+  return `zura://pair/${query.length ? `?${query.join('&')}` : ''}#${payload}`;
 }
 
 // ---- The phone's other sign-ins ------------------------------------------------------
